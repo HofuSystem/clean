@@ -42,7 +42,7 @@
         </div>
         @endif
     </div>
-    <div class="col-md-6">
+    <div class="col-12 col-xl-6">
         <div class="table-responsive p-2">
             <table id="order-details-facts" class="table table-bordered table-striped table-hover text-start order-facts-table order-details-facts">
                 <thead class="table-primary text-center">
@@ -217,7 +217,7 @@
         </div>
 
     </div>
-    <div class="col-md-6">
+    <div class="col-12 col-xl-6">
       
 
         @if($order->client)
