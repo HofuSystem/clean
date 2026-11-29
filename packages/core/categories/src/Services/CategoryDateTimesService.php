@@ -232,8 +232,8 @@ class CategoryDateTimesService
         if (!isset($address)) {
             $address = auth('api')->user()?->profile;
         }
-        $lastDate = Carbon::now()->addDays(14);
-        $categoryDates = CategoryDateTime::where('date', '<=', $lastDate)
+        // Show every future admin-configured slot for the city/type (no rolling day cap).
+        $categoryDates = CategoryDateTime::query()
             ->where('type',OrderHelper::getOrderType($type) )
             ->where(function ($cityQuery) use ($address) {
                 $cityQuery->where('city_id', $address->city_id)
@@ -253,7 +253,7 @@ class CategoryDateTimesService
             ->orderBy('date', 'asc')
             ->get();
         if ($categoryDates->isEmpty()) {
-            $categoryDates = CategoryDateTime::where('date', '<=', $lastDate)
+            $categoryDates = CategoryDateTime::query()
                 ->where('type', OrderHelper::getOrderType($type))
                 ->where(function ($cityQuery) use ($address) {
                     $cityQuery->where('city_id', $address->city_id)
