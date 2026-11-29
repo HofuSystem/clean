@@ -242,7 +242,9 @@
         </div>
 
         @endisset
-        @if($order->type === 'sales' || $order->order_for === 'other' || filled($order->recipient_name) || filled($order->recipient_phone) || $order->request_address === true || $order->hide_identity === true)
+    </div>
+    @if($order->type === 'sales' || $order->order_for === 'other' || filled($order->recipient_name) || filled($order->recipient_phone) || $order->request_address === true || $order->hide_identity === true)
+    <div class="col-md-12">
         <div class="table-responsive p-2">
             <table class="table table-bordered table-striped table-hover text-start order-facts-table gift-recipient-facts">
                 <thead class="table-primary text-center">
@@ -300,8 +302,8 @@
                 </tbody>
             </table>
         </div>
-        @endif
     </div>
+    @endif
 
     @if($order->followUp)
     <div class="col-md-12 mt-3">
