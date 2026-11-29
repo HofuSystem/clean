@@ -476,9 +476,8 @@
     #pills-summary table.order-facts-table tbody td { min-width: 0; line-height: 1.18; overflow-wrap: break-word; }
     #pills-summary table.order-facts-table tbody th { font-size: 9px !important; }
     #pills-summary table.order-facts-table tbody td { font-size: 10px !important; }
-    #pills-summary table.order-details-facts tbody tr.mobile-order-facts-section { grid-column: 1 / -1; }
-    #pills-summary table.order-details-facts tbody tr.gift-recipient-field th,
-    #pills-summary table.order-details-facts tbody tr.gift-recipient-field td { color: #212529; }
+    #pills-summary table.gift-recipient-facts tbody tr.gift-recipient-field th,
+    #pills-summary table.gift-recipient-facts tbody tr.gift-recipient-field td { color: #212529; }
     #pills-summary table.client-details-facts tbody tr.mobile-order-secondary { display: none; }
     #pills-summary table.order-details-facts:not(.mobile-order-facts-expanded) tbody tr:not(.mobile-order-primary) { display: none; }
     #pills-summary .mobile-order-facts-more { display: block; width: 100%; min-height: 28px; padding: 3px 8px; border: 1px solid #d9e5f5; border-top: 0; border-radius: 0 0 7px 7px; background: #f7faff; color: #315d91; font-size: 10px !important; }
@@ -627,38 +626,4 @@
         min-height: 42px;
         font-size: 14px !important;
     }
-}
-
-@media (min-width: 1200px) {
-    #pills-summary table.order-details-facts,
-    #pills-summary table.order-details-facts thead,
-    #pills-summary table.order-details-facts thead tr,
-    #pills-summary table.order-details-facts tbody { display: block; width: 100%; }
-    #pills-summary table.order-details-facts thead th { display: block; width: 100%; }
-    #pills-summary table.order-details-facts tbody {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    #pills-summary table.order-details-facts tbody tr {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        padding: 8px;
-        border: 1px solid #e9edf4;
-    }
-    #pills-summary table.order-details-facts tbody th,
-    #pills-summary table.order-details-facts tbody td {
-        display: block;
-        width: 100%;
-        min-width: 0;
-        padding: 3px !important;
-        border: 0 !important;
-        background: transparent;
-        overflow-wrap: anywhere;
-        text-align: start;
-        white-space: normal;
-    }
-    #pills-summary table.order-details-facts tbody th { color: #66728a; font-size: 12px; font-weight: 600; }
-    #pills-summary table.order-details-facts tbody td { color: #1b2b48; font-size: 13px; }
-    #pills-summary table.order-details-facts tbody tr.mobile-order-facts-section { grid-column: 1 / -1; }
 }

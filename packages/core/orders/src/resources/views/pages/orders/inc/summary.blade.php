@@ -42,7 +42,7 @@
         </div>
         @endif
     </div>
-    <div class="col-12 col-xl-6">
+    <div class="col-md-6">
         <div class="table-responsive p-2">
             <table id="order-details-facts" class="table table-bordered table-striped table-hover text-start order-facts-table order-details-facts">
                 <thead class="table-primary text-center">
@@ -84,57 +84,6 @@
                         <th scope="row" class="p-2">{{ trans('category') }}</th>
                         <td class="p-2">{{ trans($order->type) }}</td>
                     </tr>
-                    @if($order->type === 'sales' || $order->order_for === 'other' || filled($order->recipient_name) || filled($order->recipient_phone) || $order->request_address === true || $order->hide_identity === true)
-                    <tr class="mobile-order-primary mobile-order-facts-section gift-recipient-field table-light">
-                        <th scope="row" colspan="2" class="p-2 text-dark fw-bold">{{ trans('Gift and Recipient Details') }}</th>
-                    </tr>
-                    <tr class="mobile-order-primary gift-recipient-field">
-                        <th scope="row" class="p-2 text-dark">{{ trans('Order For') }}</th>
-                        <td class="p-2">
-                            @if($order->order_for === 'me')
-                                {{ trans('Order is for the customer') }}
-                            @elseif($order->order_for === 'other')
-                                {{ trans('Order is for someone else') }}
-                            @else
-                                {{ $order->order_for ? trans('Unknown') . ' (' . $order->order_for . ')' : trans('Not specified') }}
-                            @endif
-                        </td>
-                    </tr>
-                    <tr class="mobile-order-primary gift-recipient-field">
-                        <th scope="row" class="p-2 text-dark">{{ trans('Recipient Name') }}</th>
-                        <td class="p-2">{{ filled($order->recipient_name) ? $order->recipient_name : trans('Not provided') }}</td>
-                    </tr>
-                    <tr class="mobile-order-primary gift-recipient-field">
-                        <th scope="row" class="p-2 text-dark">{{ trans('Recipient Phone') }}</th>
-                        <td class="p-2">{{ filled($order->recipient_phone) ? $order->recipient_phone : trans('Not provided') }}</td>
-                    </tr>
-                    <tr class="mobile-order-primary gift-recipient-field">
-                        <th scope="row" class="p-2 text-dark">{{ trans('Recipient App Account') }}</th>
-                        <td class="p-2">
-                            @if($recipientUser)
-                                <span class="text-dark">{{ $recipientUser->id == $order->client_id ? trans('Same as order customer') : trans('Different registered customer') }}</span>
-                                <span> — {{ $recipientUser->fullname }} ({{ $recipientUser->phone }})</span>
-                                @can('dashboard.users.edit')
-                                    <a href="{{ route('dashboard.users.edit', $recipientUser->id) }}" class="btn-operation ms-2">
-                                        <i class="fa fa-eye"></i> <span>{{ trans('show') }}</span>
-                                    </a>
-                                @endcan
-                            @elseif(!filled($order->recipient_phone))
-                                <span class="text-dark">{{ trans('Recipient phone was not provided') }}</span>
-                            @else
-                                <span class="text-dark">{{ trans('No app account found for this number') }}</span>
-                            @endif
-                        </td>
-                    </tr>
-                    <tr class="mobile-order-primary gift-recipient-field">
-                        <th scope="row" class="p-2 text-dark">{{ trans('Request Address From Recipient') }}</th>
-                        <td class="p-2">{{ is_null($order->request_address) ? trans('Not specified') : ($order->request_address ? trans('yes') : trans('no')) }}</td>
-                    </tr>
-                    <tr class="mobile-order-primary gift-recipient-field">
-                        <th scope="row" class="p-2 text-dark">{{ trans('Hide Sender Identity') }}</th>
-                        <td class="p-2">{{ is_null($order->hide_identity) ? trans('Not specified') : ($order->hide_identity ? trans('yes') : trans('no')) }}</td>
-                    </tr>
-                    @endif
                     <tr class="mobile-order-primary">
                         <th scope="row" class="p-2">{{ trans('Perfume') }}</th>
                         <td class="p-2">{{ is_null($order->perfume) ? trans('Not specified') : ($order->perfume ? trans('yes') : trans('no')) }}</td>
@@ -217,7 +166,7 @@
         </div>
 
     </div>
-    <div class="col-12 col-xl-6">
+    <div class="col-md-6">
       
 
         @if($order->client)
@@ -293,6 +242,65 @@
         </div>
 
         @endisset
+        @if($order->type === 'sales' || $order->order_for === 'other' || filled($order->recipient_name) || filled($order->recipient_phone) || $order->request_address === true || $order->hide_identity === true)
+        <div class="table-responsive p-2">
+            <table class="table table-bordered table-striped table-hover text-start order-facts-table gift-recipient-facts">
+                <thead class="table-primary text-center">
+                    <tr>
+                        <th class="p-3" colspan="2" scope="col">{{ trans('Gift and Recipient Details') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="gift-recipient-field">
+                        <th scope="row" class="p-2 text-dark">{{ trans('Order For') }}</th>
+                        <td class="p-2">
+                            @if($order->order_for === 'me')
+                                {{ trans('Order is for the customer') }}
+                            @elseif($order->order_for === 'other')
+                                {{ trans('Order is for someone else') }}
+                            @else
+                                {{ $order->order_for ? trans('Unknown') . ' (' . $order->order_for . ')' : trans('Not specified') }}
+                            @endif
+                        </td>
+                    </tr>
+                    <tr class="gift-recipient-field">
+                        <th scope="row" class="p-2 text-dark">{{ trans('Recipient Name') }}</th>
+                        <td class="p-2">{{ filled($order->recipient_name) ? $order->recipient_name : trans('Not provided') }}</td>
+                    </tr>
+                    <tr class="gift-recipient-field">
+                        <th scope="row" class="p-2 text-dark">{{ trans('Recipient Phone') }}</th>
+                        <td class="p-2">{{ filled($order->recipient_phone) ? $order->recipient_phone : trans('Not provided') }}</td>
+                    </tr>
+                    <tr class="gift-recipient-field">
+                        <th scope="row" class="p-2 text-dark">{{ trans('Recipient App Account') }}</th>
+                        <td class="p-2">
+                            @if($recipientUser)
+                                <span class="text-dark">{{ $recipientUser->id == $order->client_id ? trans('Same as order customer') : trans('Different registered customer') }}</span>
+                                <span> — {{ $recipientUser->fullname }} ({{ $recipientUser->phone }})</span>
+                                @can('dashboard.users.edit')
+                                    <a href="{{ route('dashboard.users.edit', $recipientUser->id) }}" class="btn-operation ms-2">
+                                        <i class="fa fa-eye"></i> <span>{{ trans('show') }}</span>
+                                    </a>
+                                @endcan
+                            @elseif(!filled($order->recipient_phone))
+                                <span class="text-dark">{{ trans('Recipient phone was not provided') }}</span>
+                            @else
+                                <span class="text-dark">{{ trans('No app account found for this number') }}</span>
+                            @endif
+                        </td>
+                    </tr>
+                    <tr class="gift-recipient-field">
+                        <th scope="row" class="p-2 text-dark">{{ trans('Request Address From Recipient') }}</th>
+                        <td class="p-2">{{ is_null($order->request_address) ? trans('Not specified') : ($order->request_address ? trans('yes') : trans('no')) }}</td>
+                    </tr>
+                    <tr class="gift-recipient-field">
+                        <th scope="row" class="p-2 text-dark">{{ trans('Hide Sender Identity') }}</th>
+                        <td class="p-2">{{ is_null($order->hide_identity) ? trans('Not specified') : ($order->hide_identity ? trans('yes') : trans('no')) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        @endif
     </div>
 
     @if($order->followUp)
