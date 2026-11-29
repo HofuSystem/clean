@@ -121,6 +121,38 @@ class OrdersController extends Controller
     }
     public function edit(Request $request,$id ){
         $order                  = $this->ordersService->get($id) ;
+        $recipientUser          = null;
+        if (filled($order->recipient_phone)) {
+            $recipientPhone = trim((string) $order->recipient_phone);
+            $phoneCandidates = [$recipientPhone];
+            $phoneDigits = preg_replace('/\D+/', '', $recipientPhone);
+            if ($phoneDigits !== '') {
+                $phoneCandidates[] = $phoneDigits;
+                if (str_starts_with($phoneDigits, '00')) {
+                    $phoneCandidates[] = substr($phoneDigits, 2);
+                }
+                if (str_starts_with($phoneDigits, '0')) {
+                    $phoneCandidates[] = ltrim($phoneDigits, '0');
+                }
+            }
+
+            $internationalPhone = str_starts_with($recipientPhone, '00')
+                ? '+' . substr($recipientPhone, 2)
+                : $recipientPhone;
+            if (str_starts_with($internationalPhone, '+')) {
+                try {
+                    $parsedPhone = \libphonenumber\PhoneNumberUtil::getInstance()->parse($internationalPhone);
+                    $phoneCandidates[] = $parsedPhone->getNationalNumber();
+                } catch (\libphonenumber\NumberParseException) {
+                    // Keep the exact and digits-only candidates when parsing fails.
+                }
+            }
+
+            $recipientUser = User::query()
+                ->whereIn('phone', array_values(array_unique(array_filter($phoneCandidates))))
+                ->whereHas('roles', fn ($query) => $query->where('name', 'client'))
+                ->first();
+        }
         $screen                 = $order->type;
         $title                  = trans($order->type)  ;
         $users                  = DB::table('users')
@@ -234,7 +266,7 @@ class OrdersController extends Controller
                 $h->created_at = $h->created_at ? \Carbon\Carbon::parse($h->created_at) : null;
                 return $h;
             });
-        return view('orders::pages.orders.edit', compact('order','title','screen','customerOrdersCount','customerTire','editMode','users','operators','allowedRepresentatives','orderItems','subCategories','categories','categoryNames','comments','products','items','reportReasons','hasSize','coupons','orderHistories') );
+        return view('orders::pages.orders.edit', compact('order','recipientUser','title','screen','customerOrdersCount','customerTire','editMode','users','operators','allowedRepresentatives','orderItems','subCategories','categories','categoryNames','comments','products','items','reportReasons','hasSize','coupons','orderHistories') );
     }
     public function changeStatus(ChangeStatusRequest $request,$id){
         try {
