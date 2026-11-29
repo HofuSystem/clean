@@ -86,7 +86,7 @@
                     </tr>
                     @if($order->type === 'sales' || $order->order_for === 'other' || filled($order->recipient_name) || filled($order->recipient_phone) || $order->request_address === true || $order->hide_identity === true)
                     <tr class="mobile-order-primary mobile-order-facts-section table-light">
-                        <th scope="row" colspan="2" class="p-2 text-info">{{ trans('Gift and Recipient Details') }}</th>
+                        <th scope="row" colspan="2" class="p-2 text-dark fw-bold">{{ trans('Gift and Recipient Details') }}</th>
                     </tr>
                     <tr class="mobile-order-primary">
                         <th scope="row" class="p-2 text-info">{{ trans('Order For') }}</th>
@@ -134,11 +134,6 @@
                         <th scope="row" class="p-2 text-info">{{ trans('Hide Sender Identity') }}</th>
                         <td class="p-2">{{ is_null($order->hide_identity) ? trans('Not specified') : ($order->hide_identity ? trans('yes') : trans('no')) }}</td>
                     </tr>
-                    @if($order->order_for === 'me' || $order->request_address === false || $order->hide_identity === false)
-                    <tr class="mobile-order-primary mobile-order-facts-section">
-                        <td class="p-2 text-muted" colspan="2"><small>{{ trans('Default values may not reflect an explicit customer choice') }}</small></td>
-                    </tr>
-                    @endif
                     @endif
                     <tr class="mobile-order-primary">
                         <th scope="row" class="p-2">{{ trans('Perfume') }}</th>

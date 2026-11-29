@@ -3499,7 +3499,6 @@
     "Not specified": "غير محدد",
     "Not provided": "لم يُدخل في الطلب",
     "Recipient phone was not provided": "لم يُدخل رقم للمستلم في الطلب",
-    "Default values may not reflect an explicit customer choice": "القيم الافتراضية لا تثبت أن العميل اختارها يدويًا؛ قد يكون التطبيق لم يرسل هذه الحقول",
     "Recipient": "مستلم",
     "Recipient Name": "اسم المستلم",
     "Recipient Phone": "جوال المستلم",

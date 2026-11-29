@@ -2467,7 +2467,6 @@
     "Not specified": "Not specified",
     "Not provided": "Not provided in the order",
     "Recipient phone was not provided": "No recipient phone was provided in the order",
-    "Default values may not reflect an explicit customer choice": "A default value does not prove the customer selected it; the app may not have sent this field",
     "Recipient Name": "Recipient Name",
     "Recipient Phone": "Recipient Phone",
     "Recipient App Account": "Recipient App Account",
