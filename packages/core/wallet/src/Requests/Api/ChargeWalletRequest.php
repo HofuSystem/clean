@@ -26,6 +26,7 @@ class ChargeWalletRequest extends FormRequest
     {
         return [
             'amount'=> 'required|integer|gte:1',
+            'check_id' => 'nullable|integer|min:1|exists:wallet_packages,id',
             'transaction_id' => 'required|string|between:2,250',
             'analytics_context' => 'nullable|array:app_instance_id,app_version,session_id,platform',
             'analytics_context.app_instance_id' => 'nullable|string|max:255',

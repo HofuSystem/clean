@@ -56,7 +56,6 @@ class WalletController extends Controller
     public function charge(ChargeWalletRequest $request)
     {
         try {
-            //TODO:add package_id
             DB::beginTransaction();
             $record = $this->walletTransactionsService->charge($request->validated(),auth('api')->user());
             DB::commit();
@@ -73,7 +72,6 @@ class WalletController extends Controller
     public function chargeV2(ChargeWalletRequest $request)
     {
         try {
-            //TODO:add package_id
             DB::beginTransaction();
             $previousTransaction = WalletTransaction::where('user_id', auth('api')->user()->id)
                 ->where('type', 'charge')->count();
