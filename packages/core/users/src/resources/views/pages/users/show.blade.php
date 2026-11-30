@@ -510,9 +510,9 @@
                                                 <label class="fw-bold">{{ trans('Acquisition') }}</label>
                                                 <p>
                                                     @if($item->attribution->is_attributed)
-                                                        <span class="badge badge-light-success">Paid</span>
+                                                        <span class="badge badge-light-success">{{ trans('Paid') }}</span>
                                                     @else
-                                                        <span class="badge badge-light-secondary">Organic / Unknown</span>
+                                                        <span class="badge badge-light-secondary">{{ trans('Organic / Unknown') }}</span>
                                                     @endif
                                                 </p>
                                             </div>
@@ -522,43 +522,43 @@
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Ad Partner & Channel') }}</label>
-                                                <p>{{ $item->attribution->ad_partner ?? 'N/A' }} / {{ $item->attribution->channel ?? 'N/A' }}</p>
+                                                <p>{{ $item->attribution->ad_partner ?? trans('N/A') }} / {{ $item->attribution->channel ?? trans('N/A') }}</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Campaign') }}</label>
-                                                <p>{{ $item->attribution->campaign_name ?? 'N/A' }} (ID: {{ $item->attribution->campaign_id ?? 'N/A' }})</p>
+                                                <p>{{ $item->attribution->campaign_name ?? trans('N/A') }} ({{ trans('ID:') }} {{ $item->attribution->campaign_id ?? trans('N/A') }})</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Ad Set') }}</label>
-                                                <p>{{ $item->attribution->ad_set_name ?? 'N/A' }} (ID: {{ $item->attribution->ad_set_id ?? 'N/A' }})</p>
+                                                <p>{{ $item->attribution->ad_set_name ?? trans('N/A') }} ({{ trans('ID:') }} {{ $item->attribution->ad_set_id ?? trans('N/A') }})</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Ad') }}</label>
-                                                <p>{{ $item->attribution->ad_name ?? 'N/A' }} (ID: {{ $item->attribution->ad_id ?? 'N/A' }})</p>
+                                                <p>{{ $item->attribution->ad_name ?? trans('N/A') }} ({{ trans('ID:') }} {{ $item->attribution->ad_id ?? trans('N/A') }})</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Platform & App Version') }}</label>
-                                                <p>{{ $item->attribution->platform ?? 'N/A' }} - {{ $item->attribution->app_version ?? 'N/A' }}</p>
+                                                <p>{{ $item->attribution->platform ?? trans('N/A') }} - {{ $item->attribution->app_version ?? trans('N/A') }}</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('OS & Device') }}</label>
-                                                <p>{{ $item->attribution->os_version ?? 'N/A' }} / {{ $item->attribution->device_model ?? 'N/A' }}</p>
+                                                <p>{{ $item->attribution->os_version ?? trans('N/A') }} / {{ $item->attribution->device_model ?? trans('N/A') }}</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Install UUID') }}</label>
-                                                <p>{{ $item->attribution->install_uuid ?? 'N/A' }}</p>
+                                                <p>{{ $item->attribution->install_uuid ?? trans('N/A') }}</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Referring Link') }}</label>
-                                                <p>{{ $item->attribution->referring_link ?? 'N/A' }}</p>
+                                                <p>{{ $item->attribution->referring_link ?? trans('N/A') }}</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('First Seen') }}</label>
-                                                <p>{{ $item->attribution->first_seen_at ?? 'N/A' }}</p>
+                                                <p>{{ $item->attribution->first_seen_at ?? trans('N/A') }}</p>
                                             </div>
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Last Updated') }}</label>
-                                                <p>{{ $item->attribution->updated_at ?? 'N/A' }}</p>
+                                                <p>{{ $item->attribution->updated_at ?? trans('N/A') }}</p>
                                             </div>
                                         @else
                                             <div class="col-12">
