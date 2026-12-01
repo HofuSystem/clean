@@ -7401,5 +7401,22 @@
     "legacy_unknown": "غير مصنف / قديم",
     "processing_status": "حالة المعالجة",
     "select processing_status": "اختر الحالة",
-    "The redeemed points value exceeds the remaining order amount": "قيمة النقاط المستبدلة تتجاوز المبلغ المتبقي للطلب"
+    "The redeemed points value exceeds the remaining order amount": "قيمة النقاط المستبدلة تتجاوز المبلغ المتبقي للطلب",
+    "Neighborhood slot exceptions": "استثناءات سلوتات الأحياء",
+    "Blocked slots apply every day for the selected neighborhood and order type. Other neighborhoods and times remain available.": "تُطبق السلوتات المستثناة يوميًا على الحي ونوع الطلب المحددين. تبقى السلوتات متاحة في الأحياء الأخرى والأوقات الأخرى.",
+    "Neighborhood": "الحي",
+    "Choose neighborhood": "اختر الحي",
+    "Order type": "نوع الطلب",
+    "Time slot": "الفترة الزمنية",
+    "Slot exclusion saved": "تم حفظ استثناء السلوت",
+    "Slot exclusion deleted": "تم حذف استثناء السلوت",
+    "No slot exceptions": "لا توجد استثناءات للسلوتات",
+    "The selected time slot is unavailable for this neighborhood.": "الفترة الزمنية المحددة غير متاحة لهذا الحي.",
+    "Clothes": "ملابس",
+    "Services": "خدمات",
+    "Sales": "مبيعات",
+    "Maid": "عاملات منزلية",
+    "Host": "ضيافة",
+    "Choose a time slot": "اختر الفترة الزمنية",
+    "Choose a time slot that is currently configured for this city and order type.": "اختر فترة زمنية مفعلة حاليًا لهذه المدينة ونوع الطلب."
 }

@@ -12,6 +12,7 @@ use Core\Categories\Controllers\Dashboard\SlidersController;
 use Core\Categories\Controllers\Dashboard\CategoryDateTimesController;
 use Core\Categories\Controllers\Dashboard\PricesController;
 use Core\Categories\Controllers\Dashboard\CategoryAppFeaturesController;
+use Core\Categories\Controllers\Dashboard\DistrictSlotExclusionsController;
 
 /*
 |--------------------------------------------------------------------------
@@ -34,6 +35,8 @@ Route::group(
             Route::group(['middleware' => ['auth','active','checkPermission']], function () {
 
                 Route::group(['prefix' => 'categories', 'as' => 'categories.' ], function () {
+                    Route::get('sales/create', [CategoriesController::class,'createOrEdit'])->name('sales.create');
+                    Route::post('sales/create', [CategoriesController::class,'storeOrUpdate'])->name('sales.create');
                     Route::get('sales', [CategoriesController::class,'index'])->name('sales');
                     Route::post('sales', [CategoriesController::class,'dataTable'])->name('sales');
 
@@ -112,6 +115,12 @@ Route::group(
                     Route::delete('{type}/{date}/delete', [CategoryDateTimesController::class,'delete'])->name('delete');
                     Route::post('duplicate', [CategoryDateTimesController::class,'duplicate'])->name('duplicate');
                     Route::put('{id}/restore', [CategoryDateTimesController::class,'restore'])->name('restore');
+                });
+
+                Route::group(['prefix' => 'district-slot-exclusions', 'as' => 'district-slot-exclusions.' ], function () {
+                    Route::get('', [DistrictSlotExclusionsController::class, 'index'])->name('index');
+                    Route::post('', [DistrictSlotExclusionsController::class, 'store'])->name('store');
+                    Route::delete('{exclusion}', [DistrictSlotExclusionsController::class, 'destroy'])->name('destroy');
                 });
 
                 Route::group(['prefix' => 'category-offers', 'as' => 'category-offers.' ], function () {

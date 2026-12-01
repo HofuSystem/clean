@@ -5858,5 +5858,22 @@
     "system": "System",
     "legacy_unknown": "Legacy / Unknown",
     "processing_status": "Processing Status",
-    "select processing_status": "Select Status"
+    "select processing_status": "Select Status",
+    "Neighborhood slot exceptions": "Neighborhood Slot Exceptions",
+    "Blocked slots apply every day for the selected neighborhood and order type. Other neighborhoods and times remain available.": "Blocked slots apply every day for the selected neighborhood and order type. Other neighborhoods and times remain available.",
+    "Neighborhood": "Neighborhood",
+    "Choose neighborhood": "Choose neighborhood",
+    "Order type": "Order type",
+    "Time slot": "Time slot",
+    "Slot exclusion saved": "Slot exclusion saved",
+    "Slot exclusion deleted": "Slot exclusion deleted",
+    "No slot exceptions": "No slot exceptions",
+    "The selected time slot is unavailable for this neighborhood.": "The selected time slot is unavailable for this neighborhood.",
+    "Clothes": "Clothes",
+    "Services": "Services",
+    "Sales": "Sales",
+    "Maid": "Maid",
+    "Host": "Host",
+    "Choose a time slot": "Choose a time slot",
+    "Choose a time slot that is currently configured for this city and order type.": "Choose a time slot that is currently configured for this city and order type."
 }

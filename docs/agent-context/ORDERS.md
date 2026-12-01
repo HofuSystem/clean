@@ -3,6 +3,13 @@
 Source inspected: 2026-11-10 at `5ef4bfa33270d936d9a6550428cb8452ac047174`.
 Source findings below are not a live-order verification.
 
+## Neighborhood slot exclusions (2026-12-01)
+
+- Dashboard route `dashboard.district-slot-exclusions.*` manages recurring exclusions by district, normalized order type and exact slot start/end time. The management link is next to Delivery Slots in the admin navigation.
+- `CategoryDateTimesService::getDateTimes` filters matching exclusions from the mobile slot response. `OrdersService::createOrder` checks receiving, delivery and execute selections again, so a direct API payload cannot book an excluded slot. The rule is district-wide and repeats daily; it does not vary by date or product category.
+- Storage is `district_slot_exclusions`, model `Core\Categories\Models\DistrictSlotExclusion`. Its migration must run before the feature is available. Production behavior has not been checked.
+- Source inspected at `15668b5d9e783c76743a2bfd56ae617eb29a5d4a` plus working changes. Local check: `git diff --check`; PHP lint and runtime checks were unavailable because PHP is not installed in the current shell. No production verification.
+
 ## Gift recipient account lookup (2026-11-29)
 
 - The admin summary shows gift fields (`order_for`, recipient name/phone, address request and sender identity hiding) in a separate full-width table below both order and client details for every `sales` order, including blank/null values. `me` and `other` have Arabic/English labels instead of raw enum strings. False/null values are shown distinctly; database defaults still mean the page cannot prove whether such a value was explicitly sent by the app. Existing item customizations and card notes appear in the order-items view. On mobile, the gift table uses the existing compact facts-card layout, and its field labels/status text use a neutral dark color.

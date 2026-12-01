@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Core\Categories\DataResources\Api\CategoryTimeResource;
 use Core\Comments\Services\CommentingService;
 use Core\Categories\Models\CategoryDateTime;
+use Core\Categories\Models\DistrictSlotExclusion;
 use Core\Categories\DataResources\CategoryDateTimesResource;
 use Core\Orders\Helpers\OrderHelper;
 class CategoryDateTimesService
@@ -249,15 +250,45 @@ class CategoryDateTimesService
             ->when(!isset($categoryIds), function ($query)  {
                 $query->whereNull('category_id');
             })
+            ->when($address?->district_id, function ($query) use ($address, $type) {
+                $query->whereNotExists(function ($exclusionQuery) use ($address, $type) {
+                    $exclusionQuery->selectRaw('1')
+                        ->from('district_slot_exclusions')
+                        ->where('district_slot_exclusions.district_id', $address->district_id)
+                        ->where('district_slot_exclusions.type', OrderHelper::getOrderType($type))
+                        ->whereColumn('district_slot_exclusions.from', 'category_date_times.from')
+                        ->whereColumn('district_slot_exclusions.to', 'category_date_times.to');
+                });
+            })
             ->where('date', '>=', now()->format('Y-m-d'))
             ->orderBy('date', 'asc')
             ->get();
-        if ($categoryDates->isEmpty()) {
+        $hasCategorySchedules = !empty($categoryIds) && CategoryDateTime::query()
+            ->where('type', OrderHelper::getOrderType($type))
+            ->where(function ($cityQuery) use ($address) {
+                $cityQuery->where('city_id', $address->city_id)
+                    ->orWhereNull('city_id');
+            })
+            ->when(is_array($categoryIds), fn ($query) => $query->whereIn('category_id', $categoryIds), fn ($query) => $query->where('category_id', $categoryIds))
+            ->where('date', '>=', now()->format('Y-m-d'))
+            ->exists();
+
+        if ($categoryDates->isEmpty() && !$hasCategorySchedules) {
             $categoryDates = CategoryDateTime::query()
                 ->where('type', OrderHelper::getOrderType($type))
                 ->where(function ($cityQuery) use ($address) {
                     $cityQuery->where('city_id', $address->city_id)
                         ->orWhereNull('city_id');
+                })
+                ->when($address?->district_id, function ($query) use ($address, $type) {
+                    $query->whereNotExists(function ($exclusionQuery) use ($address, $type) {
+                        $exclusionQuery->selectRaw('1')
+                            ->from('district_slot_exclusions')
+                            ->where('district_slot_exclusions.district_id', $address->district_id)
+                            ->where('district_slot_exclusions.type', OrderHelper::getOrderType($type))
+                            ->whereColumn('district_slot_exclusions.from', 'category_date_times.from')
+                            ->whereColumn('district_slot_exclusions.to', 'category_date_times.to');
+                    });
                 })
                 ->whereNull('category_id')
                 ->where('date', '>=', now()->format('Y-m-d'))
@@ -265,6 +296,16 @@ class CategoryDateTimesService
                 ->get();
         }
         return $categoryDates;
+    }
+
+    public static function isDistrictSlotExcluded(int $districtId, string $type, string $from, string $to): bool
+    {
+        return DistrictSlotExclusion::query()
+            ->where('district_id', $districtId)
+            ->where('type', OrderHelper::getOrderType($type))
+            ->whereTime('from', Carbon::parse($from)->format('H:i:s'))
+            ->whereTime('to', Carbon::parse($to)->format('H:i:s'))
+            ->exists();
     }
     public static function getDateTimesFormatted($for = 'all', $categoryDates = null){
         if (!$categoryDates) {

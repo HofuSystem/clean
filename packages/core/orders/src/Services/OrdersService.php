@@ -9,6 +9,7 @@ use Core\Categories\Models\CategoryDateTime;
 use Core\Categories\Models\CategoryOffer;
 use Core\Categories\Models\CategorySetting;
 use Core\Categories\Models\CategoryType;
+use Core\Categories\Services\CategoryDateTimesService;
 use Core\Comments\Services\CommentingService;
 use Core\Coupons\Models\ClientCoupon;
 use Core\Coupons\Models\Coupon;
@@ -1004,6 +1005,32 @@ class OrdersService
             ->orWhere('id', $data['execute_address_id'] ?? null)
             ->first();
         $branch = CompanyBranch::find($data['branch_id'] ?? null);
+
+        foreach ([
+            ['date' => 'receiving_date', 'from' => 'receiving_time', 'to' => 'receiving_to_time', 'address' => 'receiving_address_id'],
+            ['date' => 'delivery_date', 'from' => 'delivery_time', 'to' => 'delivery_to_time', 'address' => 'delivery_address_id'],
+            ['date' => 'execute_date', 'from' => 'execute_time', 'to' => 'execute_to_time', 'address' => 'execute_address_id'],
+        ] as $slot) {
+            if (empty($data[$slot['date']]) || empty($data[$slot['from']]) || empty($data[$slot['to']])) {
+                continue;
+            }
+
+            $slotAddress = !empty($data[$slot['address']])
+                ? Address::find($data[$slot['address']])
+                : null;
+            $districtId = $slotAddress?->district_id ?? ($data['district_id'] ?? $branch?->district_id);
+
+            if ($districtId && CategoryDateTimesService::isDistrictSlotExcluded(
+                (int) $districtId,
+                (string) $data['type'],
+                (string) $data[$slot['from']],
+                (string) $data[$slot['to']]
+            )) {
+                throw ValidationException::withMessages([
+                    $slot['from'] => trans('The selected time slot is unavailable for this neighborhood.'),
+                ]);
+            }
+        }
  
 
         if (isset($data['days_per_week_names'])) {

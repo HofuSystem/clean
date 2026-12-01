@@ -208,7 +208,7 @@
         "icon": null,
         "title": {
           "en": "Products",
-          "ar": "منتجات"
+          "ar": "منتجات المبيعات"
         }
       },
       {
@@ -218,7 +218,7 @@
         "icon": null,
         "title": {
           "en": "Categories",
-          "ar": "تصنيفات"
+          "ar": "تصنيفات المبيعات"
         }
       },
       {
@@ -620,7 +620,7 @@
         "icon": "fa fa-map-marker-alt",
         "title": {
           "en": "Addresses",
-          "ar": "الأحياء"
+          "ar": "عناوين العملاء"
         }
       },
       {
@@ -663,7 +663,7 @@
         "icon": null,
         "title": {
           "en": "Companies",
-          "ar": "الشركات"
+          "ar": "الشركات المتعاقدة"
         }
       },
       {
@@ -716,7 +716,7 @@
         "icon": null,
         "title": {
           "en": "businesses",
-          "ar": "الشركات"
+          "ar": "قطاعات الأعمال"
         }
       },
       {
@@ -800,6 +800,16 @@
         "title": {
           "en": "Delivery Slots",
           "ar": "فترات التوصيل"
+        }
+      },
+      {
+        "url": null,
+        "route": "dashboard.district-slot-exclusions.index",
+        "type": null,
+        "icon": "fa fa-ban",
+        "title": {
+          "en": "Neighborhood Slot Exceptions",
+          "ar": "استثناءات سلوتات الأحياء"
         }
       },
       {
