@@ -35,6 +35,7 @@ class PagesController extends Controller
 
     public function createOrEdit(Request $request,$id = null){
         $item       = isset($id)    ? $this->pagesService->get($id) : null;
+        $item?->load(['translations', 'sections.translations']);
         $screen     = isset($item)  ? 'pages-edit'          : 'pages-create';
         $title      = isset($item)
             ? (app()->getLocale() === 'ar' ? 'تعديل الصفحة' : trans('pages  edit'))

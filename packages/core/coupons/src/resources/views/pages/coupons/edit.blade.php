@@ -252,12 +252,11 @@
 
                                 <div class="form-group mb-3 col-md-4">
                                     <label class="" for="users">{{ trans('users') }}</label>
-                                    <select class="custom-select  form-select advance-select" name="users"
+                                    <select class="custom-select form-select" name="users"
                                         id="users" multiple>
 
-                                        <option value="">{{ trans('select users') }}</option>
                                         @foreach ($users ?? [] as $sItem)
-                                            <option data-id="{{ $sItem->id }}" @selected(isset($item) and $item->users->where('id', $sItem->id)->first())
+                                            <option data-id="{{ $sItem->id }}" selected
                                                 value="{{ $sItem->id }}">{{ $sItem->fullname }}</option>
                                         @endforeach
 
@@ -396,6 +395,19 @@
                 <script src="{{ asset('control') }}/js/custom/crud/form.js"></script>
                 <script>
                     $(document).ready(function() {
+                        $('#users').select2({
+                            width: '100%',
+                            minimumInputLength: 2,
+                            language: @json(app()->getLocale() === 'ar' ? 'ar' : 'en'),
+                            placeholder: @json(app()->getLocale() === 'ar' ? 'ابحث بالاسم أو رقم الجوال' : 'Search by name or mobile number'),
+                            ajax: {
+                                url: @json(route('dashboard.coupons.search-users')),
+                                dataType: 'json',
+                                delay: 250,
+                                data: params => ({ q: params.term || '', page: params.page || 1 }),
+                                processResults: data => data
+                            }
+                        });
                         $('#order_type').change(function() {
 
                             if ($(this).val() == 'maid' || $(this).val() == 'host') {

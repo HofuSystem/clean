@@ -19,7 +19,15 @@ class FeaturesService
     }
 
     public function storeOrUpdate(array $data = [],$id = null){
-        $recordData = array_filter($data,fn($key) => in_array($key, ['icon','image','section','is_active','translations']),ARRAY_FILTER_USE_KEY);
+        $recordData = array_filter($data,fn($key) => in_array($key, ['icon','image','section','is_active','sort_order','translations']),ARRAY_FILTER_USE_KEY);
+        if (($recordData['section'] ?? null) === 'b2b') {
+            $recordData['sector_bullets_managed'] = true;
+        }
+        if (!$id && !filled($recordData['sort_order'] ?? null)) {
+            $recordData['sort_order'] = (Feature::max('sort_order') ?? 0) + 1;
+        } elseif (array_key_exists('sort_order', $recordData) && !filled($recordData['sort_order'])) {
+            $recordData['sort_order'] = null;
+        }
         $record     = Feature::updateOrCreate(['id' => $id],$recordData);
         
         

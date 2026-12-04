@@ -29,8 +29,11 @@ class FaqsRequest extends FormRequest
     public function rules()
     {
       return [
-			 "translations.en.question"  =>  ['required','string'],
-			 "translations.ar.question"  =>  ['required','string'],
+			 "translations.en.question"  =>  ['required','string','max:255'],
+			 "translations.ar.question"  =>  ['required','string','max:255'],
+			 "translations.en.answer"    =>  ['required','string','max:255'],
+			 "translations.ar.answer"    =>  ['required','string','max:255'],
+			 "sort_order"                =>  ['nullable','integer','min:0','max:1000000000'],
 			];
 
     }

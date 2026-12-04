@@ -122,9 +122,11 @@ class CoreModel extends Model
         $actions .= '</div>';
         return $actions;
     }
-    public function getItemData($slug)
+    public function getItemData($slug, bool $useLoadedTranslations = false)
     {
-        $data                    = method_exists($this, 'translations')  ? $this->load('translations')->toArray()  :$this->toArray();
+        $data = method_exists($this, 'translations')
+            ? ($useLoadedTranslations ? $this->loadMissing('translations') : $this->load('translations'))->toArray()
+            : $this->toArray();
         $data['translations']    = collect($data['translations'] ?? [] )->keyBy('locale')->toArray();
         $data['deleteUrl']       = route('dashboard.'.$slug.'.delete',$this->id); 
         $data['updateUrl']       = route('dashboard.'.$slug.'.edit',$this->id);

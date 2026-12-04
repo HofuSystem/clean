@@ -75,9 +75,9 @@ class RoutesRecord extends CoreModel {
             $query->whereRelation("user","id",request("filters.user_id"));
         }
         
-        //filter select on  ipAddress
+        //filter text on IP address
         if((request()->has("filters.ip_address")) and !empty(request("filters.ip_address"))){
-            $query->whereRelation("ipAddress","id",request("filters.ip_address"));
+            $query->where("ip_address", "LIKE", "%" . request("filters.ip_address") . "%");
         }
         
         //filter date on  created_at
@@ -108,10 +108,6 @@ class RoutesRecord extends CoreModel {
     
     public function user(){
         return $this->belongsTo(User::class, 'user_id', 'id');
-    }
-
-    public function ipAddress(){
-        return $this->belongsTo(User::class, 'ip_address', 'id');
     }
 
     //end relations

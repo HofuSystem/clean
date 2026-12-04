@@ -29,10 +29,16 @@ class ImportFeaturesRequest extends FormRequest
     public function rules()
     {
       return [
-		 "data.*.translations.en.title"  =>  ['required','string'],
-		 "data.*.translations.ar.title"  =>  ['required','string'],
+		 "data.*.translations.en.title"  =>  ['required','string','max:255'],
+		 "data.*.translations.ar.title"  =>  ['required','string','max:255'],
+		 "data.*.translations.en.description" => ['required','string','max:1000'],
+		 "data.*.translations.ar.description" => ['required','string','max:1000'],
+		 "data.*.translations.en.bullets_text" => ['nullable','string','max:3000'],
+		 "data.*.translations.ar.bullets_text" => ['nullable','string','max:3000'],
 		 "data.*.section"                =>  ['nullable','in:b2b,b2c,services'],
 		 "data.*.is_active"              =>  ['nullable','boolean'],
+		 "data.*.icon"                   =>  ['required','string','max:255'],
+		 "data.*.sort_order"             =>  ['nullable','integer','min:0','max:1000000000'],
 		];
 
     }

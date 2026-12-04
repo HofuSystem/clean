@@ -60,6 +60,28 @@ class CheckPermissions
             $possiblePermissions[] = str_replace('dashboard.', '', str_replace('.profile.edit', '.edit', $routeName));
         }
 
+        // Sales-specific URLs share the existing products/categories permissions.
+        if ($routeName === 'dashboard.products.sales.create') {
+            $possiblePermissions[] = 'dashboard.products.create';
+            $possiblePermissions[] = 'products.create';
+            $possiblePermissions[] = 'products create';
+        }
+        if ($routeName === 'dashboard.products.sales.edit') {
+            $possiblePermissions[] = 'dashboard.products.edit';
+            $possiblePermissions[] = 'products.edit';
+            $possiblePermissions[] = 'products edit';
+        }
+        if ($routeName === 'dashboard.categories.sales.create') {
+            $possiblePermissions[] = 'dashboard.categories.create';
+            $possiblePermissions[] = 'categories.create';
+            $possiblePermissions[] = 'categories create';
+        }
+        if ($routeName === 'dashboard.coupons.search-users') {
+            foreach (['dashboard.coupons.create', 'coupons.create', 'coupons create', 'dashboard.coupons.edit', 'coupons.edit', 'coupons edit'] as $permission) {
+                $possiblePermissions[] = $permission;
+            }
+        }
+
         // Notification dashboard route aliases mapped to existing permissions
         if ($routeName === 'dashboard.notifications.previewAudience') {
             $possiblePermissions[] = 'dashboard.notifications.create';

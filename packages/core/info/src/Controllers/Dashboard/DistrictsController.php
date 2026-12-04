@@ -53,7 +53,6 @@ class DistrictsController extends Controller
         $screen     = isset($item)  ? 'District-edit'          : 'District-create';
         $title      = isset($item)  ? trans("District  edit")  : trans("District  create");
 		$cities     = $this->citiesService->selectable('id','name');
-		$districts  = $this->districtsService->selectable('id','name');
         $points     = [];
         if(isset($item)){
             $points = $item->mapPoints->map(function($point){
@@ -63,7 +62,7 @@ class DistrictsController extends Controller
                 ];
             });
         }
-        return view('info::pages.districts.edit', compact('item','title','screen','cities','districts','points') );
+        return view('info::pages.districts.edit', compact('item','title','screen','cities','points') );
     }
 
     public function storeOrUpdate(DistrictsRequest $request, $id = null){

@@ -108,7 +108,7 @@
                                 @endcan
                                 <!--begin::Add -->
                                 @can('dashboard.'.$type.'.create')
-                                    <a href="{{ route('dashboard.'.$type.'.create') }}"
+                                    <a href="{{ !empty($isSales) ? route('dashboard.categories.sales.create') : route('dashboard.'.$type.'.create') }}"
                                         class="btn-operation ">
                                         <i class="fas fa-plus-circle"></i>
                                         <span>

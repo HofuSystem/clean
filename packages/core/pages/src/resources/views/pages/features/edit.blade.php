@@ -153,9 +153,10 @@
                                 </div>
                             </div>
                             <div class="form-group mb-3 col-md-12">
-                                <label class="" for="icon">{{ trans('icon') }}</label>
+                                <label class="required" for="icon">{{ trans('icon') }}</label>
                                 <input type="text"  class="form-control" name="icon"
                                     value="{{ old('icon', $item->icon ?? null) }}">
+                                <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'لبطاقات الأعمال يمكن استخدام أيقونة مثل fa-solid fa-hotel.' : 'Business cards can use an icon such as fa-solid fa-hotel.' }}</small>
      
                             </div>
 
@@ -177,6 +178,27 @@
                                     <option value="b2b" {{ (isset($item) && $item->section == 'b2b') ? 'selected' : '' }}>{{ trans('B2B (Business to Business)') }}</option>
                                     <option value="services" {{ (isset($item) && $item->section == 'services') ? 'selected' : '' }}>{{ trans('Services') }}</option>
                                 </select>
+                            </div>
+                            <div class="form-group mb-3 col-md-6">
+                                <label for="feature-is-active">{{ app()->getLocale() === 'ar' ? 'حالة العرض في صفحة الأعمال' : 'Business page visibility' }}</label>
+                                <select class="form-control" name="is_active" id="feature-is-active">
+                                    <option value="1" @selected((string) old('is_active', $item?->is_active ?? 1) === '1')>{{ app()->getLocale() === 'ar' ? 'نشط' : 'Active' }}</option>
+                                    <option value="0" @selected((string) old('is_active', $item?->is_active ?? 1) === '0')>{{ app()->getLocale() === 'ar' ? 'غير نشط' : 'Inactive' }}</option>
+                                </select>
+                            </div>
+                            <div class="form-group mb-3 col-md-6">
+                                <label for="feature-sort-order">{{ app()->getLocale() === 'ar' ? 'ترتيب الظهور في صفحة الأعمال' : 'Business page display order' }}</label>
+                                <input id="feature-sort-order" type="number" min="0" max="1000000000" name="sort_order" class="form-control" value="{{ old('sort_order', $item?->sort_order) }}">
+                                <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'الرقم الأصغر يظهر أولًا؛ اتركه فارغًا للبطاقة الجديدة لتظهر في النهاية.' : 'Lower numbers appear first; leave blank for a new card to appear last.' }}</small>
+                            </div>
+                            <div class="col-12 row b2b-sector-bullets d-none">
+                                @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                                    <div class="form-group mb-3 col-md-6">
+                                        <label>{{ app()->getLocale() === 'ar' ? 'نقاط بطاقة القطاع' : 'Sector card bullet points' }} ({{ $language }})</label>
+                                        <textarea class="form-control" rows="4" maxlength="3000" name="translations[{{ $locale }}][bullets_text]">{{ old("translations.$locale.bullets_text", $item?->translate($locale)?->bullets_text) }}</textarea>
+                                        <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'اكتب كل نقطة في سطر مستقل؛ اترك الحقل فارغًا لإخفاء النقاط.' : 'Enter one point per line; leave empty to hide the points.' }}</small>
+                                    </div>
+                                @endforeach
                             </div>
 
                             
@@ -211,4 +233,11 @@
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
     <script src="{{ asset('control') }}/js/custom/crud/form.js"></script>
+    <script>
+        $(function () {
+            const updateSectorBullets = () => $('.b2b-sector-bullets').toggleClass('d-none', $('#section').val() !== 'b2b');
+            $('#section').on('change', updateSectorBullets);
+            updateSectorBullets();
+        });
+    </script>
 @endpush

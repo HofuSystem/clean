@@ -1,5 +1,13 @@
 @php
     $isRtl = app()->getLocale() == 'ar';
+    $freeDeliveryMin = (int) ($freeDeliveryMin ?? 100);
+    $pickupWindow = \Core\Settings\Services\SettingsService::getDataBaseSetting('website_pickup_window_' . ($isRtl ? 'ar' : 'en'));
+    $pickupWindow = is_string($pickupWindow) && trim($pickupWindow) !== '' ? trim($pickupWindow) : ($isRtl ? 'من 10 صباحاً إلى 11:59 ليلاً' : 'From 10:00 AM to 11:59 PM');
+    $coveragePage = isset($page) && in_array($page->slug, ['coverage', 'riyadh'], true) ? $page : null;
+    $soonCopy = $coveragePage?->sections?->firstWhere('template', 'coverage-soon')?->translate(app()->getLocale());
+    $soonTabCopy = $coveragePage?->sections?->firstWhere('template', 'coverage-soon-tab')?->translate(app()->getLocale());
+    $notFoundCopy = $coveragePage?->sections?->firstWhere('template', 'coverage-not-found')?->translate(app()->getLocale());
+    $bottomCopy = $coveragePage?->sections?->firstWhere('template', 'coverage-bottom-copy')?->translate(app()->getLocale());
 
     $totalDistrictsCount = $cities->sum(function($c) {
         return $c->districts->count();
@@ -54,7 +62,13 @@
             @endif
             <p class="text-gray-600 text-sm md:text-base max-w-2xl mx-auto leading-relaxed mb-6">
                 @if($cmsHero?->description)
-                    {{ str_replace(':count', (string) $totalDistrictsCount, $cmsHero->description) }}
+                    @php
+                        $heroDescription = str_replace(':count', (string) $totalDistrictsCount, (string) $cmsHero->description);
+                        $heroDescription = html_entity_decode($heroDescription, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                        $heroDescription = preg_replace('~</p>\s*<p\b[^>]*>|<br\s*/?>~i', "\n", $heroDescription);
+                        $heroDescription = trim(strip_tags($heroDescription));
+                    @endphp
+                    {!! nl2br(e($heroDescription)) !!}
                 @elseif($isRtl)
                     نخدمك في أكثر من <strong>{{ $totalDistrictsCount }} حياً نشطاً بالرياض والمبرز (الأحساء)</strong> مع استلام وتوصيل لباب بيتك، وقريباً في جدة والدمام.
                 @else
@@ -75,7 +89,7 @@
                 @endforeach
 
                 <button class="city-tab px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-full font-bold text-xs md:text-sm border shadow-sm flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all" data-city="soon" data-city-name="{{ $isRtl ? 'جدة والدمام' : 'Jeddah & Dammam' }}">
-                    <i class="fa-solid fa-sparkles {{ $isRtl ? 'ml-1' : 'mr-1' }}"></i> {{ $isRtl ? 'قريباً (جدة والدمام)' : 'Coming Soon (Jeddah & Dammam)' }}
+                    <i class="fa-solid fa-sparkles {{ $isRtl ? 'ml-1' : 'mr-1' }}"></i> {{ $soonTabCopy?->title ?: ($isRtl ? 'قريباً (جدة والدمام)' : 'Coming Soon (Jeddah & Dammam)') }}
                 </button>
             </div>
 
@@ -90,13 +104,28 @@
     <!-- Highlights Bar -->
     <section class="max-w-6xl mx-auto px-4 mb-8">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 {{ $isRtl ? 'text-right' : 'text-left' }}">
+            @if($coveragePage?->coverage_highlights_managed)
+                @foreach($coveragePage->sections->where('template', 'coverage-highlight-item') as $highlight)
+                    @php
+                        $highlightCopy = $highlight->translate(app()->getLocale());
+                        $replacements = [':free_delivery' => (string) $freeDeliveryMin, ':clothes_duration' => \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en'), ':pickup_window' => $pickupWindow];
+                    @endphp
+                    <div class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm flex items-center gap-3 sm:gap-4">
+                        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-lg sm:text-xl shrink-0"><i class="{{ $highlight->icon_class ?: 'fa-solid fa-check' }}" aria-hidden="true"></i></div>
+                        <div>
+                            <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ strtr($highlightCopy?->title ?? '', $replacements) }}</div>
+                            <div class="text-[11px] sm:text-xs text-gray-500">{{ strtr(strip_tags($highlightCopy?->description ?? ''), $replacements) }}</div>
+                        </div>
+                    </div>
+                @endforeach
+            @else
             <div class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm flex items-center gap-3 sm:gap-4">
                 <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-lg sm:text-xl shrink-0">
                     <i class="fa-solid fa-truck-ramp-box"></i>
                 </div>
                 <div>
                     <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ $isRtl ? 'استلام وتوصيل مجاني' : 'Free Pickup & Delivery' }}</div>
-                    <div class="text-[11px] sm:text-xs text-gray-500">{{ $isRtl ? 'للطلبات بـ 100 ر.س وفوق وعروض مستمرة' : 'For orders 100 SAR+ and ongoing deals' }}</div>
+                    <div class="text-[11px] sm:text-xs text-gray-500">{{ $isRtl ? "للطلبات بـ {$freeDeliveryMin} ر.س وفوق وعروض مستمرة" : "For orders {$freeDeliveryMin} SAR+ and ongoing deals" }}</div>
                 </div>
             </div>
             <div class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm flex items-center gap-3 sm:gap-4">
@@ -104,7 +133,7 @@
                     <i class="fa-solid fa-clock-rotate-left"></i>
                 </div>
                 <div>
-                    <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ $isRtl ? 'الملابس في 21 إلى 24 ساعة' : 'Clothes in 21 to 24 Hours' }}</div>
+                    <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ $isRtl ? 'الملابس ' : 'Clothes in ' }}{{ \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en') }}</div>
                     <div class="text-[11px] sm:text-xs text-gray-500">{{ $isRtl ? 'استلام سريع وتسليم بالوقت المحدد' : 'Fast pickup & on-time delivery' }}</div>
                 </div>
             </div>
@@ -113,10 +142,11 @@
                     <i class="fa-solid fa-clock"></i>
                 </div>
                 <div>
-                    <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ $isRtl ? 'سردات كل ساعتين' : 'Slots Every 2 Hours' }}</div>
-                    <div class="text-[11px] sm:text-xs text-gray-500">{{ $isRtl ? 'من 10 صباحاً إلى 11:59 ليلاً' : 'From 10:00 AM to 11:59 PM' }}</div>
+                    <div class="font-bold text-slate-900 text-xs sm:text-sm">{{ $isRtl ? 'فترات الاستلام والتوصيل' : 'Pickup & Delivery Periods' }}</div>
+                    <div class="text-[11px] sm:text-xs text-gray-500">{{ $pickupWindow }}</div>
                 </div>
             </div>
+            @endif
         </div>
     </section>
 
@@ -132,15 +162,15 @@
                     </div>
                     <div class="{{ $isRtl ? 'text-right' : 'text-left' }}">
                         <h3 class="font-black text-lg md:text-xl" id="soonBannerTitle">
-                            {{ $isRtl ? 'قريباً في جدة والدمام!' : 'Coming soon to Jeddah & Dammam!' }}
+                            {{ $soonCopy?->title ?: ($isRtl ? 'قريباً في جدة والدمام!' : 'Coming soon to Jeddah & Dammam!') }}
                         </h3>
                         <p class="text-xs md:text-sm text-amber-100">
-                            {{ $isRtl ? 'نعمل على توسيع أسطول كلين ستيشن لنصلكم في المنطقة الغربية والمنطقة الشرقية قريباً جداً.' : 'We are expanding Clean Station fleet to reach you in the Western and Eastern regions very soon.' }}
+                            {{ filled($soonCopy?->description) ? strip_tags($soonCopy->description) : ($isRtl ? 'نعمل على توسيع أسطول كلين ستيشن لنصلكم في المنطقة الغربية والمنطقة الشرقية قريباً جداً.' : 'We are expanding Clean Station fleet to reach you in the Western and Eastern regions very soon.') }}
                         </p>
                     </div>
                 </div>
                 <a href="https://cleanstation.app.link/?channel=coverage" data-app-cta data-placement="coverage_soon" class="bg-white text-orange-600 px-6 py-2.5 rounded-full font-bold text-xs shadow hover:bg-amber-50 transition whitespace-nowrap">
-                    {{ $isRtl ? 'حمّل التطبيق وكن أول المستفيدين' : 'Download App & Be the First' }}
+                    {{ $soonCopy?->small_title ?: ($isRtl ? 'حمّل التطبيق وكن أول المستفيدين' : 'Download App & Be the First') }}
                 </a>
             </div>
         </div>
@@ -173,25 +203,25 @@
                 </div>
                 <div>
                     <h4 class="font-bold text-slate-900 text-base mb-0.5">
-                        {{ $isRtl ? 'مالقيت حيّك مسجل بالقائمة؟' : "Didn't find your district listed?" }}
+                        {{ $notFoundCopy?->title ?: ($isRtl ? 'مالقيت حيّك مسجل بالقائمة؟' : "Didn't find your district listed?") }}
                     </h4>
                     <p class="text-xs text-gray-600">
-                        {{ $isRtl ? 'اختر "غير موجود بالقائمة" في التطبيق وبنتواصل معك ونوصل لك لباب بيتك!' : 'Select "Not in the list" in the app and we will contact you and deliver to your door!' }}
+                        {{ filled($notFoundCopy?->description) ? strip_tags($notFoundCopy->description) : ($isRtl ? 'اختر "غير موجود بالقائمة" في التطبيق وبنتواصل معك ونوصل لك لباب بيتك!' : 'Select "Not in the list" in the app and we will contact you and deliver to your door!') }}
                     </p>
                 </div>
             </div>
             <a href="https://cleanstation.app.link/?channel=coverage" data-app-cta data-placement="coverage_not_found" class="bg-sky-600 text-white px-6 py-2.5 rounded-full font-bold text-xs shadow hover:bg-sky-700 transition whitespace-nowrap">
-                {{ $isRtl ? 'اطلب بالتطبيق الحين' : 'Order via App Now' }}
+                {{ $notFoundCopy?->small_title ?: ($isRtl ? 'اطلب بالتطبيق الحين' : 'Order via App Now') }}
             </a>
         </div>
 
         <!-- Bottom CTA -->
         <div class="text-center py-10">
             <p class="text-gray-500 text-sm mb-4 font-medium">
-                {{ $isRtl ? 'كل أحياء الرياض والمبرز مغطاة بالكامل' : 'All districts in Riyadh and Al-Mubarraz are fully covered' }}
+                {{ $bottomCopy?->title ?: ($isRtl ? 'كل أحياء الرياض والمبرز مغطاة بالكامل' : 'All districts in Riyadh and Al-Mubarraz are fully covered') }}
             </p>
             <a href="https://cleanstation.app.link/?channel=coverage" data-app-cta data-placement="coverage_bottom_cta" class="inline-block bg-sky-600 text-white px-10 py-3.5 rounded-full font-bold text-base shadow-lg hover:bg-sky-700 transition hover:-translate-y-0.5">
-                <i class="fa-solid fa-mobile-screen {{ $isRtl ? 'ml-2' : 'mr-2' }}"></i> {{ $isRtl ? 'اطلب الآن عبر التطبيق' : 'Order Now via App' }}
+                <i class="fa-solid fa-mobile-screen {{ $isRtl ? 'ml-2' : 'mr-2' }}"></i> {{ $bottomCopy?->small_title ?: ($isRtl ? 'اطلب الآن عبر التطبيق' : 'Order Now via App') }}
             </a>
         </div>
     </section>
@@ -219,10 +249,8 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    const isRtl = {{ $isRtl ? 'true' : 'false' }};
     const tabs = document.querySelectorAll('.city-tab');
     const soonBanner = document.getElementById('soonBanner');
-    const soonBannerTitle = document.getElementById('soonBannerTitle');
     const grid = document.getElementById('districtsGrid');
     const searchInput = document.getElementById('districtSearch');
     const allTab = document.querySelector('.city-tab[data-city="all"]');
@@ -233,14 +261,7 @@ document.addEventListener('DOMContentLoaded', function() {
             tab.classList.add('active');
             
             var c = tab.dataset.city;
-            var cityName = tab.dataset.cityName || '';
-
             if (c === 'soon') {
-                if (soonBannerTitle && cityName) {
-                    soonBannerTitle.textContent = isRtl ? ('قريباً في ' + cityName + '!') : ('Coming soon to ' + cityName + '!');
-                } else if (soonBannerTitle) {
-                    soonBannerTitle.textContent = isRtl ? 'قريباً في جدة والدمام!' : 'Coming soon to Jeddah & Dammam!';
-                }
                 soonBanner.classList.remove('hidden');
                 grid.classList.add('hidden');
             } else {

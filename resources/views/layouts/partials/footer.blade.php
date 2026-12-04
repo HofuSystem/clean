@@ -1,5 +1,7 @@
 @php
     $isRtl = app()->getLocale() === 'ar';
+    $footerLocale = $isRtl ? 'ar' : 'en';
+    $footerLinks = \App\Support\WebsiteFooter::links();
 @endphp
 
 <footer id="footer" class="bg-gray-950 text-white pt-20 pb-12 border-t border-gray-800/80 mt-0">
@@ -65,25 +67,27 @@
 
             {{-- Quick Links --}}
             <div class="flex flex-col items-center md:items-start">
-                <h3 class="font-extrabold text-white mb-5 text-sm uppercase tracking-wider">{{ trans('quick_links') }}</h3>
+                <h3 class="font-extrabold text-white mb-5 text-sm uppercase tracking-wider">{{ \Core\Settings\Services\SettingsService::getDataBaseSetting('website_footer_quick_title_' . $footerLocale) ?: trans('quick_links') }}</h3>
                 <ul class="space-y-2.5 text-sm text-gray-400">
-                    <li><a href="{{ route('home') }}" class="hover:text-white transition-colors">{{ trans('home') }}</a></li>
-                    <li><a href="{{ route('services') }}" class="hover:text-white transition-colors">{{ trans('services') }}</a></li>
-                    <li><a href="{{ route('pricing') }}" class="hover:text-white transition-colors">{{ $isRtl ? 'قائمة الأسعار' : 'Pricing List' }}</a></li>
-                    <li><a href="{{ route('coverage') }}" class="hover:text-white transition-colors">{{ $isRtl ? 'تغطية المدن والأحياء' : 'Cities & Districts Coverage' }}</a></li>
-                    <li><a href="{{ route('b2b') }}" class="hover:text-white transition-colors">{{ $isRtl ? 'خدمات الأعمال والشركات' : 'Corporate & B2B Solutions' }}</a></li>
-                    <li><a href="{{ route('why-us') }}" class="hover:text-white transition-colors">{{ $isRtl ? 'لماذا كلين ستيشن' : 'Why Clean Station' }}</a></li>
-                    <li><a href="{{ route('faq') }}" class="hover:text-white transition-colors">{{ trans('faq') }}</a></li>
+                    @foreach ($footerLinks as $link)
+                        @php $href = \App\Support\WebsiteFooter::url((string) ($link['url'] ?? ''), $footerLocale); @endphp
+                        @if (($link['group'] ?? '') === 'quick' && $href && filled($link['label_' . $footerLocale] ?? null))
+                            <li><a href="{{ $href }}" class="hover:text-white transition-colors" @if (($link['url'] ?? '') === 'whatsapp' || str_starts_with($link['url'] ?? '', 'https://')) target="_blank" rel="noopener" @endif>{{ $link['label_' . $footerLocale] }}</a></li>
+                        @endif
+                    @endforeach
                 </ul>
             </div>
 
             {{-- Support Links --}}
             <div class="flex flex-col items-center md:items-start">
-                <h3 class="font-extrabold text-white mb-5 text-sm uppercase tracking-wider">{{ trans('support') }}</h3>
+                <h3 class="font-extrabold text-white mb-5 text-sm uppercase tracking-wider">{{ \Core\Settings\Services\SettingsService::getDataBaseSetting('website_footer_support_title_' . $footerLocale) ?: trans('support') }}</h3>
                 <ul class="space-y-2.5 text-sm text-gray-400">
-                    <li><a href="https://wa.me/{{ setting('whatsapp') }}" target="_blank" rel="noopener" class="hover:text-white transition-colors">{{ trans('help_center') }}</a></li>
-                    @if(route('privacy'))<li><a href="{{ route('privacy') }}" class="hover:text-white transition-colors">{{ trans('privacy_policy') }}</a></li>@endif
-                    @if(route('terms'))<li><a href="{{ route('terms') }}" class="hover:text-white transition-colors">{{ trans('terms_and_conditions') }}</a></li>@endif
+                    @foreach ($footerLinks as $link)
+                        @php $href = \App\Support\WebsiteFooter::url((string) ($link['url'] ?? ''), $footerLocale); @endphp
+                        @if (($link['group'] ?? '') === 'support' && $href && filled($link['label_' . $footerLocale] ?? null))
+                            <li><a href="{{ $href }}" class="hover:text-white transition-colors" @if (($link['url'] ?? '') === 'whatsapp' || str_starts_with($link['url'] ?? '', 'https://')) target="_blank" rel="noopener" @endif>{{ $link['label_' . $footerLocale] }}</a></li>
+                        @endif
+                    @endforeach
                 </ul>
             </div>
 
@@ -113,7 +117,7 @@
 
         {{-- Footer bottom --}}
         <div class="border-t border-gray-900 pt-8 flex flex-col md:flex-row justify-center md:justify-between items-center gap-6 text-center">
-            <p class="text-gray-400 text-xs md:text-sm">© {{ date('Y') }} {{ config('app.name') }}. {{ trans('all_rights_reserved') }}</p>
+            <p class="text-gray-400 text-xs md:text-sm">© {{ date('Y') }} {{ config('app.name') }}. {{ \Core\Settings\Services\SettingsService::getDataBaseSetting('website_copyright_' . ($isRtl ? 'ar' : 'en')) ?: trans('all_rights_reserved') }}</p>
             <div class="flex flex-row items-center gap-3 justify-center">
                 <a href="https://cleanstation.app.link/?channel=footer" target="_blank" rel="noopener" 
                    onclick="typeof gtag === 'function' && gtag('event', 'click_download', { app_store: 'apple', campaign_source: 'website_footer' });" 

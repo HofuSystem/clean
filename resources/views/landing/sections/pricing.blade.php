@@ -1,5 +1,19 @@
 @php
     $isRtl = app()->getLocale() == 'ar';
+    $freeDeliveryMin = (int) ($freeDeliveryMin ?? ($settings['free_delivery'] ?? 100));
+    $formatAmount = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+    $orderMin = is_numeric($settings['order_min_price'] ?? null) ? $formatAmount($settings['order_min_price']) : null;
+    $firstOrderMin = is_numeric($settings['first_order_min_price'] ?? null) ? $formatAmount($settings['first_order_min_price']) : null;
+    $deliveryCharge = is_numeric($settings['delivery_charge'] ?? null) ? $formatAmount($settings['delivery_charge']) : null;
+    $carpetPrice = is_numeric($settings['website_carpet_price_per_meter'] ?? null) && (float) $settings['website_carpet_price_per_meter'] >= 0 ? (float) $settings['website_carpet_price_per_meter'] : 18;
+    $carpetDuration = trim((string) ($settings['website_carpet_duration_' . ($isRtl ? 'ar' : 'en')] ?? '')) ?: ($isRtl ? 'من 4 إلى 7 أيام' : '4 to 7 days');
+    $extraBagPriceA = $formatAmount($extraBagPrices[310] ?? 5);
+    $extraBagPriceB = $formatAmount($extraBagPrices[323] ?? 4);
+    $pricingPage = isset($page) && $page->slug === 'pricing' ? $page : null;
+    $policyCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-policy-copy')?->translate(app()->getLocale());
+    $slotsCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-slots-copy')?->translate(app()->getLocale());
+    $carpetCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-carpet-copy')?->translate(app()->getLocale());
+    $extraBagCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-extra-bag-copy')?->translate(app()->getLocale());
 
     // Icons mapping for categories
     $catIcons = [
@@ -43,24 +57,44 @@
             </h1>
             @endif
             <p class="text-gray-600 text-sm md:text-base max-w-2xl mx-auto leading-relaxed mb-6">
-                @if($cmsHero?->description)
-                    {{ $cmsHero->description }}
+            @if($cmsHero?->description)
+                    @php
+                        $heroDescription = html_entity_decode((string) $cmsHero->description, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                        $heroDescription = preg_replace('~</p>\s*<p\b[^>]*>|<br\s*/?>~i', "\n", $heroDescription);
+                        $heroDescription = trim(strip_tags($heroDescription));
+                    @endphp
+                    {!! nl2br(e($heroDescription)) !!}
                 @elseif($isRtl)
-                    غسيل ملابسك يرجع لك جاهز ومرتب من <strong>21 إلى 24 ساعة فقط</strong>. استلام وتوصيل مجاني لباب بيتك للطلبات بـ <strong>100 ريال وفوق</strong> مع عروض مستمرة أسبوعياً.
+                    غسيل ملابسك يرجع لك جاهز ومرتب <strong>{{ \App\Support\WebsiteTiming::clothes('ar') }}</strong>. استلام وتوصيل مجاني لباب بيتك للطلبات بـ <strong>{{ $freeDeliveryMin }} ريال وفوق</strong> مع عروض مستمرة أسبوعياً.
                 @else
-                    Your laundry is delivered back clean and organized within <strong>21 to 24 hours only</strong>. Free pickup and delivery for orders of <strong>100 SAR and above</strong> with weekly offers.
+                    Your laundry is delivered back clean and organized within <strong>{{ \App\Support\WebsiteTiming::clothes('en') }}</strong>. Free pickup and delivery for orders of <strong>{{ $freeDeliveryMin }} SAR and above</strong> with weekly offers.
                 @endif
             </p>
 
             <!-- 3 Top Highlights -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-4xl mx-auto {{ $isRtl ? 'text-right' : 'text-left' }}">
+                @if($pricingPage?->pricing_highlights_managed)
+                    @foreach($pricingPage->sections->where('template', 'pricing-highlight-item') as $highlight)
+                        @php
+                            $highlightCopy = $highlight->translate(app()->getLocale());
+                            $replacements = [':free_delivery' => (string) $freeDeliveryMin, ':clothes_duration' => \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en')];
+                        @endphp
+                        <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0 text-lg"><i class="{{ $highlight->icon_class ?: 'fa-solid fa-check' }}" aria-hidden="true"></i></div>
+                            <div>
+                                <div class="font-bold text-slate-900 text-xs md:text-sm">{{ strtr($highlightCopy?->title ?? '', $replacements) }}</div>
+                                <div class="text-[11px] text-gray-500">{{ strtr(strip_tags($highlightCopy?->description ?? ''), $replacements) }}</div>
+                            </div>
+                        </div>
+                    @endforeach
+                @else
                 <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0 text-lg">
                         <i class="fa-solid fa-truck-fast"></i>
                     </div>
                     <div>
                         <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'استلام وتوصيل مجاني' : 'Free Pickup & Delivery' }}</div>
-                        <div class="text-[11px] text-gray-500">{{ $isRtl ? 'للطلبات 100 ر.س وفوق وعروض مستمرة' : 'For orders 100 SAR+ and ongoing deals' }}</div>
+                        <div class="text-[11px] text-gray-500">{{ $isRtl ? "للطلبات {$freeDeliveryMin} ر.س وفوق وعروض مستمرة" : "For orders {$freeDeliveryMin} SAR+ and ongoing deals" }}</div>
                     </div>
                 </div>
                 <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
@@ -68,7 +102,7 @@
                         <i class="fa-solid fa-stopwatch-20"></i>
                     </div>
                     <div>
-                        <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'الملابس من 21 إلى 24 ساعة' : 'Clothes in 21 to 24 Hours' }}</div>
+                        <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'الملابس ' : 'Clothes in ' }}{{ \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en') }}</div>
                         <div class="text-[11px] text-gray-500">{{ $isRtl ? 'غسيل وكي، كوي فقط، أو غسيل جاف' : 'Wash & iron, iron only, or dry clean' }}</div>
                     </div>
                 </div>
@@ -81,6 +115,7 @@
                         <div class="text-[11px] text-gray-500">{{ $isRtl ? 'كل طلب يغسل في غسالة مستقلة' : 'Each order washed in dedicated machine' }}</div>
                     </div>
                 </div>
+                @endif
             </div>
         </div>
     </section>
@@ -91,18 +126,22 @@
         <div class="bg-slate-900 text-white rounded-3xl p-5 md:p-6 shadow-sm mb-6">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                 <h3 class="font-bold text-sm md:text-base flex items-center gap-2">
-                    <i class="fa-solid fa-calendar-check text-sky-400"></i> {{ $isRtl ? 'فترات الاستلام والتوصيل (كل ساعتين)' : 'Pickup & Delivery Slots (Every 2 Hours)' }}
+                    <i class="fa-solid fa-calendar-check text-sky-400"></i> {{ $slotsCopy?->title ?: ($isRtl ? 'فترات الاستلام والتوصيل' : 'Pickup & Delivery Periods') }}
                 </h3>
-                <span class="text-xs text-sky-300 font-medium">{{ $isRtl ? 'اختر الوقت اللي يناسبك بالتطبيق:' : 'Choose convenient time in app:' }}</span>
+                <span class="text-xs text-sky-300 font-medium">{{ $slotsCopy?->small_title ?: ($isRtl ? 'اختر الوقت اللي يناسبك بالتطبيق:' : 'Choose convenient time in app:') }}</span>
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 text-center text-xs font-medium" dir="ltr">
-                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '10:00 ص – 12:00 م' : '10:00 AM – 12:00 PM' }}</div>
-                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '12:00 م – 02:00 م' : '12:00 PM – 02:00 PM' }}</div>
-                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '02:00 م – 04:00 م' : '02:00 PM – 04:00 PM' }}</div>
-                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '04:00 م – 06:00 م' : '04:00 PM – 06:00 PM' }}</div>
-                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '06:00 م – 08:00 م' : '06:00 PM – 08:00 PM' }}</div>
-                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '08:00 م – 10:00 م' : '08:00 PM – 10:00 PM' }}</div>
-                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700 col-span-2 sm:col-span-1">{{ $isRtl ? '10:00 م – 11:59 م' : '10:00 PM – 11:59 PM' }}</div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2 text-center text-xs font-medium" dir="ltr">
+                @if($pricingPage?->pricing_slots_managed)
+                    @foreach($pricingPage->sections->where('template', 'pricing-slot-item') as $slot)
+                        <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $slot->translate(app()->getLocale())?->title }}</div>
+                    @endforeach
+                @else
+                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '10:00 ص – 11:59 ص' : '10:00 AM – 11:59 AM' }}</div>
+                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '12:00 م – 03:00 م' : '12:00 PM – 03:00 PM' }}</div>
+                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '03:00 م – 06:00 م' : '03:00 PM – 06:00 PM' }}</div>
+                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '06:00 م – 09:00 م' : '06:00 PM – 09:00 PM' }}</div>
+                <div class="bg-slate-800 p-2.5 rounded-xl border border-slate-700">{{ $isRtl ? '09:00 م – 11:59 م' : '09:00 PM – 11:59 PM' }}</div>
+                @endif
             </div>
         </div>
 
@@ -114,17 +153,30 @@
                 </div>
                 <div>
                     <span class="font-bold text-slate-800">
-                        {{ $isRtl ? 'سياسة الطلب والتوصيل:' : 'Order & Delivery Policy:' }}
+                        {{ $policyCopy?->title ?: ($isRtl ? 'سياسة الطلب والتوصيل:' : 'Order & Delivery Policy:') }}
                     </span>
                     <span class="text-slate-600 mr-1 ml-1">
-                        {{ $isRtl ? 'الحد الأدنى للطلب 50 ر.س | التوصيل مجاني للطلبات 100 ر.س فأكثر (رسوم التوصيل 9 ر.س فقط للطلبات الأقل من 100 ر.س)' : 'Minimum order is 50 SAR | Free delivery for orders 100 SAR and above (Delivery fee is only 9 SAR for orders below 100 SAR)' }}
+                        @if ($orderMin !== null)
+                            {{ $isRtl ? "الحد الأدنى للطلب {$orderMin} ر.س" : "Minimum order is {$orderMin} SAR" }}
+                            @if ($firstOrderMin !== null && $firstOrderMin !== $orderMin)
+                                {{ $isRtl ? "، والطلب الأول {$firstOrderMin} ر.س" : ", first order {$firstOrderMin} SAR" }}
+                            @endif
+                            |
+                        @elseif ($firstOrderMin !== null)
+                            {{ $isRtl ? "الحد الأدنى للطلب الأول {$firstOrderMin} ر.س |" : "Minimum first order {$firstOrderMin} SAR |" }}
+                        @endif
+                        {{ $isRtl ? "التوصيل مجاني للطلبات {$freeDeliveryMin} ر.س فأكثر" : "Free delivery for orders {$freeDeliveryMin} SAR and above" }}
+                        @if ($deliveryCharge !== null)
+                            {{ $isRtl ? "(رسوم التوصيل {$deliveryCharge} ر.س للطلبات الأقل من {$freeDeliveryMin} ر.س)" : "(Delivery fee is {$deliveryCharge} SAR for orders below {$freeDeliveryMin} SAR)" }}
+                        @endif
+                        @if (filled($policyCopy?->description)) {{ strip_tags($policyCopy->description) }} @endif
                     </span>
                 </div>
             </div>
             <div class="shrink-0 self-center sm:self-auto">
                 <span class="bg-emerald-100 text-emerald-700 font-bold px-3 py-1 rounded-full text-xs inline-flex items-center gap-1">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
-                    <span>{{ $isRtl ? 'توصيل مجاني من 100 ريال' : 'Free Delivery from 100 SAR' }}</span>
+                    <span>{{ $isRtl ? "توصيل مجاني من {$freeDeliveryMin} ريال" : "Free Delivery from {$freeDeliveryMin} SAR" }}</span>
                 </span>
             </div>
         </div>
@@ -152,12 +204,9 @@
             @php
                 $durationText = $isRtl ? 'المدة: 24 ساعة فقط' : 'Duration: 24 Hours Only';
                 if ($category->slug == 'carpets-furnishings') {
-                    $hours = $settings['carpets_hours'] ?? 96;
-                    $days = max(1, round($hours / 24));
-                    $durationText = $isRtl ? "المدة: $days أيام" : "Duration: $days Days";
+                    $durationText = ($isRtl ? 'المدة: ' : 'Duration: ') . $carpetDuration;
                 } elseif ($category->type == 'clothes') {
-                    $hours = $settings['clothes_hours'] ?? 24;
-                    $durationText = $isRtl ? "المدة: $hours ساعة فقط" : "Duration: $hours Hours Only";
+                    $durationText = ($isRtl ? 'المدة: ' : 'Duration: ') . \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en');
                 }
             @endphp
 
@@ -166,19 +215,16 @@
                 @if($category->slug == 'carpets-furnishings' || str_contains($category->name, 'سجاد') || str_contains($category->slug, 'carpet'))
                 <!-- Carpet Calculator -->
                 @php
-                    $carpetPrice = 18; 
-                    $carpetHours = $settings['carpets_hours'] ?? 96;
-                    $carpetDays = max(1, round($carpetHours / 24));
-                    $carpetDuration = $isRtl ? "المدة {$carpetDays} أيام" : "Duration: {$carpetDays} Days";
+                    $carpetDurationLabel = ($isRtl ? 'المدة: ' : 'Duration: ') . $carpetDuration;
                 @endphp
                 <div class="w-full bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm mb-6 p-6 md:p-8 {{ $isRtl ? 'text-right' : 'text-left' }}">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                         <div>
                             <h3 class="font-black text-xl text-[#0c1f38] mb-1">
-                                {{ $isRtl ? 'حاسبة تسعير السجاد والموكيت' : 'Carpets & Rugs Price Calculator' }}
+                                {{ $carpetCopy?->title ?: ($isRtl ? 'حاسبة تسعير السجاد والموكيت' : 'Carpets & Rugs Price Calculator') }}
                             </h3>
                             <p class="text-sm text-gray-400">
-                                {{ $isRtl ? "حساب فوري بالمتر المربع ($carpetPrice ر.س / م٢)" : "Instant calculation per square meter ($carpetPrice SAR / m²)" }}
+                                {{ filled($carpetCopy?->description) ? str_replace(':price', $formatAmount($carpetPrice), strip_tags($carpetCopy->description)) : ($isRtl ? "حساب فوري بالمتر المربع ($carpetPrice ر.س / م٢)" : "Instant calculation per square meter ($carpetPrice SAR / m²)") }}
                             </p>
                         </div>
                         <div class="bg-[#e6faee] text-[#00b050] px-4 py-2 rounded-full text-sm font-bold border border-[#b2f5d0]">
@@ -197,10 +243,10 @@
                     </div>
                     <div class="flex justify-between items-center bg-gray-50/80 rounded-2xl p-5 border border-gray-100">
                         <div class="text-sm text-gray-500 font-medium" id="carpetAreaText">
-                            {{ $isRtl ? "المساحة: 6.00 م٢ ($carpetDuration)" : "Area: 6.00 m² ($carpetDuration)" }}
+                            {{ $isRtl ? "المساحة: 6.00 م٢ ($carpetDurationLabel)" : "Area: 6.00 m² ($carpetDurationLabel)" }}
                         </div>
                         <div class="text-[#00b050] font-black text-3xl" id="carpetPriceText">
-                            {{ $carpetPrice * 6 }} <span class="text-sm font-normal text-gray-500">{{ $isRtl ? 'ر.س' : 'SAR' }}</span>
+                            {{ $formatAmount($carpetPrice * 6) }} <span class="text-sm font-normal text-gray-500">{{ $isRtl ? 'ر.س' : 'SAR' }}</span>
                         </div>
                     </div>
                 </div>
@@ -264,17 +310,17 @@
                             <!-- Extra items add-on -->
                             <div class="bg-sky-50 rounded-3xl p-6 border border-sky-200 col-span-1 sm:col-span-2 md:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-4 {{ $isRtl ? 'text-right' : 'text-left' }}">
                                 <div>
-                                    <h4 class="font-bold text-slate-900 text-sm mb-1">{{ $isRtl ? 'قطع إضافية فوق سعة الحقيبة:' : 'Extra items beyond bag capacity:' }}</h4>
-                                    <p class="text-xs text-gray-600">{{ $isRtl ? 'تقدر تضيف أي عدد قطع إضافية على الحقيبة الاقتصادية بسعر رمزي:' : 'You can add any extra pieces to your economic bag at a nominal price:' }}</p>
+                                    <h4 class="font-bold text-slate-900 text-sm mb-1">{{ $extraBagCopy?->title ?: ($isRtl ? 'قطع إضافية فوق سعة الحقيبة:' : 'Extra items beyond bag capacity:') }}</h4>
+                                    <p class="text-xs text-gray-600">{{ filled($extraBagCopy?->description) ? strip_tags($extraBagCopy->description) : ($isRtl ? 'تقدر تضيف أي عدد قطع إضافية على الحقيبة الاقتصادية بسعر رمزي:' : 'You can add any extra pieces to your economic bag at a nominal price:') }}</p>
                                 </div>
                                 <div class="flex gap-4">
                                     <div class="bg-white px-4 py-2.5 rounded-2xl border text-center">
                                         <div class="text-[11px] text-gray-500">{{ $isRtl ? 'إضافي باقة A' : 'Extra Package A' }}</div>
-                                        <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? '5 ر.س / قطعة' : '5 SAR / piece' }}</div>
+                                        <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? "$extraBagPriceA ر.س / قطعة" : "$extraBagPriceA SAR / piece" }}</div>
                                     </div>
                                     <div class="bg-white px-4 py-2.5 rounded-2xl border text-center">
                                         <div class="text-[11px] text-gray-500">{{ $isRtl ? 'إضافي باقة B' : 'Extra Package B' }}</div>
-                                        <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? '4 ر.س / قطعة' : '4 SAR / piece' }}</div>
+                                        <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? "$extraBagPriceB ر.س / قطعة" : "$extraBagPriceB SAR / piece" }}</div>
                                     </div>
                                 </div>
                             </div>
@@ -483,18 +529,18 @@
         const wInput = document.getElementById('carpetWidth');
         const pText = document.getElementById('carpetPriceText');
         const aText = document.getElementById('carpetAreaText');
-        const pricePerMeter = 18;
-        const durationText = isRtl ? 'المدة 4 أيام' : 'Duration: 4 Days';
+        const pricePerMeter = @json($carpetPrice);
+        const durationText = @json(($isRtl ? 'المدة: ' : 'Duration: ') . $carpetDuration);
         const currency = isRtl ? 'ر.س' : 'SAR';
 
         function calcCarpet() {
             if(!lInput || !wInput) return;
-            const l = parseFloat(lInput.value) || 0;
-            const w = parseFloat(wInput.value) || 0;
+            const l = Math.max(0, parseFloat(lInput.value) || 0);
+            const w = Math.max(0, parseFloat(wInput.value) || 0);
             const area = l * w;
             const price = area * pricePerMeter;
             if(aText) aText.textContent = isRtl ? `المساحة: ${area.toFixed(2)} م٢ (${durationText})` : `Area: ${area.toFixed(2)} m² (${durationText})`;
-            if(pText) pText.innerHTML = `${Math.round(price)} <span class="text-sm font-normal text-gray-500">${currency}</span>`;
+            if(pText) pText.innerHTML = `${Number(price.toFixed(2))} <span class="text-sm font-normal text-gray-500">${currency}</span>`;
         }
         if(lInput) lInput.addEventListener('input', calcCarpet);
         if(wInput) wInput.addEventListener('input', calcCarpet);

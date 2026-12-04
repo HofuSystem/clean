@@ -685,8 +685,8 @@
     "icon": "fa fa-newspaper",
     "type": null,
     "title": {
-      "en": "Page Management",
-      "ar": "إدارة الصفحات"
+      "en": "Website Content",
+      "ar": "محتوى الموقع"
     },
     "sub": [
       {
@@ -695,8 +695,8 @@
         "type": null,
         "icon": null,
         "title": {
-          "en": "pages",
-          "ar": "الصفحات"
+          "en": "Website Pages",
+          "ar": "صفحات الموقع"
         }
       },
       {
@@ -705,8 +705,8 @@
         "type": null,
         "icon": null,
         "title": {
-          "en": "why us reasons",
-          "ar": "لماذا نحن الأسباب"
+          "en": "Why Us Reasons",
+          "ar": "أسباب لماذا نحن"
         }
       },
       {
@@ -725,8 +725,38 @@
         "type": null,
         "icon": null,
         "title": {
-          "en": "features",
-          "ar": "مميزات"
+          "en": "Feature Cards",
+          "ar": "بطاقات المميزات"
+        }
+      },
+      {
+        "url": null,
+        "route": "dashboard.faqs.index",
+        "type": null,
+        "icon": null,
+        "title": {
+          "en": "Frequently Asked Questions",
+          "ar": "الأسئلة الشائعة"
+        }
+      },
+      {
+        "url": null,
+        "route": "dashboard.comparisons.index",
+        "type": null,
+        "icon": null,
+        "title": {
+          "en": "Comparisons",
+          "ar": "المقارنات"
+        }
+      },
+      {
+        "url": null,
+        "route": "dashboard.testimonials.index",
+        "type": null,
+        "icon": null,
+        "title": {
+          "en": "Customer Reviews",
+          "ar": "آراء العملاء"
         }
       },
       {
@@ -808,8 +838,8 @@
         "type": null,
         "icon": "fa fa-ban",
         "title": {
-          "en": "Neighborhood Slot Exceptions",
-          "ar": "استثناءات سلوتات الأحياء"
+          "en": "Excluded Delivery Periods by Neighborhood",
+          "ar": "فترات التوصيل المستثناة حسب الأحياء"
         }
       },
       {

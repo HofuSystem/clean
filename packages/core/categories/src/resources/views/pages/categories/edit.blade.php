@@ -48,11 +48,11 @@
                 <!--begin::Card-->
                 <div class="card">
 
-                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ ($type === 'categories' && ((isset($item) && $item->type == 'sales') || request('type') == 'sales')) ? route('dashboard.categories.sales') : route("dashboard.$type.index") }}" data-id="{{ $item->id ?? null }}"
+                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ ($isSales ?? false) || ($type === 'categories' && ((isset($item) && $item->type == 'sales') || request('type') == 'sales')) ? route('dashboard.categories.sales') : route("dashboard.$type.index") }}" data-id="{{ $item->id ?? null }}"
                         @if (isset($item)) action="{{ route('dashboard.'.$type.'.edit', $item->id) }}"
                             data-mode="edit"
                         @else
-                            action="{{ route('dashboard.'.$type.'.create') }}"
+                            action="{{ ($isSales ?? false) ? route('dashboard.categories.sales.create') : route('dashboard.'.$type.'.create') }}"
                             data-mode="new" @endif>
 
                         @csrf
@@ -238,7 +238,7 @@
                                                 id="type">
                                                 <option value="">{{ trans('select type') }}</option>
                                                 @foreach ($types as $sType)
-                                                    <option value="{{ $sType }}" @selected(isset($item) and $item->type == $sType)>
+                                                    <option value="{{ $sType }}" @selected((isset($item) and $item->type == $sType) || (($isSales ?? false) && $sType === 'sales'))>
                                                         {{ trans($sType) }}</option>
                                                 @endforeach
                                             </select>
@@ -533,7 +533,7 @@
                                                                 <tbody>
                                                                     @foreach ($item->subCategories ?? [] as $sItem)
                                                                         <tr data-id="{{ $sItem->id }}"
-                                                                            data-data="{{ json_encode($sItem->itemData) }}">
+                                                                            data-data="{{ json_encode($sItem->getItemData('categories', true)) }}">
                                                                             <td>{{ $sItem?->translate('en')?->name }}
                                                                             </td>
                                                                             <td>{{ $sItem?->translate('ar')?->name }}
@@ -595,7 +595,7 @@
                                                                 <tbody>
                                                                     @foreach ($item->categoryTypes ?? [] as $sItem)
                                                                         <tr data-id="{{ $sItem->id }}"
-                                                                            data-data="{{ json_encode($sItem->itemData) }}">
+                                                                            data-data="{{ json_encode($sItem->getItemData('category-types', true)) }}">
                                                                             <td>{{ $sItem?->translate('en')?->name }}
                                                                             </td>
                                                                             <td>{{ $sItem?->translate('ar')?->name }}
@@ -658,7 +658,7 @@
                                                                 <tbody>
                                                                     @foreach ($item?->categorySettings?->where('parent_id', null) ?? [] as $sItem)
                                                                         <tr data-id="{{ $sItem->id }}"
-                                                                            data-data="{{ json_encode($sItem->itemData) }}">
+                                                                            data-data="{{ json_encode($sItem->getItemData('category-settings', true)) }}">
                                                                             <td>{{ $sItem?->translate('en')?->name }}
                                                                             </td>
                                                                             <td>{{ $sItem?->translate('ar')?->name }}

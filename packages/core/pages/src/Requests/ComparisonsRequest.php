@@ -35,7 +35,8 @@ class ComparisonsRequest extends FormRequest
 		 "translations.ar.us_text"     =>  ['required','string'],
 		 "translations.en.them_text"   =>  ['required','string'],
 		 "translations.ar.them_text"   =>  ['required','string'],
-		 "order"                       =>  ['nullable','integer'],
+		 "order"                       =>  ['nullable','integer','min:0'],
+		 "is_active"                   =>  ['nullable','boolean'],
 		];
 
     }

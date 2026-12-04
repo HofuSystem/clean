@@ -29,8 +29,8 @@ class ReasonsRequest extends FormRequest
     public function rules()
     {
       return [
-			 "translations.en.title"  =>  ['nullable','string'],
-			 "translations.ar.title"  =>  ['nullable','string'],
+			 "translations.en.title"  =>  ['required','string'],
+			 "translations.ar.title"  =>  ['required','string'],
 
 			];
 

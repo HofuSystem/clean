@@ -16,7 +16,9 @@
     <div class="">
         @if(isset($page) && isset($page->sections) && $page->sections->isNotEmpty())
             @foreach($page->sections as $section)
-                @include('landing.sections.' . $section->template)
+                @if(!in_array($section->template, ['pricing-policy-copy', 'pricing-slots-copy', 'pricing-slot-item', 'pricing-highlight-item', 'pricing-carpet-copy', 'pricing-extra-bag-copy'], true))
+                    @include('landing.sections.' . $section->template)
+                @endif
             @endforeach
         @else
             @include('landing.sections.pricing')

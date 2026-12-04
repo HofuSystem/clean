@@ -52,6 +52,18 @@ class PagesService
             }
             $sectionsToDelete->delete();
         }
+
+        if (array_key_exists('sections_order', $data)) {
+            $ids = array_map('intval', $data['sections_order'] ?? []);
+            if ($record->sections()->whereIn('id', $ids)->count() !== count($ids)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'sections_order' => trans('Invalid section for this page'),
+                ]);
+            }
+            foreach ($ids as $index => $sectionId) {
+                $record->sections()->whereKey($sectionId)->update(['order' => $index + 1]);
+            }
+        }
            
         return $record;
     }

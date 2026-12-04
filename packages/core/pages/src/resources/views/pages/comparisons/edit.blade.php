@@ -205,7 +205,7 @@
                             <div class="form-group mb-3 col-md-6 mt-5">
                                 <label class="" for="is_active">{{ trans('is active') }}</label>
                                 <select name="is_active" class="form-control">
-                                    <option value="1" {{ (isset($item) && $item->is_active) ? 'selected' : 'selected' }}>@lang('active')</option>
+                                    <option value="1" {{ !isset($item) || $item->is_active ? 'selected' : '' }}>@lang('active')</option>
                                     <option value="0" {{ (isset($item) && !$item->is_active) ? 'selected' : '' }}>@lang('inactive')</option>
                                 </select>
                             </div>

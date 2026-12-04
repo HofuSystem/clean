@@ -42,7 +42,7 @@
 
 @section('content')
     <div class="">
-        @if(isset($page) && isset($page->sections) && $page->sections->isNotEmpty())
+        @if(empty($serviceConfig) && isset($page) && isset($page->sections) && $page->sections->isNotEmpty())
             @foreach($page->sections as $section)
                 @include('landing.sections.' . $section->template)
             @endforeach

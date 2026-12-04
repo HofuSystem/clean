@@ -117,7 +117,7 @@
                 </div>
                 <div>
                     <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'استلام وتوصيل مجاني' : 'Free Pickup & Delivery' }}</div>
-                    <div class="text-[11px] text-gray-500">{{ $isRtl ? 'للطلبات 100 ر.س وفوق' : 'For orders 100 SAR+' }}</div>
+                    <div class="text-[11px] text-gray-500">{{ $isRtl ? "للطلبات {$freeDeliveryMin} ر.س وفوق" : "For orders {$freeDeliveryMin} SAR+" }}</div>
                 </div>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
@@ -126,7 +126,7 @@
                 </div>
                 <div>
                     <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'تسليم سريع' : 'Fast Turnaround' }}</div>
-                    <div class="text-[11px] text-gray-500">{{ $isRtl ? 'من 21 إلى 24 ساعة للملابس' : '21-24h for clothes' }}</div>
+                    <div class="text-[11px] text-gray-500">{{ \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en') }} {{ $isRtl ? 'للملابس' : 'for clothes' }}</div>
                 </div>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">

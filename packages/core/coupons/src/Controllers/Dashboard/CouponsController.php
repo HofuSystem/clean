@@ -17,13 +17,13 @@ use Core\Coupons\Exports\CouponsExport;
 use Core\Coupons\Services\CouponsService;
 use Core\Products\Services\ProductsService;
 use Core\Categories\Services\CategoriesService;
-use Core\Users\Services\UsersService;
 use Core\Users\Services\RolesService;
+use Core\Users\Models\User;
 
 class CouponsController extends Controller
 {
     use ApiResponse;
-    public function __construct(protected CouponsService $couponsService,protected ProductsService $productsService,protected CategoriesService $categoriesService,protected UsersService $usersService,protected RolesService $rolesService){}
+    public function __construct(protected CouponsService $couponsService,protected ProductsService $productsService,protected CategoriesService $categoriesService,protected RolesService $rolesService){}
 
     public function index(){
         $title      = trans('Coupon index');
@@ -32,10 +32,9 @@ class CouponsController extends Controller
         $trash      = $this->couponsService->trashCount();
 		$products = $this->productsService->selectable('id','name');
 		$categories = $this->categoriesService->selectable('id','name');
-		$users = $this->usersService->selectable('id','fullname');
 		$roles = $this->rolesService->selectable('id','name');
 
-        return view('coupons::pages.coupons.list', compact('title','screen','products','categories','users','roles',"total","trash"));
+        return view('coupons::pages.coupons.list', compact('title','screen','products','categories','roles',"total","trash"));
     }
 
 
@@ -45,11 +44,27 @@ class CouponsController extends Controller
         $title      = isset($item)  ? trans("Coupon  edit")  : trans("Coupon  create");
 		$products = $this->productsService->selectable('id','name');
 		$categories = $this->categoriesService->selectable('id','name');
-		$users = $this->usersService->selectable('id','fullname');
+		$users = $item ? $item->users()->select('users.id', 'users.fullname')->get() : collect();
 		$roles = $this->rolesService->selectable('id','name');
 
 
         return view('coupons::pages.coupons.edit', compact('item','title','screen','products','categories','users','roles') );
+    }
+
+    public function searchUsers(Request $request)
+    {
+        $data = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'page' => ['nullable', 'integer', 'min:1', 'max:10000']]);
+        $term = trim($data['q'] ?? '');
+        if (mb_strlen($term) < 2) return response()->json(['results' => [], 'pagination' => ['more' => false]]);
+
+        $users = User::query()->underMyControl()->where(function ($query) use ($term) {
+            $query->where('fullname', 'like', '%' . $term . '%')->orWhere('phone', 'like', '%' . $term . '%');
+        })->orderBy('id')->simplePaginate(25, ['id', 'fullname'], 'page', $data['page'] ?? 1);
+
+        return response()->json([
+            'results' => $users->getCollection()->map(fn ($user) => ['id' => $user->id, 'text' => $user->fullname])->values(),
+            'pagination' => ['more' => $users->hasMorePages()],
+        ]);
     }
 
     public function storeOrUpdate(CouponsRequest $request, $id = null){

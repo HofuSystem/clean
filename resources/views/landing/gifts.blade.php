@@ -1,27 +1,41 @@
 @php
     $lang = $lang ?? (app()->getLocale() ?: 'ar');
     $isRtl = $isRtl ?? ($lang === 'ar');
-    $whatsappPhone = preg_replace('/[^0-9]/', '', $settings['whatsapp'] ?? '966559098685') ?: '966559098685';
+    $whatsappPhone = \App\Support\WebsiteContact::whatsapp();
     $appStoreLink = 'https://cleanstation.app.link/?channel=gifts';
     $gPlayLink = function_exists('setting') ? (setting('g_play_app') ?: 'https://play.google.com/store/apps/details?id=com.googansolutions.cleanstation') : 'https://play.google.com/store/apps/details?id=com.googansolutions.cleanstation';
     $pageTranslation = $page?->translate($lang);
     $sectionFor = fn (string $template) => $page?->sections?->firstWhere('template', $template);
     $copyFor = fn (string $template) => $sectionFor($template)?->translate($lang);
+    $localGiftFallback = asset('assets/logo-main.png');
     $giftsHeroImage = $heroSection?->image_url;
+    if (\Illuminate\Support\Str::contains((string) $giftsHeroImage, 'images.unsplash.com')) {
+        $giftsHeroImage = null;
+    }
     $collectionImages = $sectionFor('gifts-collections')?->images_urls ?? [];
     $collectionImages = is_array($collectionImages) ? array_values($collectionImages) : array_filter([$collectionImages]);
+    $collectionImages = array_values(array_map(
+        fn ($image) => \Illuminate\Support\Str::contains((string) $image, 'images.unsplash.com') ? null : $image,
+        $collectionImages
+    ));
     $seoTitle = $pageTranslation?->meta_title ?: ($pageTranslation?->title ?: ($isRtl ? 'توصيل ورد وهدايا في الرياض | كلين ستيشن' : 'Flower & Gift Delivery in Riyadh | Clean Station'));
     $seoDescription = $pageTranslation?->meta_description ?: ($pageTranslation?->description ?: ($isRtl ? 'باقات ورود وفازات فاخرة، تهديها لنفسك أو لمن تحب، مع اختيار موعد التوصيل من تطبيق كلين ستيشن في الرياض.' : 'Flower bouquets and luxury vases for yourself or someone special, with scheduled delivery from the Clean Station app in Riyadh.'));
     $seoImagePath = $pageTranslation?->seo_image ?: ($giftsHeroImage ?: $page?->image);
     $seoImage = $seoImagePath
         ? (\Illuminate\Support\Str::startsWith($seoImagePath, ['http://', 'https://']) ? $seoImagePath : asset('storage/' . ltrim($seoImagePath, '/')))
-        : 'https://images.unsplash.com/photo-1591886960571-74d43a9d4166?auto=format&fit=crop&q=75&w=1000';
+        : $localGiftFallback;
+    if (\Illuminate\Support\Str::contains($seoImage, 'images.unsplash.com')) {
+        $seoImage = $localGiftFallback;
+    }
     $shareTitle = $pageTranslation?->social_share_title ?: $seoTitle;
     $shareDescription = $pageTranslation?->social_share_description ?: $seoDescription;
     $shareImagePath = $pageTranslation?->social_share_image;
     $shareImage = $shareImagePath
         ? (\Illuminate\Support\Str::startsWith($shareImagePath, ['http://', 'https://']) ? $shareImagePath : asset('storage/' . ltrim($shareImagePath, '/')))
         : $seoImage;
+    if (\Illuminate\Support\Str::contains($shareImage, 'images.unsplash.com')) {
+        $shareImage = $seoImage;
+    }
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $lang }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
@@ -31,7 +45,16 @@
     <title>{{ $seoTitle }}</title>
     <meta name="description" content="{{ $seoDescription }}">
     <meta name="image" content="{{ $seoImage }}">
-    <link rel="canonical" href="{{ url()->current() }}">
+    @php
+        $giftsCanonicalUrl = \App\Support\CanonicalUrl::fromRequest(request(), config('app.url'));
+        $giftsPath = '/' . ltrim(request()->getPathInfo(), '/');
+        $giftsPath = preg_replace('#^/(ar|en)(?=/|$)#', '', $giftsPath) ?: '/';
+        $giftsPath = $giftsPath === '/' ? '' : $giftsPath;
+    @endphp
+    <link rel="canonical" href="{{ $giftsCanonicalUrl }}">
+    <link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar{{ $giftsPath }}">
+    <link rel="alternate" hreflang="en-SA" href="https://cleanstation.app/en{{ $giftsPath }}">
+    <link rel="alternate" hreflang="x-default" href="https://cleanstation.app{{ $giftsPath }}">
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ $shareTitle }}">
     <meta property="og:description" content="{{ $shareDescription }}">
@@ -544,9 +567,9 @@
                 <div>
                     <span class="kicker">{{ $heroTranslation?->small_title ?: ($isRtl ? 'جديد · الورود والهدايا' : 'New · Flowers & Gifts') }}</span>
                     <h1>{{ $heroTranslation?->title ?: ($pageTranslation?->title ?: ($isRtl ? 'نهتم بما ترتديه ونعتني بما تهديه' : 'We care for what you wear and what you give')) }}</h1>
-                    <p class="lead">
+                    <div class="lead">
                         {!! $heroTranslation?->description ?: ($pageTranslation?->description ?: ($isRtl ? 'باقات ورود وفازات فاخرة، تهديها لنفسك أو لمن تحب، وتختار موعد التوصيل من تطبيق كلين ستيشن' : 'Flower bouquets and luxury vases for yourself or someone special, with the delivery time you choose in the Clean Station app')) !!}
-                    </p>
+                    </div>
                     <div class="stores">
                         <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
                             <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img">
@@ -557,7 +580,7 @@
                     </div>
                 </div>
                 <div class="pic">
-                    <img src="{{ $giftsHeroImage ?: 'https://images.unsplash.com/photo-1591886960571-74d43a9d4166?auto=format&fit=crop&q=75&w=1000' }}" alt="{{ $isRtl ? 'باقات الورود والهدايا' : 'Flowers and Gifts' }}">
+                    <img src="{{ $giftsHeroImage ?: asset('assets/logo-main.png') }}" alt="{{ $isRtl ? 'باقات الورود والهدايا' : 'Flowers and Gifts' }}">
                 </div>
             </div>
         </div>
@@ -567,30 +590,58 @@
     <section>
         <div class="wrap">
             <h2>{{ $copyFor('gifts-collections')?->title ?: ($isRtl ? 'تشكيلتنا' : 'Our collection') }}</h2>
-            @if(filled($copyFor('gifts-collections')?->description))<p class="lead">{!! $copyFor('gifts-collections')->description !!}</p>@endif
+            @if(filled($copyFor('gifts-collections')?->description))<div class="lead">{!! $copyFor('gifts-collections')->description !!}</div>@endif
             <div class="cats">
+                @if($page?->gift_collections_managed)
+                    @foreach($page->sections->whereIn('template', ['gift-collection-item', 'gifts-collection-bouquet', 'gifts-collection-vase']) as $collectionCard)
+                        @php
+                            $collectionCopy = $collectionCard->translate($lang);
+                            $isBouquet = $collectionCard->template === 'gifts-collection-bouquet';
+                            $isVase = $collectionCard->template === 'gifts-collection-vase';
+                            $cardImages = $collectionCard->images_urls;
+                            $cardImage = is_array($cardImages) ? ($cardImages[0] ?? null) : $cardImages;
+                            $defaultBadge = $isBouquet ? ($isRtl ? 'طبيعية وساحرة' : 'Natural and charming') : ($isVase ? ($isRtl ? 'أناقة تدوم' : 'Lasting elegance') : '');
+                            $defaultDescription = $isBouquet ? ($isRtl ? 'تنسيقات من أجود الورود، مصممة بحب لتنقل مشاعرك' : 'Arrangements of the finest roses, made with love to share your feelings') : ($isVase ? ($isRtl ? 'فازات مصممة بعناية تجمع بين سحر الورود وأناقة التقديم' : 'Carefully designed vases that pair beautiful roses with elegant presentation') : '');
+                        @endphp
+                        <div class="cat">
+                            <img src="{{ $cardImage ?: asset('assets/logo-main.png') }}" alt="{{ $collectionCopy?->title }}">
+                            <div class="in">
+                                @if(filled($collectionCopy?->small_title) || $defaultBadge !== '')<span class="k">{{ $collectionCopy?->small_title ?: $defaultBadge }}</span>@endif
+                                <h3>{{ $collectionCopy?->title }}</h3>
+                                <p>{{ filled($collectionCopy?->description) ? strip_tags($collectionCopy->description) : $defaultDescription }}</p>
+                            </div>
+                        </div>
+                    @endforeach
+                @else
                 <div class="cat">
-                    <img src="{{ $collectionImages[0] ?? 'https://images.unsplash.com/photo-1591886960571-74d43a9d4166?auto=format&fit=crop&q=75&w=800' }}" alt="{{ $isRtl ? 'باقات الورود' : 'Flower bouquets' }}">
+                    <img src="{{ $collectionImages[0] ?? asset('assets/logo-main.png') }}" alt="{{ $copyFor('gifts-collection-bouquet')?->title ?: ($isRtl ? 'باقات الورود' : 'Flower bouquets') }}">
                     <div class="in">
-                        <span class="k">{{ $isRtl ? 'طبيعية وساحرة' : 'Natural and charming' }}</span>
-                        <h3>{{ $isRtl ? 'باقات الورود' : 'Flower bouquets' }}</h3>
-                        <p>{{ $isRtl ? 'تنسيقات من أجود الورود، مصممة بحب لتنقل مشاعرك' : 'Arrangements of the finest roses, made with love to share your feelings' }}</p>
+                        <span class="k">{{ $copyFor('gifts-collection-bouquet')?->small_title ?: ($isRtl ? 'طبيعية وساحرة' : 'Natural and charming') }}</span>
+                        <h3>{{ $copyFor('gifts-collection-bouquet')?->title ?: ($isRtl ? 'باقات الورود' : 'Flower bouquets') }}</h3>
+                        <p>{{ filled($copyFor('gifts-collection-bouquet')?->description) ? strip_tags($copyFor('gifts-collection-bouquet')->description) : ($isRtl ? 'تنسيقات من أجود الورود، مصممة بحب لتنقل مشاعرك' : 'Arrangements of the finest roses, made with love to share your feelings') }}</p>
                     </div>
                 </div>
                 <div class="cat">
-                    <img src="{{ $collectionImages[1] ?? 'https://images.unsplash.com/photo-1561181286-d3fee7d55364?auto=format&fit=crop&q=75&w=800' }}" alt="{{ $isRtl ? 'فازات ورد فاخرة' : 'Luxury flower vases' }}">
+                    <img src="{{ $collectionImages[1] ?? asset('assets/logo-main.png') }}" alt="{{ $copyFor('gifts-collection-vase')?->title ?: ($isRtl ? 'فازات ورد فاخرة' : 'Luxury flower vases') }}">
                     <div class="in">
-                        <span class="k">{{ $isRtl ? 'أناقة تدوم' : 'Lasting elegance' }}</span>
-                        <h3>{{ $isRtl ? 'فازات ورد فاخرة' : 'Luxury flower vases' }}</h3>
-                        <p>{{ $isRtl ? 'فازات مصممة بعناية تجمع بين سحر الورود وأناقة التقديم' : 'Carefully designed vases that pair beautiful roses with elegant presentation' }}</p>
+                        <span class="k">{{ $copyFor('gifts-collection-vase')?->small_title ?: ($isRtl ? 'أناقة تدوم' : 'Lasting elegance') }}</span>
+                        <h3>{{ $copyFor('gifts-collection-vase')?->title ?: ($isRtl ? 'فازات ورد فاخرة' : 'Luxury flower vases') }}</h3>
+                        <p>{{ filled($copyFor('gifts-collection-vase')?->description) ? strip_tags($copyFor('gifts-collection-vase')->description) : ($isRtl ? 'فازات مصممة بعناية تجمع بين سحر الورود وأناقة التقديم' : 'Carefully designed vases that pair beautiful roses with elegant presentation') }}</p>
                     </div>
                 </div>
+                @endif
             </div>
-            <p class="inapp">{{ $isRtl ? 'التشكيلة كاملة وأسعارها في قسم الهدايا داخل التطبيق' : 'The full collection and prices are in the Gifts section of the app' }}</p>
+            <p class="inapp">{{ $copyFor('gifts-collections')?->small_title ?: ($isRtl ? 'التشكيلة كاملة وأسعارها في قسم الهدايا داخل التطبيق' : 'The full collection and prices are in the Gifts section of the app') }}</p>
             <div class="occ-row">
                 <span class="occ-l">{{ $copyFor('gifts-occasions')?->title ?: ($isRtl ? 'لكل مناسبة' : 'For every occasion') }}</span>
                 @if(filled($copyFor('gifts-occasions')?->description))
                     <div class="occ-cms">{!! $copyFor('gifts-occasions')->description !!}</div>
+                @elseif($page?->gift_content_managed)
+                    <div class="occ">
+                        @foreach($page->sections->where('template', 'gift-occasion-item') as $giftItem)
+                            <span>{{ $giftItem->translate($lang)?->title }}</span>
+                        @endforeach
+                    </div>
                 @else
                 <div class="occ">
                     @if($isRtl)
@@ -613,6 +664,23 @@
             </div>
             @if(filled($copyFor('gifts-benefits')?->description))
                     <div class="cms-rich-content">{!! $copyFor('gifts-benefits')->description !!}</div>
+            @elseif($page?->gift_features_managed)
+                <div class="gfeat">
+                    @foreach($page->sections->whereIn('template', ['gift-benefit-item', 'gift-delivery-item']) as $giftItem)
+                        <div class="why">
+                            <div class="ic"><i class="{{ $giftItem->icon_class ?: 'fa-solid fa-gift' }}" aria-hidden="true"></i></div>
+                            <h4>{{ $giftItem->translate($lang)?->title }}</h4>
+                            <p>{{ strip_tags($giftItem->translate($lang)?->description ?? '') }}</p>
+                            @if($giftItem->template === 'gift-delivery-item')
+                                <div class="chips slots">
+                                    @foreach($page->sections->where('template', 'gift-slot-item') as $giftSlot)
+                                        <span>{{ $giftSlot->translate($lang)?->title }}</span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
             @else
             <div class="gfeat">
                 <!-- 1. For you or anyone -->
@@ -689,6 +757,15 @@
             </div>
             @if(filled($copyFor('gifts-steps')?->description))
                     <div class="cms-rich-content">{!! $copyFor('gifts-steps')->description !!}</div>
+            @elseif($page?->gift_content_managed)
+                <div class="gsteps">
+                    @foreach($page->sections->where('template', 'gift-step-item') as $giftItem)
+                        <div class="j">
+                            <h4>{{ $loop->iteration }} · {{ $giftItem->translate($lang)?->title }}</h4>
+                            <p>{{ strip_tags($giftItem->translate($lang)?->description ?? '') }}</p>
+                        </div>
+                    @endforeach
+                </div>
             @else
             <div class="gsteps">
                 <div class="j">
@@ -718,6 +795,15 @@
             <h2>{{ $copyFor('gifts-faq')?->title ?: ($isRtl ? 'قبل ما تطلب' : 'Before you order') }}</h2>
             @if(filled($copyFor('gifts-faq')?->description))
                 <div class="cms-rich-content">{!! $copyFor('gifts-faq')->description !!}</div>
+            @elseif($page?->gift_content_managed)
+                <div class="faq">
+                    @foreach($page->sections->where('template', 'gift-faq-item') as $giftItem)
+                        <details @if($loop->first) open @endif>
+                            <summary>{{ $giftItem->translate($lang)?->title }}</summary>
+                            <p>{{ strip_tags($giftItem->translate($lang)?->description ?? '') }}</p>
+                        </details>
+                    @endforeach
+                </div>
             @else
             <div class="faq">
                 <details open>
@@ -747,7 +833,7 @@
             <div class="final">
                 <h2>{{ $copyFor('gifts-cta')?->title ?: ($isRtl ? 'فاجئ اللي تحب بهدية أنيقة' : 'Surprise someone with an elegant gift') }}</h2>
                 <div class="pts">
-                    <span>{{ $copyFor('gifts-cta')?->description ?: ($isRtl ? 'اطلبها الحين من قسم الهدايا في التطبيق' : 'Order now from the Gifts section in the app') }}</span>
+                    <span>{{ filled($copyFor('gifts-cta')?->description) ? html_entity_decode(strip_tags($copyFor('gifts-cta')->description), ENT_QUOTES | ENT_HTML5, 'UTF-8') : ($isRtl ? 'اطلبها الحين من قسم الهدايا في التطبيق' : 'Order now from the Gifts section in the app') }}</span>
                 </div>
                 <div class="stores" style="justify-content:center">
                     <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">

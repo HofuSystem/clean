@@ -289,6 +289,9 @@ class MediaCenterHelper
     }
     public static function getImagesUrl($value)
     {
+        if ($value === null || $value === '') {
+            return null;
+        }
         if (str_contains($value, ',')) {
             $values  = explode(',', $value);
             $newValues = [];
@@ -314,6 +317,9 @@ class MediaCenterHelper
     }
     public static function getUrls($value)
     {
+        if ($value === null || $value === '') {
+            return null;
+        }
         if (str_contains($value, ',')) {
             $values  = explode(',', $value);
             foreach ($values as $key => $val) {
@@ -333,7 +339,9 @@ class MediaCenterHelper
     }
     public static function getImagesHtml($value)
     {
-
+        if ($value === null || $value === '') {
+            return null;
+        }
         if (str_contains($value, ',')) {
             $values  = explode(',', $value);
             foreach ($values as $key => $val) {

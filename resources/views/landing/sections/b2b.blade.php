@@ -1,6 +1,13 @@
 @php
     $isRtl = app()->getLocale() === 'ar';
-    $b2bSectors = \Core\Pages\Models\Feature::with('translations')->where('section', 'b2b')->get();
+    $b2bSectors = \Core\Pages\Models\Feature::with('translations')->where('section', 'b2b')
+        ->where(fn ($query) => $query->where('is_active', true)->orWhereNull('is_active'))
+        ->orderByRaw('COALESCE(sort_order, id)')->orderBy('id')->get();
+    $b2bPage = isset($page) && $page->slug === 'b2b' ? $page : null;
+    $lmsCopy = $b2bPage?->sections?->firstWhere('template', 'b2b-lms-copy')?->translate(app()->getLocale());
+    $hostCopy = $b2bPage?->sections?->firstWhere('template', 'b2b-host-copy')?->translate(app()->getLocale());
+    $hostDemoCopy = $b2bPage?->sections?->firstWhere('template', 'b2b-host-demo-copy')?->translate(app()->getLocale());
+    $demoCopy = $b2bPage?->sections?->firstWhere('template', 'b2b-demo-copy')?->translate(app()->getLocale());
 @endphp
 <section id="b2b" class="page-section bg-gradient-to-b from-slate-50/70 via-white to-sky-50/30 text-slate-800 py-16 md:py-24 relative overflow-hidden">
     
@@ -63,13 +70,22 @@
                     'bullets' => $isRtl ? ['خدمة مخصصة للمنشآت', 'تسليم مرن ومجدول', 'فواتير ضريبية موحدة'] : ['Tailored B2B service', 'Flexible schedule', 'Unified tax invoicing'],
                     'svg' => '<path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>'
                 ];
+                $sectorTranslation = $sector->translate(app()->getLocale());
+                if ($sector->sector_bullets_managed && $sectorTranslation) {
+                    $bulletsText = $sectorTranslation->bullets_text ?? '';
+                    $meta['bullets'] = array_values(array_filter(array_map('trim', preg_split('/\R/u', $bulletsText) ?: []), fn ($text) => $text !== ''));
+                }
             @endphp
             <div class="group bg-white rounded-2xl p-3.5 sm:p-7 border border-slate-200/80 shadow-xs hover:shadow-xl hover:border-sky-300 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between" data-aos="fade-up">
                 <div>
                     <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl {{ $meta['bg'] }} border flex items-center justify-center mb-3 sm:mb-6 group-hover:scale-110 transition-transform duration-300 shadow-xs">
+                        @if(is_string($sector->icon) && preg_match('/^(?:fa-solid|fa-regular|fa-brands|fas|far|fab) fa-[a-z0-9-]+$/', trim($sector->icon)))
+                            <i class="{{ trim($sector->icon) }} text-xl sm:text-2xl" aria-hidden="true"></i>
+                        @else
                         <svg class="w-5 h-5 sm:w-7 sm:h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.9">
                             {!! $meta['svg'] !!}
                         </svg>
+                        @endif
                     </div>
                     <h3 class="font-black text-sm sm:text-xl text-slate-900 mb-1.5 sm:mb-2 group-hover:text-sky-600 transition-colors line-clamp-1">
                         {{ $sector->title }}
@@ -104,14 +120,27 @@
                     </div>
                     
                     <h2 class="text-xl sm:text-3xl md:text-4xl font-black text-slate-900 leading-tight">
-                        {{ trans('Integrated Laundry Management System') }}
+                        {{ $lmsCopy?->title ?: trans('Integrated Laundry Management System') }}
                     </h2>
                     
                     <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
-                        {{ trans('Comprehensive technical solution. Real-time tracking, high financial accuracy, multi-branch management, and elimination of operational waste.') }}
+                        {{ filled($lmsCopy?->description) ? strip_tags($lmsCopy->description) : trans('Comprehensive technical solution. Real-time tracking, high financial accuracy, multi-branch management, and elimination of operational waste.') }}
                     </p>
 
                     <div class="space-y-3 sm:space-y-4 pt-1 sm:pt-2">
+                        @if($b2bPage?->b2b_lms_features_managed)
+                            @foreach($b2bPage->sections->where('template', 'b2b-lms-feature-item') as $featureItem)
+                                <div class="flex items-start gap-3 sm:gap-3.5">
+                                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100/80 text-sky-700 flex items-center justify-center shrink-0">
+                                        <i class="{{ $featureItem->icon_class ?: 'fa-solid fa-building' }}" aria-hidden="true"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-900 text-sm sm:text-base">{{ $featureItem->translate(app()->getLocale())?->title }}</h3>
+                                        <p class="text-[11px] sm:text-xs text-slate-500 leading-relaxed">{{ strip_tags($featureItem->translate(app()->getLocale())?->description ?? '') }}</p>
+                                    </div>
+                                </div>
+                            @endforeach
+                        @else
                         <div class="flex items-start gap-3 sm:gap-3.5">
                             <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100/80 text-sky-700 flex items-center justify-center shrink-0">
                                 <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
@@ -131,11 +160,12 @@
                                 <p class="text-[11px] sm:text-xs text-slate-500 leading-relaxed">{{ trans('Detailed reports detecting waste with 100% accurate invoices.') }}</p>
                             </div>
                         </div>
+                        @endif
                     </div>
 
                     <div class="pt-1 sm:pt-2">
                         <a href="#b2b-form" class="inline-flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white px-5 sm:px-6 py-3 sm:py-3.5 rounded-xl font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all duration-200">
-                            <span>{{ trans('Request System Demo') }}</span>
+                            <span>{{ $lmsCopy?->small_title ?: trans('Request System Demo') }}</span>
                             <svg class="w-4 h-4 {{ $isRtl ? 'rotate-180' : '' }}" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
                         </a>
                     </div>
@@ -152,7 +182,7 @@
                                 <span class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500"></span>
                             </div>
                             <div class="text-[10px] sm:text-[11px] font-mono text-slate-400 bg-slate-900 px-2 sm:px-3 py-0.5 sm:py-1 rounded-md border border-slate-800 truncate max-w-[190px] sm:max-w-none">
-                                portal.cleanstation.app/enterprise
+                                {{ $isRtl ? 'نموذج توضيحي للوحة التحكم' : 'Illustrative dashboard preview' }}
                             </div>
                             <div class="hidden sm:block w-12"></div>
                         </div>
@@ -161,6 +191,15 @@
                         <div class="p-3.5 sm:p-6 space-y-4 sm:space-y-6">
                             {{-- Top Metrics Row (Responsive on all screen sizes) --}}
                             <div class="grid grid-cols-3 gap-2 sm:gap-3.5">
+                                @if($b2bPage?->b2b_demo_managed)
+                                    @foreach($b2bPage->sections->where('template', 'b2b-demo-metric') as $metric)
+                                        <div class="bg-slate-800/80 p-2 sm:p-3.5 rounded-xl border border-slate-700/60 text-center sm:text-start">
+                                            <div class="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase truncate">{{ $metric->translate(app()->getLocale())?->title }}</div>
+                                            <div class="text-base sm:text-2xl font-black text-white mt-0.5 sm:mt-1">{{ $metric->translate(app()->getLocale())?->small_title }}</div>
+                                            <div class="text-[8.5px] sm:text-[10px] text-slate-300 font-medium mt-0.5 truncate">{{ strip_tags($metric->translate(app()->getLocale())?->description ?? '') }}</div>
+                                        </div>
+                                    @endforeach
+                                @else
                                 <div class="bg-slate-800/80 p-2 sm:p-3.5 rounded-xl border border-slate-700/60 text-center sm:text-start">
                                     <div class="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase truncate">{{ $isRtl ? 'إجمالي القطع (الشهر)' : 'Monthly Items' }}</div>
                                     <div class="text-base sm:text-2xl font-black text-white mt-0.5 sm:mt-1">18,450</div>
@@ -176,16 +215,26 @@
                                     <div class="text-base sm:text-2xl font-black text-emerald-400 mt-0.5 sm:mt-1">99.8%</div>
                                     <div class="text-[8.5px] sm:text-[10px] text-slate-300 font-medium mt-0.5 truncate">{{ $isRtl ? 'تسليم بالوقت' : 'On-time rate' }}</div>
                                 </div>
+                                @endif
                             </div>
 
                             {{-- Live Order Batches Table (Mobile friendly layout with no clipped text) --}}
                             <div class="bg-slate-950/60 rounded-xl p-3 sm:p-4 border border-slate-800/80 space-y-2.5 sm:space-y-3">
                                 <div class="flex items-center justify-between pb-2 border-b border-slate-800">
-                                    <span class="text-xs font-bold text-slate-200">{{ $isRtl ? 'أحدث دفعات الغسيل المستلمة' : 'Recent Laundry Batches' }}</span>
-                                    <span class="text-[10px] font-mono text-slate-400">{{ $isRtl ? 'تحديث لحظي' : 'Live Sync' }}</span>
+                                    <span class="text-xs font-bold text-slate-200">{{ $demoCopy?->title ?: ($isRtl ? 'أحدث دفعات الغسيل المستلمة' : 'Recent Laundry Batches') }}</span>
+                                    <span class="text-[10px] font-mono text-slate-400">{{ $demoCopy?->small_title ?: ($isRtl ? 'بيانات توضيحية' : 'Sample data') }}</span>
                                 </div>
                                 
                                 <div class="space-y-2">
+                                    @if($b2bPage?->b2b_demo_managed)
+                                        @foreach($b2bPage->sections->where('template', 'b2b-demo-batch') as $batch)
+                                            <div class="p-2 sm:py-2 sm:px-3 rounded-lg bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+                                                <span class="font-bold text-slate-100 text-xs" dir="ltr">{{ $batch->translate(app()->getLocale())?->title }}</span>
+                                                <span class="text-slate-300 text-[11px] sm:text-xs truncate">{{ strip_tags($batch->translate(app()->getLocale())?->description ?? '') }}</span>
+                                                <span class="text-[10px] font-bold text-sky-400 bg-sky-950/80 px-2 py-0.5 rounded-full border border-sky-800/50">{{ $batch->translate(app()->getLocale())?->small_title }}</span>
+                                            </div>
+                                        @endforeach
+                                    @else
                                     <div class="p-2 sm:py-2 sm:px-3 rounded-lg bg-slate-800/50 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
                                         <div class="flex items-center justify-between sm:justify-start gap-2">
                                             <div class="flex items-center gap-1.5 font-bold text-slate-100 text-xs shrink-0" dir="ltr">
@@ -239,6 +288,7 @@
                                             {{ $isRtl ? 'جاري التعقيم والمعالجة' : 'Sterilizing' }}
                                         </span>
                                     </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -257,13 +307,24 @@
                         <span>{{ trans('Short-term Rental Hosts') }}</span>
                     </span>
                     <h2 class="text-xl sm:text-3xl md:text-4xl font-black text-slate-900">
-                        {{ $isRtl ? 'خدمات مخصصة لمضيفي الشقق والعطلات (Gathern & Airbnb)' : 'Tailored Services for Vacation & Airbnb Hosts' }}
+                        {{ $hostCopy?->title ?: ($isRtl ? 'خدمات مخصصة لمضيفي الشقق والعطلات (Gathern & Airbnb)' : 'Tailored Services for Vacation & Airbnb Hosts') }}
                     </h2>
                     <p class="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl">
-                        {{ trans('Boost your ratings with premium laundry service. Offer exclusive discounts to guests and earn commission on every order.') }}
+                        {{ filled($hostCopy?->description) ? strip_tags($hostCopy->description) : trans('Boost your ratings with premium laundry service. Offer exclusive discounts to guests and earn commission on every order.') }}
                     </p>
                     
                     <div class="grid grid-cols-2 gap-2.5 sm:gap-4 pt-2 max-w-lg mx-auto lg:mx-0">
+                        @if($b2bPage?->b2b_host_features_managed)
+                            @foreach($b2bPage->sections->where('template', 'b2b-host-feature-item') as $hostFeature)
+                                <div class="bg-white p-3 sm:p-4 rounded-xl border border-indigo-100 shadow-xs flex items-center gap-2.5 sm:gap-3">
+                                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i class="{{ $hostFeature->icon_class ?: 'fa-solid fa-star' }}" aria-hidden="true"></i></div>
+                                    <div class="text-start">
+                                        <div class="font-black text-slate-900 text-xs sm:text-base">{{ $hostFeature->translate(app()->getLocale())?->title }}</div>
+                                        <div class="text-[10px] sm:text-xs text-slate-500">{{ strip_tags($hostFeature->translate(app()->getLocale())?->description ?? '') }}</div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        @else
                         <div class="bg-white p-3 sm:p-4 rounded-xl border border-indigo-100 shadow-xs flex items-center gap-2.5 sm:gap-3">
                             <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center font-bold text-base sm:text-lg shrink-0">★</div>
                             <div class="text-start">
@@ -278,6 +339,7 @@
                                 <div class="text-[10px] sm:text-xs text-slate-500">{{ trans('Earn Commission') }}</div>
                             </div>
                         </div>
+                        @endif
                     </div>
                 </div>
                 
@@ -288,13 +350,13 @@
                             <svg class="w-7 h-7 sm:w-8 sm:h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                         </div>
                         <div>
-                            <div class="text-slate-900 font-extrabold text-sm sm:text-base">{{ trans('Super Host Partner') }}</div>
-                            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">{{ $isRtl ? 'كود الشريك المعتمد لضيوفك' : 'Approved Partner Code for Guests' }}</p>
+                            <div class="text-slate-900 font-extrabold text-sm sm:text-base">{{ $hostDemoCopy?->title ?: trans('Super Host Partner') }}</div>
+                            <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">{{ filled($hostDemoCopy?->description) ? strip_tags($hostDemoCopy->description) : ($isRtl ? 'مثال توضيحي لكود الشريك' : 'Example partner code') }}</p>
                         </div>
                         <div class="bg-indigo-50/80 border border-dashed border-indigo-300 text-indigo-800 text-xs sm:text-sm py-2 sm:py-2.5 px-3 sm:px-4 rounded-xl font-mono font-bold tracking-wider">
-                            {{ $isRtl ? 'الرمز: HOST2026' : 'CODE: HOST2026' }}
+                            {{ $hostDemoCopy?->small_title ?: ($isRtl ? 'مثال: HOST2026' : 'Example: HOST2026') }}
                         </div>
-                        <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium">{{ trans('Works with Gathern, Airbnb, Booking') }}</p>
+                        <p class="text-[10px] sm:text-[11px] text-slate-400 font-medium">{{ $hostDemoCopy?->link_text ?: trans('Works with Gathern, Airbnb, Booking') }}</p>
                     </div>
                 </div>
             </div>
@@ -391,6 +453,14 @@
                     </button>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 pt-3.5 text-center text-xs text-slate-500 border-t border-slate-100">
+                        @if($b2bPage?->b2b_contract_content_managed)
+                            @foreach($b2bPage->sections->where('template', 'b2b-contract-item') as $benefit)
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <span class="text-emerald-500">✓</span>
+                                    <span>{{ $benefit->translate(app()->getLocale())?->title }}</span>
+                                </div>
+                            @endforeach
+                        @else
                         <div class="flex items-center justify-center gap-1.5">
                             <span class="text-emerald-500">✓</span>
                             <span>{{ $isRtl ? 'رد سريع خلال ساعتين عمل' : 'Response within 2h' }}</span>
@@ -403,6 +473,7 @@
                             <span class="text-emerald-500">✓</span>
                             <span>{{ $isRtl ? 'عقود رسمية واتفاقيات SLA' : 'Official SLA contracts' }}</span>
                         </div>
+                        @endif
                     </div>
                 </form>
             </div>

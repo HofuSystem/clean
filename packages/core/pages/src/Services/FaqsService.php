@@ -19,7 +19,12 @@ class FaqsService
     }
 
     public function storeOrUpdate(array $data = [],$id = null){
-        $recordData = array_filter($data,fn($key) => in_array($key, ['translations']),ARRAY_FILTER_USE_KEY);
+        $recordData = array_filter($data,fn($key) => in_array($key, ['translations', 'sort_order']),ARRAY_FILTER_USE_KEY);
+        if (!$id && !filled($recordData['sort_order'] ?? null)) {
+            $recordData['sort_order'] = (Faq::max('sort_order') ?? 0) + 1;
+        } elseif (array_key_exists('sort_order', $recordData) && !filled($recordData['sort_order'])) {
+            $recordData['sort_order'] = null;
+        }
         $record     = Faq::updateOrCreate(['id' => $id],$recordData);
         
         

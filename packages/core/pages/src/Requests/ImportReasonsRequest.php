@@ -29,8 +29,8 @@ class ImportReasonsRequest extends FormRequest
     public function rules()
     {
       return [
-			 "data.*.translations.en.title"  =>  ['nullable','string'],
-			 "data.*.translations.ar.title"  =>  ['nullable','string'],
+			 "data.*.translations.en.title"  =>  ['required','string'],
+			 "data.*.translations.ar.title"  =>  ['required','string'],
 			 "data.*.count"                  =>  ['required','numeric'],
 			 "data.*.is_active"              =>  ['nullable','boolean'],
 			];

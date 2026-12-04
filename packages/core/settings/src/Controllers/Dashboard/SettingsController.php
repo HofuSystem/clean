@@ -33,6 +33,10 @@ class SettingsController extends Controller
     public function settingsSave(SettingsRequest $request){
         try {
             $data  = $request->validated();
+            if ($request->boolean('website_footer_links_present')) {
+                $data['website_footer_links'] = array_values($data['website_footer_links'] ?? []);
+            }
+            unset($data['website_footer_links_present']);
             
             // Process no_order_notifications and convert to JSON
             if (isset($data['no_order_notifications'])) {

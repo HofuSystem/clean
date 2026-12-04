@@ -115,21 +115,30 @@ class Blog extends CoreModel implements TranslatableContract{
 
    //start Attributes
    function getFormattedContentAttribute(){
-    // The goal is to add an alt attribute to all <img> tags in the content, setting its value to the blog's title.
-    // We'll use a regex to find <img> tags and add/replace the alt attribute.
+    // Use the article title only when an image has no explicit alt attribute.
     $content = $this->content;
+    $content = preg_replace('#https?://www\.cleanstation\.app#i', 'https://cleanstation.app', $content);
+    // The article title is the page H1; normalize editor content headings to H2.
+    $content = preg_replace('/<h1(\b[^>]*)>/i', '<h2$1>', $content);
+    $content = preg_replace('/<\/h1\s*>/i', '</h2>', $content);
 
-    // Callback to add or replace alt attribute with the blog's title
+    // Preserve authored descriptions, including intentionally empty alt text.
     $content = preg_replace_callback(
         '/<img\b([^>]*)>/i',
         function ($matches) {
             $attrs = $matches[1];
 
-            // Remove any existing alt attribute
-            $attrs = preg_replace('/\balt\s*=\s*([\'"]).*?\1/i', '', $attrs);
+            // Preserve an alt description already supplied in the editor.
+            if (preg_match('/(?:^|\s)alt\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/i', $attrs)) {
+                return $matches[0];
+            }
 
             // Clean up extra spaces
             $attrs = trim($attrs);
+            $selfClosing = (bool) preg_match('~/\s*$~', $attrs);
+            if ($selfClosing) {
+                $attrs = rtrim((string) preg_replace('~/\s*$~', '', $attrs));
+            }
 
             // Add the alt attribute with the title
             $alt = ' alt="' . htmlspecialchars($this->title ?? '', ENT_QUOTES, 'UTF-8') . '"';
@@ -137,7 +146,7 @@ class Blog extends CoreModel implements TranslatableContract{
             // Ensure there's a space before attributes if needed
             $attrs = $attrs ? ' ' . $attrs : '';
 
-            return '<img' . $attrs . $alt . '>';
+            return '<img' . $attrs . $alt . ($selfClosing ? ' />' : '>');
         },
         $content
     );

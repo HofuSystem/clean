@@ -43,13 +43,14 @@ class ProductsController extends Controller
         return view('products::pages.products.list', compact('title','screen','categories','subCategories','cities',"total","trash", "isSales"));
     }
     public function create(Request $request){
+        $isSales = $request->routeIs('dashboard.products.sales.create') || $request->input('type') === 'sales';
         $item           =  null;
         $screen         = 'Product-create';
-        $title          = trans("Product  create");
-		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]]);
-		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]]);
+		$title          = $isSales ? trans("Sales Product create") : trans("Product  create");
+		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]], true, $isSales ? ['sales'] : []);
+		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]], true, $isSales ? ['sales'] : []);
 		$cities = $this->citiesService->selectable('id','name');
-        return view('products::pages.products.create', compact('item','title','screen','cities','categories','subCategories') );
+        return view('products::pages.products.create', compact('item','title','screen','cities','categories','subCategories','isSales') );
     }
     public function store(CreateProductsRequest $request){
         try {
@@ -71,7 +72,7 @@ class ProductsController extends Controller
                 $record = $this->productsService->storeOrUpdate($data);
             }
             $record->deleteUrl  = route('dashboard.products.delete',$record->id);
-            $record->updateUrl  = route('dashboard.products.edit',$record->id);
+            $record->updateUrl  = $record->type === 'sales' ? route('dashboard.products.sales.edit', $record->id) : route('dashboard.products.edit',$record->id);
             DB::commit();
             \Core\Categories\Services\CategoryCacheService::flush();
             return $this->returnData(trans('Products were  saved'),['entity'=>$record->itemData]);
@@ -109,7 +110,8 @@ class ProductsController extends Controller
             ]);
         }
 
-        return view('products::pages.products.edit', compact('item','title','screen','categories','subCategories','cities','globalSettings') );
+        $isSales = $item?->type === 'sales';
+        return view('products::pages.products.edit', compact('item','title','screen','categories','subCategories','cities','globalSettings','isSales') );
     }
 
     public function storeOrUpdate(ProductsRequest $request, $id = null){
@@ -117,7 +119,7 @@ class ProductsController extends Controller
             DB::beginTransaction();
             $record             = $this->productsService->storeOrUpdate($request->all(),$id);
             $record->deleteUrl  = route('dashboard.products.delete',$record->id);
-            $record->updateUrl  = route('dashboard.products.edit',$record->id);
+            $record->updateUrl  = $record->type === 'sales' ? route('dashboard.products.sales.edit', $record->id) : route('dashboard.products.edit',$record->id);
             DB::commit();
             \Core\Categories\Services\CategoryCacheService::flush();
             return $this->returnData(trans('Product saved'),['entity'=>$record->itemData]);

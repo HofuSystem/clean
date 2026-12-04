@@ -17,9 +17,9 @@ use Core\MediaCenter\Helpers\MediaCenterHelper;
 class Feature extends CoreModel implements TranslatableContract{
     use Translatable;
 	protected $table             = 'features';
-	protected $fillable          = ['icon', 'image', 'section', 'is_active', 'creator_id', 'updater_id'];
+	protected $fillable          = ['icon', 'image', 'section', 'is_active', 'sort_order', 'sector_bullets_managed', 'creator_id', 'updater_id'];
     protected $guarded           = [];
-    public $translatedAttributes = ["title","description"];
+    public $translatedAttributes = ["title","description","bullets_text"];
 
     //start Scopes
     function scopeSearch($query){

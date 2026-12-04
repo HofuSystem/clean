@@ -163,6 +163,10 @@
                                                     @endisset
                                                 </div>
                                             </div>
+                                            <div class="article-image-alt mt-3" hidden>
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'وصف الصورة المحددة' : 'Selected image description' }}</label>
+                                                <input class="form-control article-image-alt-input" type="text" maxlength="500">
+                                            </div>
                                         </div>
 
                                     </div>
@@ -176,6 +180,10 @@
                                                         {!! $item?->translate('ar')?->content !!}
                                                     @endisset
                                                 </div>
+                                            </div>
+                                            <div class="article-image-alt mt-3" hidden>
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'وصف الصورة المحددة' : 'Selected image description' }}</label>
+                                                <input class="form-control article-image-alt-input" type="text" maxlength="500">
                                             </div>
                                         </div>
 
@@ -327,4 +335,28 @@
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
     <script src="{{ asset('control') }}/js/custom/crud/form.js"></script>
+    <script>
+        $(function () {
+            document.querySelectorAll('.article-image-alt').forEach(function (panel) {
+                const container = panel.previousElementSibling;
+                const editorElement = container.querySelector('[name]');
+                const quill = editorElement && Quill.find(editorElement);
+                const input = panel.querySelector('.article-image-alt-input');
+                let image = null;
+                if (!quill) return;
+
+                quill.root.addEventListener('click', function (event) {
+                    if (event.target.tagName !== 'IMG') return;
+                    image = event.target;
+                    input.value = image.getAttribute('alt') || '';
+                    panel.hidden = false;
+                });
+                input.addEventListener('input', function () {
+                    if (!image || !quill.root.contains(image)) return;
+                    const blot = Quill.find(image);
+                    if (blot) quill.formatText(quill.getIndex(blot), 1, 'alt', input.value, 'user');
+                });
+            });
+        });
+    </script>
 @endpush

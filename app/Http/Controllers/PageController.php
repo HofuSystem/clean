@@ -87,7 +87,7 @@ class PageController extends Controller
         $sampleProducts = $this->getDynamicSampleProducts(5);
 
         // 5. Free delivery threshold from backend settings
-        $freeDeliveryMin = (int) (Setting::where('key', 'free_delivery')->value('value') ?: 100);
+        $freeDeliveryMin = (int) (Setting::where('key', 'free_delivery')->value('value') ?? 100);
 
         // 6. Settings for social media and other data
         $settings = Setting::all()->keyBy('key')->map->value;
@@ -273,12 +273,9 @@ class PageController extends Controller
             'metaDescription' => $pageData->meta_description,
         ]);
     }
-    public function servicePost(Request $request, $slug)
+    public static function serviceDefaults(): array
     {
-        $lang = app()->getLocale();
-        $isRtl = $lang === 'ar';
-
-        $allServicesData = [
+        return [
             'wash-and-iron' => [
                 'icon' => 'fa-solid fa-shirt',
                 'ar' => [
@@ -312,7 +309,7 @@ class PageController extends Controller
                         ],
                         [
                             'q' => 'كم يستغرق وقت تسليم الطلب؟',
-                            'a' => 'تستغرق خدمة الغسيل والكي العادية عادة من 24 إلى 48 ساعة حسب مواعيد الاستلام المحددة في التطبيق.'
+                            'a' => 'تستغرق خدمة الغسيل والكي العادية عادة من 21 إلى 24 ساعة حسب مواعيد الاستلام المحددة في التطبيق.'
                         ]
                     ]
                 ],
@@ -347,7 +344,7 @@ class PageController extends Controller
                         ],
                         [
                             'q' => 'What is the standard turnaround time?',
-                            'a' => 'Standard Wash & Iron service typically takes 24 to 48 hours depending on your selected pickup window in the app.'
+                            'a' => 'Standard Wash & Iron service typically takes 21 to 24 hours depending on your selected pickup window in the app.'
                         ]
                     ]
                 ]
@@ -434,7 +431,7 @@ class PageController extends Controller
                     'faqs' => [
                         [
                             'q' => 'كم يستغرق غسيل وتجفيف السجاد؟',
-                            'a' => 'يستغرق غسيل وتجفيف السجاد عادة من 3 إلى 5 أيام عمل لضمان الجفاف التام في غرف تجفيف مخصصة.'
+                            'a' => 'يستغرق غسيل وتجفيف السجاد عادة من 4 إلى 7 أيام لضمان الجفاف التام في غرف تجفيف مخصصة.'
                         ]
                     ]
                 ],
@@ -461,7 +458,7 @@ class PageController extends Controller
                     'faqs' => [
                         [
                             'q' => 'How long does carpet cleaning take?',
-                            'a' => 'Carpet washing and thorough climate-controlled drying typically take 3 to 5 business days.'
+                            'a' => 'Carpet washing and thorough climate-controlled drying typically take 4 to 7 days.'
                         ]
                     ]
                 ]
@@ -524,6 +521,14 @@ class PageController extends Controller
                 ]
             ]
         ];
+    }
+
+    public function servicePost(Request $request, $slug)
+    {
+        $lang = app()->getLocale();
+        $isRtl = $lang === 'ar';
+
+        $allServicesData = self::serviceDefaults();
 
         $serviceConfig = $allServicesData[$slug][$lang] ?? null;
 
@@ -541,6 +546,36 @@ class PageController extends Controller
             ->where('slug', $slug)->where('is_active', true)
             ->first();
 
+        if ($pageData && $serviceConfig) {
+            $translation = $pageData->translate($lang);
+            if (filled($translation?->title)) {
+                $serviceConfig['headline'] = $translation->title;
+            }
+            if (filled($translation?->description)) {
+                $serviceConfig['description'] = strip_tags($translation->description);
+            }
+            $title = filled($translation?->meta_title) ? $translation->meta_title : $title;
+            $metaDescription = filled($translation?->meta_description) ? $translation->meta_description : $metaDescription;
+
+            foreach (['service-item' => 'suitable_items', 'service-section' => 'sections', 'service-faq' => 'faqs'] as $template => $key) {
+                $sections = $pageData->sections->where('template', $template);
+                if ($pageData->service_content_managed || $sections->isNotEmpty()) {
+                    $serviceConfig[$key] = $sections->map(function ($section) use ($lang, $template) {
+                        $content = $section->translate($lang);
+                        $heading = trim(strip_tags($content?->title ?? ''));
+                        $description = trim(strip_tags($content?->description ?? ''));
+                        return match ($template) {
+                            'service-item' => $heading,
+                            'service-faq' => ['q' => $heading, 'a' => $description],
+                            default => ['title' => $heading, 'description' => $description],
+                        };
+                    })->values()->all();
+                }
+            }
+        }
+
+        $freeDeliveryMin = (int) (Setting::where('key', 'free_delivery')->value('value') ?? 100);
+
         return view('pages.single-service', [
             'page' => $pageData,
             'slug' => $slug,
@@ -548,6 +583,7 @@ class PageController extends Controller
             'category' => $category,
             'title' => $title,
             'description' => $metaDescription,
+            'freeDeliveryMin' => $freeDeliveryMin,
             'metaTitle' => $title,
             'metaDescription' => $metaDescription,
             'icon' => $allServicesData[$slug]['icon'] ?? 'fa-solid fa-shirt',
@@ -559,6 +595,7 @@ class PageController extends Controller
         $settings = Setting::get()->keyBy('key')->map(function($item){
             return $item->value;
         });
+        $extraBagPrices = Product::whereIn('id', [310, 323])->pluck('price', 'id');
 
         // Load active categories and their active products
         $categories = Category::with(['products' => function($q) {
@@ -575,8 +612,8 @@ class PageController extends Controller
         $lang = app()->getLocale();
         $title = $lang === 'ar' ? 'قائمة أسعار الغسيل والتنظيف الجاف | كلين ستيشن' : 'Laundry & Dry Cleaning Prices | Clean Station';
         $metaDescription = $lang === 'ar' 
-            ? 'اطلع على أسعار الغسيل والكي، التنظيف الجاف، السجاد والمفروشات والعناية بالأحذية. الاستلام والتوصيل مجاني للطلبات 100 ريال فأكثر وفق السياسة المعتمدة.'
-            : 'View Clean Station prices for laundry, ironing, dry cleaning, carpets, upholstery and shoe care. Free pickup and delivery applies to orders of SAR 100+ under the approved policy.';
+            ? 'اطلع على أسعار الغسيل والكي، التنظيف الجاف، السجاد والمفروشات والعناية بالأحذية. الاستلام والتوصيل مجاني للطلبات ' . ((int) ($settings['free_delivery'] ?? 100)) . ' ريال فأكثر وفق السياسة المعتمدة.'
+            : 'View Clean Station prices for laundry, ironing, dry cleaning, carpets, upholstery and shoe care. Free pickup and delivery applies to orders of SAR ' . ((int) ($settings['free_delivery'] ?? 100)) . '+ under the approved policy.';
 
         $pageData = Page::with(['translations', 'sections.translations'])
             ->where('slug', 'pricing')->where('is_active', true)
@@ -590,6 +627,8 @@ class PageController extends Controller
             'page' => $pageData,
             'categories' => $categories,
             'settings' => $settings,
+            'extraBagPrices' => $extraBagPrices,
+            'freeDeliveryMin' => (int) ($settings['free_delivery'] ?? 100),
             'title' => $title,
             'metaTitle' => $title,
             'metaDescription' => $metaDescription,
@@ -599,6 +638,7 @@ class PageController extends Controller
 
     public function coverage()
     {
+        $freeDeliveryMin = (int) (Setting::where('key', 'free_delivery')->value('value') ?? 100);
         $pageData = Page::with(['translations', 'sections.translations'])
             ->whereIn('slug', ['coverage', 'riyadh'])->where('is_active', true)
             ->first();
@@ -610,6 +650,31 @@ class PageController extends Controller
             }, 'translations', 'districts.translations'])
             ->orderByRaw('FIELD(id, 2, 13)')
             ->get();
+
+        // Keep the public list and its count in sync while legacy duplicate rows
+        // are still referenced by saved addresses. Normalize the known spelling
+        // variants before selecting the lowest-ID display record for each city.
+        $normalizeDistrictName = static function (?string $name): string {
+            $name = trim((string) $name);
+            $name = preg_replace('/^حي\s+/u', '', $name) ?? $name;
+            return strtr($name, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي']);
+        };
+
+        foreach ($cities as $city) {
+            $seenDistricts = [];
+            $districts = $city->districts
+                ->sortBy('id')
+                ->filter(function ($district) use (&$seenDistricts, $normalizeDistrictName) {
+                    $name = $normalizeDistrictName($district->translate('ar')?->name);
+                    if ($name === '' || $name === $normalizeDistrictName('غير موجود بالقائمة') || isset($seenDistricts[$name])) {
+                        return false;
+                    }
+                    $seenDistricts[$name] = true;
+                    return true;
+                })
+                ->values();
+            $city->setRelation('districts', $districts);
+        }
 
         $lang = app()->getLocale();
         $title = $lang === 'ar' ? 'تغطية الأحياء والمدن | كلين ستيشن' : 'Coverage & Active Districts | Clean Station';
@@ -624,6 +689,7 @@ class PageController extends Controller
         return view('pages.riyadh', [
             'page' => $pageData,
             'cities' => $cities,
+            'freeDeliveryMin' => $freeDeliveryMin,
             'title' => $title,
             'metaTitle' => $title,
             'metaDescription' => $metaDescription,

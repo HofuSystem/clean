@@ -34,6 +34,7 @@ Route::group(
                     Route::get('import', [CouponsController::class,'importView'])->name('import');
                     Route::post('import', [CouponsController::class,'import'])->name('import');
                     Route::get('export', [CouponsController::class,'export'])->name('export');
+                    Route::get('search-users', [CouponsController::class,'searchUsers'])->name('search-users');
                     Route::get('{id}', [CouponsController::class,'show'])->name('show');
                     Route::get('{id}/edit', [CouponsController::class,'createOrEdit'])->name('edit');
                     Route::put('{id}/edit', [CouponsController::class,'storeOrUpdate'])->name('edit');

@@ -159,9 +159,92 @@
                                         aria-controls="pills-app-update"
                                         aria-selected="false">{{ trans('app update') }}</button>
                                 </li>
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" id="pills-website-text-tab" data-bs-toggle="pill" data-bs-target="#pills-website-text" type="button" role="tab" aria-controls="pills-website-text" aria-selected="false">{{ app()->getLocale() === 'ar' ? 'نصوص الموقع' : 'Website text' }}</button>
+                                </li>
 
                             </ul>
                             <div class="tab-content" id="pills-tabContent">
+                                <div class="tab-pane fade" id="pills-website-text" role="tabpanel" aria-labelledby="pills-website-text-tab" tabindex="0">
+                                    <div class="row g-3 mt-2">
+                                        @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'مدة تسليم الملابس في الموقع' : 'Website clothing delivery time' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="100" name="website_clothes_duration_{{ $locale }}" value="{{ $settings['website_clothes_duration_' . $locale] ?? '' }}" placeholder="{{ $locale === 'ar' ? 'من 21 إلى 24 ساعة' : '21 to 24 hours' }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'مدة السجاد المعروضة في الموقع' : 'Website carpet delivery time' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="100" name="website_carpet_duration_{{ $locale }}" value="{{ $settings['website_carpet_duration_' . $locale] ?? '' }}" placeholder="{{ $locale === 'ar' ? 'من 4 إلى 7 أيام' : '4 to 7 days' }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'نطاق أوقات التوصيل في صفحة التغطية' : 'Coverage page delivery hours' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="100" name="website_pickup_window_{{ $locale }}" value="{{ $settings['website_pickup_window_' . $locale] ?? '' }}" placeholder="{{ $locale === 'ar' ? 'من 10 صباحاً إلى 11:59 ليلاً' : 'From 10:00 AM to 11:59 PM' }}">
+                                                <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'للعرض فقط؛ لا يغير أوقات الحجز في التطبيق.' : 'Display only; does not change booking times in the app.' }}</small>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'نص زر التواصل' : 'Contact button label' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="100" name="website_header_label_{{ $locale }}" value="{{ $settings['website_header_label_' . $locale] ?? '' }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'رسالة واتساب الجاهزة' : 'WhatsApp message' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="500" name="website_header_message_{{ $locale }}" value="{{ $settings['website_header_message_' . $locale] ?? '' }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'نص الحقوق في التذييل' : 'Footer copyright text' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="255" name="website_copyright_{{ $locale }}" value="{{ $settings['website_copyright_' . $locale] ?? '' }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'عنوان الروابط السريعة' : 'Quick links heading' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="100" name="website_footer_quick_title_{{ $locale }}" value="{{ $settings['website_footer_quick_title_' . $locale] ?? '' }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'عنوان روابط الدعم' : 'Support links heading' }} ({{ $language }})</label>
+                                                <input class="form-control" type="text" maxlength="100" name="website_footer_support_title_{{ $locale }}" value="{{ $settings['website_footer_support_title_' . $locale] ?? '' }}">
+                                            </div>
+                                        @endforeach
+                                        <div class="col-md-6">
+                                            <label class="form-label">{{ app()->getLocale() === 'ar' ? 'سعر المتر في حاسبة السجاد بالموقع' : 'Website carpet calculator price per square meter' }}</label>
+                                            <input class="form-control" type="number" min="0" max="999999" step="0.01" name="website_carpet_price_per_meter" value="{{ $settings['website_carpet_price_per_meter'] ?? '' }}" placeholder="18">
+                                            <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'يؤثر في حاسبة الموقع فقط؛ راجع أسعار الخدمة في التطبيق عند التعديل.' : 'Applies only to the website calculator; review the app service price when changing it.' }}</small>
+                                        </div>
+                                        <div class="col-12 text-muted">{{ app()->getLocale() === 'ar' ? 'يُستخدم رقم واتساب المحفوظ في الإعدادات العامة، وتظهر النصوص الافتراضية عند ترك الحقول فارغة.' : 'The general WhatsApp number is used; empty text fields use the defaults.' }}</div>
+                                        @php
+                                            $footerLinks = json_decode($settings['website_footer_links'] ?? 'null', true);
+                                            if (!is_array($footerLinks)) $footerLinks = \App\Support\WebsiteFooter::defaults();
+                                        @endphp
+                                        <div class="col-12 mt-4">
+                                            <h4>{{ app()->getLocale() === 'ar' ? 'روابط التذييل' : 'Footer links' }}</h4>
+                                            <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'للرابط الداخلي اكتب مثل /pricing، وللواتساب اكتب whatsapp.' : 'Use an internal path such as /pricing, or whatsapp for the general WhatsApp number.' }}</p>
+                                            <input type="hidden" name="website_footer_links_present" value="1">
+                                            <div class="table-responsive">
+                                                <table class="table table-striped align-middle" id="website-footer-links-table">
+                                                    <thead><tr>
+                                                        <th>{{ app()->getLocale() === 'ar' ? 'المجموعة' : 'Group' }}</th><th>العربية</th><th>English</th><th>{{ app()->getLocale() === 'ar' ? 'الرابط' : 'Link' }}</th><th>{{ trans('Actions') }}</th>
+                                                    </tr></thead>
+                                                    <tbody>
+                                                        @foreach ($footerLinks as $index => $link)
+                                                            <tr>
+                                                                <td><select class="form-select" data-footer-field="group" name="website_footer_links[{{ $index }}][group]"><option value="quick" @selected(($link['group'] ?? '') === 'quick')>{{ app()->getLocale() === 'ar' ? 'روابط سريعة' : 'Quick links' }}</option><option value="support" @selected(($link['group'] ?? '') === 'support')>{{ app()->getLocale() === 'ar' ? 'الدعم' : 'Support' }}</option></select></td>
+                                                                <td><input class="form-control" data-footer-field="label_ar" name="website_footer_links[{{ $index }}][label_ar]" value="{{ $link['label_ar'] ?? '' }}" maxlength="100"></td>
+                                                                <td><input class="form-control" data-footer-field="label_en" name="website_footer_links[{{ $index }}][label_en]" value="{{ $link['label_en'] ?? '' }}" maxlength="100"></td>
+                                                                <td><input class="form-control" data-footer-field="url" name="website_footer_links[{{ $index }}][url]" value="{{ $link['url'] ?? '' }}" maxlength="500" dir="ltr"></td>
+                                                                <td class="text-nowrap"><button class="btn btn-sm btn-light footer-link-move" data-direction="up" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}">↑</button><button class="btn btn-sm btn-light footer-link-move" data-direction="down" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}">↓</button><button class="btn btn-sm btn-light-danger footer-link-remove" type="button">{{ trans('delete') }}</button></td>
+                                                            </tr>
+                                                        @endforeach
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <button type="button" class="btn btn-sm btn-primary" id="website-footer-link-add">{{ app()->getLocale() === 'ar' ? 'إضافة رابط' : 'Add link' }}</button>
+                                            <template id="website-footer-link-template"><tr>
+                                                <td><select class="form-select" data-footer-field="group"><option value="quick">{{ app()->getLocale() === 'ar' ? 'روابط سريعة' : 'Quick links' }}</option><option value="support">{{ app()->getLocale() === 'ar' ? 'الدعم' : 'Support' }}</option></select></td>
+                                                <td><input class="form-control" data-footer-field="label_ar" maxlength="100"></td>
+                                                <td><input class="form-control" data-footer-field="label_en" maxlength="100"></td>
+                                                <td><input class="form-control" data-footer-field="url" maxlength="500" dir="ltr"></td>
+                                                <td class="text-nowrap"><button class="btn btn-sm btn-light footer-link-move" data-direction="up" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}">↑</button><button class="btn btn-sm btn-light footer-link-move" data-direction="down" type="button" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}">↓</button><button class="btn btn-sm btn-light-danger footer-link-remove" type="button">{{ trans('delete') }}</button></td>
+                                            </tr></template>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="tab-pane fade show active" id="pills-home" role="tabpanel"
                                     aria-labelledby="pills-home-tab" tabindex="0">
                                     <div class="row">
@@ -1627,6 +1710,37 @@
     <script>
         $(document).ready(function () {
             drawMediaCenters($('#setting-form'));
+
+            const footerRows = document.querySelector('#website-footer-links-table tbody');
+            const footerTemplate = document.getElementById('website-footer-link-template');
+            const reindexFooterLinks = () => {
+                footerRows.querySelectorAll('tr').forEach((row, index) => {
+                    row.querySelectorAll('[data-footer-field]').forEach(input => {
+                        input.name = `website_footer_links[${index}][${input.dataset.footerField}]`;
+                    });
+                });
+                document.getElementById('website-footer-link-add').disabled = footerRows.rows.length >= 30;
+            };
+            document.getElementById('website-footer-link-add').addEventListener('click', () => {
+                if (footerRows.rows.length >= 30) return;
+                footerRows.append(footerTemplate.content.cloneNode(true));
+                reindexFooterLinks();
+            });
+            footerRows.addEventListener('click', event => {
+                const button = event.target.closest('button');
+                if (!button) return;
+                const row = button.closest('tr');
+                if (button.classList.contains('footer-link-remove')) row.remove();
+                if (button.classList.contains('footer-link-move')) {
+                    const sibling = button.dataset.direction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+                    if (sibling) {
+                        if (button.dataset.direction === 'up') footerRows.insertBefore(row, sibling);
+                        else footerRows.insertBefore(sibling, row);
+                    }
+                }
+                reindexFooterLinks();
+            });
+            reindexFooterLinks();
 
             $(document).on('submit', '#setting-form', function (e) {
                 e.preventDefault();

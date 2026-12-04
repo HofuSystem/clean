@@ -29,11 +29,17 @@ class FeaturesRequest extends FormRequest
     public function rules()
     {
       return [
-		 "translations.en.title"  =>  ['required','string'],
-		 "translations.ar.title"  =>  ['required','string'],
+		 "translations.en.title"  =>  ['required','string','max:255'],
+		 "translations.ar.title"  =>  ['required','string','max:255'],
+		 "translations.en.description" => ['required','string','max:1000'],
+		 "translations.ar.description" => ['required','string','max:1000'],
+		 "translations.en.bullets_text" => ['nullable','string','max:3000'],
+		 "translations.ar.bullets_text" => ['nullable','string','max:3000'],
 		 "section"                =>  ['nullable','in:b2b,b2c,services'],
 		 "is_active"              =>  ['nullable','boolean'],
+		 "sort_order"             =>  ['nullable','integer','min:0','max:1000000000'],
 		 "image"                  =>  ['nullable','string'],
+		 "icon"                   =>  ['required','string','max:255'],
 		];
 
     }

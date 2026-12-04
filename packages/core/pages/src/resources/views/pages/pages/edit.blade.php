@@ -179,6 +179,20 @@
                                     </div>
                                 </div>
                             </div>
+                            @if (in_array($item?->slug ?? '', ['faq', 'why-us', 'b2b'], true))
+                                <div class="col-12 mb-4">
+                                    @if ($item->slug === 'faq')
+                                        <p>{{ app()->getLocale() === 'ar' ? 'تُدار أسئلة هذه الصفحة وإجاباتها من قائمة الأسئلة الشائعة.' : 'Manage this page’s questions and answers in FAQs.' }}</p>
+                                        <a class="btn btn-outline-primary" href="{{ route('dashboard.faqs.index') }}">{{ app()->getLocale() === 'ar' ? 'إدارة الأسئلة الشائعة' : 'Manage FAQs' }}</a>
+                                    @elseif ($item->slug === 'why-us')
+                                        <p>{{ app()->getLocale() === 'ar' ? 'تُدار نقاط المقارنة من القائمة المخصصة لها.' : 'Manage comparison points in their dedicated list.' }}</p>
+                                        <a class="btn btn-outline-primary" href="{{ route('dashboard.comparisons.index') }}">{{ app()->getLocale() === 'ar' ? 'إدارة المقارنة' : 'Manage comparisons' }}</a>
+                                    @else
+                                        <p>{{ app()->getLocale() === 'ar' ? 'تُدار بطاقات القطاعات من قائمة المميزات.' : 'Manage sector cards in the features list.' }}</p>
+                                        <a class="btn btn-outline-primary" href="{{ route('dashboard.features.index') }}">{{ app()->getLocale() === 'ar' ? 'إدارة بطاقات القطاعات' : 'Manage sector cards' }}</a>
+                                    @endif
+                                </div>
+                            @endif
                             <div class="form-group mb-3 col-md-12">
                                 <div class="mt-3 items-container" data-items-on       =   "page_id"
                                     data-items-name     =   "sections" data-items-from     =   "sections">
@@ -188,7 +202,7 @@
                                             class="fas fa-plus"></i></button>
                                     <hr>
                                     <div class="table-responsive ">
-                                        <table class="table table-striped table-hover text-center">
+                                        <table class="table table-striped table-hover text-center" id="page-sections-table">
                                             <thead class="table-primary">
                                                 <tr>
 
@@ -216,7 +230,7 @@
 
                                                 @foreach ($item->sections ?? [] as $sItem)
                                                     <tr data-id="{{ $sItem->id }}"
-                                                        data-data="{{ json_encode($sItem->itemData) }}">
+                                                        data-data="{{ json_encode($sItem->getItemData('sections', true)) }}">
 
                                                         <td>{{ $sItem?->translate('ar')?->title }}</td>
                                                         <td>{{ $sItem?->translate('ar')?->small_title }}</td>
@@ -225,14 +239,69 @@
                                                         <td>{{ $sItem?->translate('en')?->small_title }}</td>
                                                         <td>{{ $sItem?->translate('en')?->description }}</td>
                                                         <td>{!! \Core\MediaCenter\Helpers\MediaCenterHelper::getImagesHtml($sItem->images) !!}</td>
-                                                        <td>{{ $sItem->template }}</td>
-                                                        <td class="options">{!! $sItem->itemsActions !!}</td>
+                                                        <td>
+                                                            @php
+                                                                $contentTemplateLabels = [
+                                                                    'service-card' => ['بطاقة خدمة', 'Service card'],
+                                                                    'service-item' => ['قطعة مناسبة للخدمة', 'Suitable item'],
+                                                                    'service-section' => ['فقرة عن الخدمة', 'Service paragraph'],
+                                                                    'service-faq' => ['سؤال وجواب عن الخدمة', 'Service question and answer'],
+                                                                    'gift-occasion-item' => ['مناسبة إهداء', 'Gift occasion'],
+                                                                    'gift-step-item' => ['خطوة طلب هدية', 'Gift ordering step'],
+                                                                    'gift-faq-item' => ['سؤال وجواب عن الهدايا', 'Gift question and answer'],
+                                                                    'gift-benefit-item' => ['ميزة إهداء', 'Gift feature'],
+                                                                    'gift-delivery-item' => ['ميزة موعد التوصيل', 'Gift delivery feature'],
+                                                                    'gift-slot-item' => ['فترة توصيل الهدايا', 'Gift delivery period'],
+                                                                    'gift-collection-item' => ['بطاقة تشكيلة هدايا', 'Gift collection card'],
+                                                                    'gifts-collection-bouquet' => ['بطاقة باقات الورود', 'Flower bouquet card'],
+                                                                    'gifts-collection-vase' => ['بطاقة فازات الورود', 'Flower vase card'],
+                                                                    'home-journey-item' => ['خطوة في رحلة العناية', 'Care journey step'],
+                                                                    'home-why-item' => ['بطاقة لماذا كلين ستيشن', 'Why Clean Station card'],
+                                                                    'home-app-item' => ['بطاقة ميزة التطبيق', 'App feature card'],
+                                                                    'home-order-item' => ['بطاقة طريقة طلب', 'Order method card'],
+                                                                    'home-stat-item' => ['رقم أو إحصائية', 'Statistic'],
+                                                                    'home-duration-stat' => ['إحصائية مدة التسليم', 'Delivery duration statistic'],
+                                                                    'home-hero-stat' => ['رقم في مقدمة الرئيسية', 'Home hero statistic'],
+                                                                    'home-hero-fact' => ['ميزة في مقدمة الرئيسية', 'Home hero fact'],
+                                                                    'home-faq-item' => ['سؤال في الرئيسية', 'Home FAQ item'],
+                                                                    'home-mobile-cta' => ['رسالة وزر الجوال في الرئيسية', 'Home mobile message and button'],
+                                                                    'coverage-soon' => ['رسالة التوسع قريباً', 'Coming soon message'],
+                                                                    'coverage-soon-tab' => ['اسم فلتر المدن القادمة', 'Coming soon filter label'],
+                                                                    'coverage-not-found' => ['رسالة الحي غير الموجود', 'District not found message'],
+                                                                    'coverage-bottom-copy' => ['رسالة وزر أسفل التغطية', 'Coverage footer message and button'],
+                                                                    'coverage-highlight-item' => ['بطاقة مميزة في التغطية', 'Coverage highlight card'],
+                                                                    'b2b-lms-copy' => ['نص نظام إدارة الغسيل', 'LMS content'],
+                                                                    'b2b-host-copy' => ['نص خدمات مضيفي الشقق', 'Hosts content'],
+                                                                    'b2b-host-demo-copy' => ['بطاقة كود المضيف التوضيحي', 'Example host code card'],
+                                                                    'b2b-demo-copy' => ['عنوان نموذج لوحة الأعمال', 'Demo dashboard heading'],
+                                                                    'b2b-contract-item' => ['ميزة في طلب عقد الأعمال', 'Business contract benefit'],
+                                                                    'b2b-lms-feature-item' => ['ميزة نظام إدارة الغسيل', 'LMS feature'],
+                                                                    'b2b-demo-metric' => ['رقم توضيحي في نموذج لوحة الأعمال', 'Demo dashboard metric'],
+                                                                    'b2b-demo-batch' => ['دفعة توضيحية في نموذج لوحة الأعمال', 'Demo dashboard batch'],
+                                                                    'b2b-host-feature-item' => ['ميزة لمضيفي الشقق', 'Host benefit'],
+                                                                    'pricing-policy-copy' => ['عنوان وملاحظة سياسة التوصيل', 'Delivery policy title and note'],
+                                                                    'pricing-slots-copy' => ['عنوان فترات الاستلام والتوصيل', 'Pickup and delivery periods heading'],
+                                                                    'pricing-slot-item' => ['فترة استلام وتوصيل معروضة', 'Displayed pickup and delivery period'],
+                                                                    'pricing-highlight-item' => ['بطاقة مميزة في الأسعار', 'Pricing highlight card'],
+                                                                    'pricing-carpet-copy' => ['عنوان ووصف حاسبة السجاد', 'Carpet calculator copy'],
+                                                                    'pricing-extra-bag-copy' => ['وصف القطع الإضافية للحقائب', 'Extra bag items copy'],
+                                                                ];
+                                                                $label = $contentTemplateLabels[$sItem->template] ?? null;
+                                                            @endphp
+                                                            {{ $label ? $label[app()->getLocale() === 'ar' ? 0 : 1] : trans($sItem->template) }}
+                                                        </td>
+                                                        <td class="options">
+                                                            {!! $sItem->itemsActions !!}
+                                                            <button type="button" class="btn btn-sm btn-light section-move" data-direction="up" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}">↑</button>
+                                                            <button type="button" class="btn btn-sm btn-light section-move" data-direction="down" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}">↓</button>
+                                                        </td>
                                                     </tr>
                                                 @endforeach
 
                                             </tbody>
                                         </table>
                                     </div>
+                                    <div id="section-order-inputs"></div>
                                 </div>
 
                             </div>
@@ -241,12 +310,29 @@
                         <div class="card-footer">
                             <div class="row">
                                 <div class="col-lg-9 ml-lg-auto">
+                                    <button type="button" class="btn btn-light-primary mr-2" data-bs-toggle="modal" data-bs-target="#pageContentPreview">{{ app()->getLocale() === 'ar' ? 'معاينة المحتوى' : 'Preview content' }}</button>
                                     <button type="submit"
                                         class="btn btn-primary font-weight-bold mr-2">{{ trans('Submit') }}</button>
                                 </div>
                             </div>
                         </div>
                     </form>
+
+                    <div class="modal fade" id="pageContentPreview" tabindex="-1" aria-hidden="true" aria-labelledby="pageContentPreviewLabel">
+                        <div class="modal-dialog modal-dialog-scrollable modal-lg">
+                            <div class="modal-content">
+                                <div class="modal-header">
+                                    <h2 class="modal-title fs-5" id="pageContentPreviewLabel">{{ app()->getLocale() === 'ar' ? 'معاينة المحتوى قبل الحفظ' : 'Preview content before saving' }}</h2>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق' : 'Close' }}"></button>
+                                </div>
+                                <div class="modal-body">
+                                    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'مراجعة نصوص الصفحة والأقسام باللغتين؛ قد يختلف تنسيقها في الموقع.' : 'Review page and section text in both languages; the website layout may differ.' }}</p>
+                                    <div id="pageContentPreviewBody"></div>
+                                </div>
+                                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ app()->getLocale() === 'ar' ? 'إغلاق' : 'Close' }}</button></div>
+                            </div>
+                        </div>
+                    </div>
 
                     <div class="modal fade" id="sectionsModal" aria-hidden="true" aria-labelledby="sectionsModalLabel"
                         data-store="{{ route('dashboard.sections.create') }}">
@@ -437,7 +523,64 @@
                                                     <option value="order-modes">{{ app()->getLocale() === 'ar' ? 'طرق الطلب' : 'Order methods' }}</option>
                                                     <option value="pricing">{{ app()->getLocale() === 'ar' ? 'الأسعار' : 'Pricing' }}</option>
                                                     <option value="services">{{ trans('services') }}</option>
+                                                    @if (($item?->slug ?? '') === 'services')
+                                                        <option value="service-card">{{ app()->getLocale() === 'ar' ? 'بطاقة خدمة' : 'Service card' }}</option>
+                                                    @endif
+                                                    @if (($item?->slug ?? '') === 'gifts')
+                                                        <option value="gift-occasion-item">{{ app()->getLocale() === 'ar' ? 'مناسبة إهداء' : 'Gift occasion' }}</option>
+                                                        <option value="gift-step-item">{{ app()->getLocale() === 'ar' ? 'خطوة طلب هدية' : 'Gift ordering step' }}</option>
+                                                        <option value="gift-faq-item">{{ app()->getLocale() === 'ar' ? 'سؤال وجواب عن الهدايا' : 'Gift question and answer' }}</option>
+                                                        <option value="gift-benefit-item">{{ app()->getLocale() === 'ar' ? 'ميزة إهداء' : 'Gift feature' }}</option>
+                                                        <option value="gift-delivery-item">{{ app()->getLocale() === 'ar' ? 'ميزة موعد التوصيل' : 'Gift delivery feature' }}</option>
+                                                        <option value="gift-slot-item">{{ app()->getLocale() === 'ar' ? 'فترة توصيل الهدايا' : 'Gift delivery period' }}</option>
+                                                        <option value="gift-collection-item">{{ app()->getLocale() === 'ar' ? 'بطاقة تشكيلة هدايا' : 'Gift collection card' }}</option>
+                                                        <option value="gifts-collection-bouquet">{{ app()->getLocale() === 'ar' ? 'بطاقة باقات الورود' : 'Flower bouquet card' }}</option>
+                                                        <option value="gifts-collection-vase">{{ app()->getLocale() === 'ar' ? 'بطاقة فازات الورود' : 'Flower vase card' }}</option>
+                                                    @endif
+                                                    @if (($item?->slug ?? '') === 'home')
+                                                        <option value="home-journey-item">{{ app()->getLocale() === 'ar' ? 'خطوة في رحلة العناية' : 'Care journey step' }}</option>
+                                                        <option value="home-why-item">{{ app()->getLocale() === 'ar' ? 'بطاقة لماذا كلين ستيشن' : 'Why Clean Station card' }}</option>
+                                                        <option value="home-app-item">{{ app()->getLocale() === 'ar' ? 'بطاقة ميزة التطبيق' : 'App feature card' }}</option>
+                                                        <option value="home-order-item">{{ app()->getLocale() === 'ar' ? 'بطاقة طريقة طلب' : 'Order method card' }}</option>
+                                                        <option value="home-stat-item">{{ app()->getLocale() === 'ar' ? 'رقم أو إحصائية' : 'Statistic' }}</option>
+                                                        <option value="home-duration-stat">{{ app()->getLocale() === 'ar' ? 'إحصائية مدة التسليم' : 'Delivery duration statistic' }}</option>
+                                                        <option value="home-hero-stat">{{ app()->getLocale() === 'ar' ? 'رقم في مقدمة الرئيسية' : 'Home hero statistic' }}</option>
+                                                        <option value="home-hero-fact">{{ app()->getLocale() === 'ar' ? 'ميزة في مقدمة الرئيسية' : 'Home hero fact' }}</option>
+                                                        <option value="home-faq-item">{{ app()->getLocale() === 'ar' ? 'سؤال في الرئيسية' : 'Home FAQ item' }}</option>
+                                                        <option value="home-mobile-cta">{{ app()->getLocale() === 'ar' ? 'رسالة وزر الجوال في الرئيسية' : 'Home mobile message and button' }}</option>
+                                                    @endif
+                                                    @if (in_array($item?->slug ?? '', ['coverage', 'riyadh'], true))
+                                                        <option value="coverage-soon">{{ app()->getLocale() === 'ar' ? 'رسالة التوسع قريباً' : 'Coming soon message' }}</option>
+                                                        <option value="coverage-soon-tab">{{ app()->getLocale() === 'ar' ? 'اسم فلتر المدن القادمة' : 'Coming soon filter label' }}</option>
+                                                        <option value="coverage-not-found">{{ app()->getLocale() === 'ar' ? 'رسالة الحي غير الموجود' : 'District not found message' }}</option>
+                                                        <option value="coverage-bottom-copy">{{ app()->getLocale() === 'ar' ? 'رسالة وزر أسفل التغطية' : 'Coverage footer message and button' }}</option>
+                                                        <option value="coverage-highlight-item">{{ app()->getLocale() === 'ar' ? 'بطاقة مميزة في التغطية' : 'Coverage highlight card' }}</option>
+                                                    @endif
+                                                    @if (($item?->slug ?? '') === 'b2b')
+                                                        <option value="b2b-lms-copy">{{ app()->getLocale() === 'ar' ? 'نص نظام إدارة الغسيل' : 'LMS content' }}</option>
+                                                        <option value="b2b-host-copy">{{ app()->getLocale() === 'ar' ? 'نص خدمات مضيفي الشقق' : 'Hosts content' }}</option>
+                                                        <option value="b2b-host-demo-copy">{{ app()->getLocale() === 'ar' ? 'بطاقة كود المضيف التوضيحي' : 'Example host code card' }}</option>
+                                                        <option value="b2b-demo-copy">{{ app()->getLocale() === 'ar' ? 'عنوان نموذج لوحة الأعمال' : 'Demo dashboard heading' }}</option>
+                                                        <option value="b2b-contract-item">{{ app()->getLocale() === 'ar' ? 'ميزة في طلب عقد الأعمال' : 'Business contract benefit' }}</option>
+                                                        <option value="b2b-lms-feature-item">{{ app()->getLocale() === 'ar' ? 'ميزة نظام إدارة الغسيل' : 'LMS feature' }}</option>
+                                                        <option value="b2b-demo-metric">{{ app()->getLocale() === 'ar' ? 'رقم توضيحي في نموذج لوحة الأعمال' : 'Demo dashboard metric' }}</option>
+                                                        <option value="b2b-demo-batch">{{ app()->getLocale() === 'ar' ? 'دفعة توضيحية في نموذج لوحة الأعمال' : 'Demo dashboard batch' }}</option>
+                                                        <option value="b2b-host-feature-item">{{ app()->getLocale() === 'ar' ? 'ميزة لمضيفي الشقق' : 'Host benefit' }}</option>
+                                                    @endif
+                                                    @if (($item?->slug ?? '') === 'pricing')
+                                                        <option value="pricing-policy-copy">{{ app()->getLocale() === 'ar' ? 'عنوان وملاحظة سياسة التوصيل' : 'Delivery policy title and note' }}</option>
+                                                        <option value="pricing-slots-copy">{{ app()->getLocale() === 'ar' ? 'عنوان فترات الاستلام والتوصيل' : 'Pickup and delivery periods heading' }}</option>
+                                                        <option value="pricing-slot-item">{{ app()->getLocale() === 'ar' ? 'فترة استلام وتوصيل معروضة' : 'Displayed pickup and delivery period' }}</option>
+                                                        <option value="pricing-highlight-item">{{ app()->getLocale() === 'ar' ? 'بطاقة مميزة في الأسعار' : 'Pricing highlight card' }}</option>
+                                                        <option value="pricing-carpet-copy">{{ app()->getLocale() === 'ar' ? 'عنوان ووصف حاسبة السجاد' : 'Carpet calculator copy' }}</option>
+                                                        <option value="pricing-extra-bag-copy">{{ app()->getLocale() === 'ar' ? 'وصف القطع الإضافية للحقائب' : 'Extra bag items copy' }}</option>
+                                                    @endif
                                                     <option value="faq">{{ trans('faq') }}</option>
+                                                    @if (in_array($item?->slug ?? '', ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care'], true))
+                                                        <option value="service-item">{{ app()->getLocale() === 'ar' ? 'قطعة مناسبة للخدمة' : 'Suitable item' }}</option>
+                                                        <option value="service-section">{{ app()->getLocale() === 'ar' ? 'فقرة عن الخدمة' : 'Service paragraph' }}</option>
+                                                        <option value="service-faq">{{ app()->getLocale() === 'ar' ? 'سؤال وجواب عن الخدمة' : 'Service question and answer' }}</option>
+                                                    @endif
                                                     <option value="coverage">{{ app()->getLocale() === 'ar' ? 'التغطية' : 'Coverage' }}</option>
                                                     <option value="testimonials">{{ trans('testimonials') }}</option>
                                                     <option value="why-us">{{ trans('why-us') }}</option>
@@ -455,6 +598,123 @@
                                                 </select>
 
                                             </div>
+
+                                            @if (($item?->slug ?? '') === 'services')
+                                                <div class="col-12 row g-3 service-card-fields d-none">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'رابط زر البطاقة' : 'Card button link' }}</label>
+                                                        <input type="text" class="form-control" name="link_url" placeholder="/services/wash-and-iron">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة البطاقة' : 'Card icon' }}</label>
+                                                        <select class="form-select" name="icon_class">
+                                                            <option value="fa-solid fa-shirt">{{ app()->getLocale() === 'ar' ? 'ملابس' : 'Clothes' }}</option>
+                                                            <option value="fa-solid fa-wand-magic-sparkles">{{ app()->getLocale() === 'ar' ? 'تنظيف' : 'Cleaning' }}</option>
+                                                            <option value="fa-solid fa-rug">{{ app()->getLocale() === 'ar' ? 'سجاد' : 'Carpets' }}</option>
+                                                            <option value="fa-solid fa-couch">{{ app()->getLocale() === 'ar' ? 'مفروشات' : 'Upholstery' }}</option>
+                                                            <option value="fa-solid fa-shoe-prints">{{ app()->getLocale() === 'ar' ? 'أحذية' : 'Shoes' }}</option>
+                                                            <option value="fa-solid fa-building">{{ app()->getLocale() === 'ar' ? 'شركات' : 'Business' }}</option>
+                                                        </select>
+                                                    </div>
+                                                    @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">{{ app()->getLocale() === 'ar' ? 'نص الزر' : 'Button text' }} ({{ $language }})</label>
+                                                            <input type="text" class="form-control" name="translations[{{ $locale }}][link_text]" maxlength="255">
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+
+                                            @if (($item?->slug ?? '') === 'gifts')
+                                                <div class="col-12 gift-slot-note d-none text-muted">
+                                                    {{ app()->getLocale() === 'ar' ? 'هذه الفترات للعرض على الموقع فقط؛ لا تغيّر المواعيد المتاحة للحجز في التطبيق.' : 'These periods are displayed on the website only and do not change booking availability in the app.' }}
+                                                </div>
+                                                <div class="col-12 gift-collection-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'تُعرض الصورة الأولى المختارة على البطاقة.' : 'The first selected image is shown on the card.' }}</div>
+                                                <div class="col-12 gift-collections-group-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'لتعديل صور التشكيلة، افتح كل بطاقة وعدّل صورتها من داخلها.' : 'To change collection images, edit the image on each card.' }}</div>
+                                                <div class="col-md-6 gift-feature-icon d-none">
+                                                    <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة ميزة الإهداء' : 'Gift feature icon' }}</label>
+                                                    <select class="form-select" name="icon_class" disabled>
+                                                        <option value="fa-solid fa-gift">{{ app()->getLocale() === 'ar' ? 'هدية' : 'Gift' }}</option>
+                                                        <option value="fa-solid fa-eye-slash">{{ app()->getLocale() === 'ar' ? 'إخفاء' : 'Hidden' }}</option>
+                                                        <option value="fa-solid fa-location-dot">{{ app()->getLocale() === 'ar' ? 'موقع' : 'Location' }}</option>
+                                                        <option value="fa-solid fa-pen">{{ app()->getLocale() === 'ar' ? 'بطاقة' : 'Card' }}</option>
+                                                        <option value="fa-solid fa-calendar-days">{{ app()->getLocale() === 'ar' ? 'موعد' : 'Date' }}</option>
+                                                        <option value="fa-solid fa-mobile-screen">{{ app()->getLocale() === 'ar' ? 'تطبيق' : 'App' }}</option>
+                                                    </select>
+                                                </div>
+                                            @endif
+                                            @if (($item?->slug ?? '') === 'home')
+                                                <div class="col-12 home-stat-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'اكتب قيمة الرقم في العنوان الفرعي؛ مدة التسليم تُقرأ من إعدادات نصوص الموقع.' : 'Enter a statistic’s value in the subtitle; delivery duration comes from website settings.' }}</div>
+                                                <div class="col-12 home-hero-fact-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery في العنوان لإظهار حد التوصيل المجاني من الإعدادات.' : 'Use :free_delivery in the title to display the configured free-delivery threshold.' }}</div>
+                                                <div class="col-12 home-faq-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery لحد التوصيل المجاني و:clothes_duration لمدة الملابس في الإجابة.' : 'Use :free_delivery and :clothes_duration in the answer for the configured values.' }}</div>
+                                                <div class="col-12 row home-order-fields d-none">
+                                                    @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">{{ app()->getLocale() === 'ar' ? 'متى تناسب هذه الطريقة؟' : 'When is this method useful?' }} ({{ $language }})</label>
+                                                            <input class="form-control" name="translations[{{ $locale }}][link_text]" maxlength="255">
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">{{ app()->getLocale() === 'ar' ? 'الخطوات، مفصولة بالرمز |' : 'Steps separated by |' }} ({{ $language }})</label>
+                                                            <input class="form-control" name="translations[{{ $locale }}][steps_text]" maxlength="1000">
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                                <div class="col-md-6 home-card-icon d-none">
+                                                    <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة البطاقة' : 'Card icon' }}</label>
+                                                    <select class="form-select" name="icon_class" disabled>
+                                                        @foreach (['fa-shirt' => 'Clothes / ملابس', 'fa-wand-magic-sparkles' => 'Cleaning / تنظيف', 'fa-check' => 'Check / فحص', 'fa-house' => 'Home / منزل', 'fa-wallet' => 'Wallet / محفظة', 'fa-user-plus' => 'Invite / دعوة', 'fa-star' => 'Points / نقاط', 'fa-box' => 'Order / طلب', 'fa-tag' => 'Price / سعر'] as $icon => $label)
+                                                            <option value="fa-solid {{ $icon }}">{{ $label }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                    <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'في بطاقات لماذا كلين ستيشن، افصل الكلمات في العنوان الفرعي بالرمز | لعرضها كوسوم.' : 'For Why Clean Station cards, separate tags in the subtitle with |.' }}</small>
+                                                </div>
+                                            @endif
+                                            @if (($item?->slug ?? '') === 'pricing')
+                                                <div class="col-12 pricing-policy-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'الوصف ملاحظة إضافية؛ الحد الأدنى ورسوم التوصيل وحد التوصيل المجاني تأتي من الإعدادات.' : 'The description is an additional note; minimum order, delivery fee and free-delivery threshold come from settings.' }}</div>
+                                                <div class="col-12 pricing-slot-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'هذه الفترات للعرض في الموقع فقط؛ تعديلها لا يغيّر مواعيد الحجز الفعلية في التطبيق.' : 'These periods appear on the website only and do not change actual booking availability in the app.' }}</div>
+                                                <div class="col-12 pricing-carpet-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'يمكن كتابة :price في وصف الحاسبة لإظهار سعر المتر من إعدادات الموقع.' : 'Use :price in the calculator description to display the configured price per square meter.' }}</div>
+                                                <div class="col-md-6 pricing-highlight-fields d-none">
+                                                    <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة البطاقة' : 'Card icon' }}</label>
+                                                    <select class="form-select" name="icon_class" disabled>
+                                                        <option value="fa-solid fa-truck-fast">{{ app()->getLocale() === 'ar' ? 'توصيل' : 'Delivery' }}</option>
+                                                        <option value="fa-solid fa-stopwatch">{{ app()->getLocale() === 'ar' ? 'مدة' : 'Time' }}</option>
+                                                        <option value="fa-solid fa-shield-halved">{{ app()->getLocale() === 'ar' ? 'عناية' : 'Care' }}</option>
+                                                    </select>
+                                                    <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery لحد التوصيل المجاني و :clothes_duration لمدة الملابس من الإعدادات.' : 'Use :free_delivery for the free-delivery threshold and :clothes_duration for the configured delivery time.' }}</small>
+                                                </div>
+                                            @endif
+                                            @if (($item?->slug ?? '') === 'b2b')
+                                                <div class="col-12 b2b-demo-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'هذه بيانات توضيحية للموقع. استخدم العنوان للاسم أو الرقم المرجعي، والعنوان الفرعي للقيمة أو الحالة، والوصف للتفاصيل.' : 'These are website demo data. Use the title for the name or reference, subtitle for the value or status, and description for details.' }}</div>
+                                                <div class="col-12 row b2b-host-demo-fields d-none">
+                                                    @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">{{ app()->getLocale() === 'ar' ? 'النص أسفل رمز المثال' : 'Text below the example code' }} ({{ $language }})</label>
+                                                            <input class="form-control" name="translations[{{ $locale }}][link_text]" maxlength="255">
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                                <div class="col-md-6 b2b-feature-icon d-none">
+                                                    <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة الميزة' : 'Feature icon' }}</label>
+                                                    <select class="form-select" name="icon_class" disabled>
+                                                        <option value="fa-solid fa-building">{{ app()->getLocale() === 'ar' ? 'فروع' : 'Branches' }}</option>
+                                                        <option value="fa-solid fa-file-invoice">{{ app()->getLocale() === 'ar' ? 'فواتير' : 'Invoices' }}</option>
+                                                        <option value="fa-solid fa-check">{{ app()->getLocale() === 'ar' ? 'اعتماد' : 'Check' }}</option>
+                                                        <option value="fa-solid fa-star">{{ app()->getLocale() === 'ar' ? 'تقييم' : 'Rating' }}</option>
+                                                        <option value="fa-solid fa-percent">{{ app()->getLocale() === 'ar' ? 'نسبة' : 'Percentage' }}</option>
+                                                    </select>
+                                                </div>
+                                            @endif
+                                            @if (in_array($item?->slug ?? '', ['coverage', 'riyadh'], true))
+                                                <div class="col-md-6 coverage-highlight-fields d-none">
+                                                    <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة البطاقة' : 'Card icon' }}</label>
+                                                    <select class="form-select" name="icon_class" disabled>
+                                                        <option value="fa-solid fa-truck-fast">{{ app()->getLocale() === 'ar' ? 'توصيل' : 'Delivery' }}</option>
+                                                        <option value="fa-solid fa-stopwatch">{{ app()->getLocale() === 'ar' ? 'مدة' : 'Time' }}</option>
+                                                        <option value="fa-solid fa-calendar-days">{{ app()->getLocale() === 'ar' ? 'موعد' : 'Schedule' }}</option>
+                                                    </select>
+                                                    <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery لحد التوصيل المجاني، و :clothes_duration لمدة الملابس، و :pickup_window لأوقات التغطية من الإعدادات.' : 'Use :free_delivery, :clothes_duration and :pickup_window to display values from settings.' }}</small>
+                                                </div>
+                                            @endif
 
                                             <div class="col-lg-9 ml-lg-auto">
                                                 <button type="submit"
@@ -616,6 +876,141 @@
     <script>
         $(document).ready(function() {
             var sectionsData = {!! json_encode($sectionsData) !!};
+            $('#pageContentPreview').on('show.bs.modal', function () {
+                const container = document.getElementById('pageContentPreviewBody');
+                container.replaceChildren();
+                const addText = (parent, tag, value, className) => {
+                    const element = document.createElement(tag);
+                    element.textContent = value || '';
+                    if (className) element.className = className;
+                    parent.appendChild(element);
+                };
+                const plainText = value => new DOMParser().parseFromString(String(value || ''), 'text/html').body.textContent.trim();
+                ['ar', 'en'].forEach(locale => {
+                    const language = document.createElement('section');
+                    language.dir = locale === 'ar' ? 'rtl' : 'ltr';
+                    language.className = 'border rounded p-4 mb-4';
+                    addText(language, 'h3', locale === 'ar' ? 'العربية' : 'English', 'fs-5');
+                    addText(language, 'h4', document.getElementById('title-' + locale)?.value, 'fs-6');
+                    addText(language, 'p', plainText(document.getElementById('description-' + locale)?.value));
+                    const seoTitle = document.querySelector('#operation-form [name="translations[' + locale + '][meta_title]"]')?.value;
+                    const seoDescription = document.querySelector('#operation-form [name="translations[' + locale + '][meta_description]"]')?.value;
+                    if (seoTitle) addText(language, 'p', (locale === 'ar' ? 'عنوان نتائج البحث: ' : 'Search title: ') + seoTitle, 'mb-1 text-muted');
+                    if (seoDescription) addText(language, 'p', (locale === 'ar' ? 'وصف نتائج البحث: ' : 'Search description: ') + seoDescription, 'mb-1 text-muted');
+                    document.querySelectorAll('#page-sections-table tbody tr').forEach(row => {
+                        const data = $(row).data('data');
+                        const translation = data?.translations?.[locale];
+                        if (!translation) return;
+                        const section = document.createElement('div');
+                        section.className = 'border-top pt-3 mt-3';
+                        addText(section, 'strong', translation.title);
+                        if (translation.small_title) addText(section, 'p', translation.small_title, 'mb-1 text-muted');
+                        if (translation.description) addText(section, 'p', plainText(translation.description), 'mb-1');
+                        if (translation.link_text) addText(section, 'p', translation.link_text, 'mb-1');
+                        if (translation.steps_text) addText(section, 'p', translation.steps_text.split('|').join(' · '), 'mb-1');
+                        language.appendChild(section);
+                    });
+                    container.appendChild(language);
+                });
+            });
+            const updateServiceCardFields = () => $('.service-card-fields').toggleClass('d-none', $('#page_id-template').val() !== 'service-card');
+            $(document).on('change', '#page_id-template', updateServiceCardFields);
+            $('#sectionsModal').on('shown.bs.modal', updateServiceCardFields);
+            const updateGiftFeatureIcon = () => {
+                const enabled = ['gift-benefit-item', 'gift-delivery-item'].includes($('#page_id-template').val());
+                $('.gift-feature-icon').toggleClass('d-none', !enabled).find('select').prop('disabled', !enabled);
+                $('.gift-slot-note').toggleClass('d-none', $('#page_id-template').val() !== 'gift-slot-item');
+                $('.gift-collection-note').toggleClass('d-none', !['gift-collection-item', 'gifts-collection-bouquet', 'gifts-collection-vase'].includes($('#page_id-template').val()));
+                $('.gift-collections-group-note').toggleClass('d-none', $('#page_id-template').val() !== 'gifts-collections');
+            };
+            $(document).on('change', '#page_id-template', updateGiftFeatureIcon);
+            $('#sectionsModal').on('shown.bs.modal', updateGiftFeatureIcon);
+            const updateHomeCardIcon = () => {
+                const enabled = ['home-why-item', 'home-app-item'].includes($('#page_id-template').val());
+                $('.home-card-icon').toggleClass('d-none', !enabled).find('select').prop('disabled', !enabled);
+                $('.home-order-fields').toggleClass('d-none', $('#page_id-template').val() !== 'home-order-item');
+                $('.home-stat-note').toggleClass('d-none', !['home-stat-item', 'home-duration-stat', 'home-hero-stat'].includes($('#page_id-template').val()));
+                $('.home-hero-fact-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-hero-fact');
+                $('.home-faq-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-faq-item');
+            };
+            $(document).on('change', '#page_id-template', updateHomeCardIcon);
+            $('#sectionsModal').on('shown.bs.modal', updateHomeCardIcon);
+            const updatePricingPolicyNote = () => $('.pricing-policy-note').toggleClass('d-none', $('#page_id-template').val() !== 'pricing-policy-copy');
+            $(document).on('change', '#page_id-template', updatePricingPolicyNote);
+            $('#sectionsModal').on('shown.bs.modal', updatePricingPolicyNote);
+            const updatePricingSlotNote = () => $('.pricing-slot-note').toggleClass('d-none', $('#page_id-template').val() !== 'pricing-slot-item');
+            $(document).on('change', '#page_id-template', updatePricingSlotNote);
+            $('#sectionsModal').on('shown.bs.modal', updatePricingSlotNote);
+            const updatePricingCarpetNote = () => $('.pricing-carpet-note').toggleClass('d-none', $('#page_id-template').val() !== 'pricing-carpet-copy');
+            $(document).on('change', '#page_id-template', updatePricingCarpetNote);
+            $('#sectionsModal').on('shown.bs.modal', updatePricingCarpetNote);
+            const updatePricingHighlight = () => {
+                const enabled = $('#page_id-template').val() === 'pricing-highlight-item';
+                $('.pricing-highlight-fields').toggleClass('d-none', !enabled).find('select').prop('disabled', !enabled);
+            };
+            $(document).on('change', '#page_id-template', updatePricingHighlight);
+            $('#sectionsModal').on('shown.bs.modal', updatePricingHighlight);
+            const updateB2bFeatureIcon = () => {
+                const enabled = ['b2b-lms-feature-item', 'b2b-host-feature-item'].includes($('#page_id-template').val());
+                $('.b2b-feature-icon').toggleClass('d-none', !enabled).find('select').prop('disabled', !enabled);
+                $('.b2b-demo-note').toggleClass('d-none', !['b2b-demo-metric', 'b2b-demo-batch'].includes($('#page_id-template').val()));
+                $('.b2b-host-demo-fields').toggleClass('d-none', $('#page_id-template').val() !== 'b2b-host-demo-copy');
+            };
+            $(document).on('change', '#page_id-template', updateB2bFeatureIcon);
+            $('#sectionsModal').on('shown.bs.modal', updateB2bFeatureIcon);
+            const updateCoverageHighlight = () => {
+                const enabled = $('#page_id-template').val() === 'coverage-highlight-item';
+                $('.coverage-highlight-fields').toggleClass('d-none', !enabled).find('select').prop('disabled', !enabled);
+            };
+            $(document).on('change', '#page_id-template', updateCoverageHighlight);
+            $('#sectionsModal').on('shown.bs.modal', updateCoverageHighlight);
+            let sectionOrderChanged = false;
+            const sectionTableBody = document.querySelector('#page-sections-table tbody');
+            const orderInputs = document.getElementById('section-order-inputs');
+            const moveLabels = { up: @json(app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up'), down: @json(app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down') };
+            const ensureMoveButtons = () => {
+                if (!sectionTableBody) return;
+                sectionTableBody.querySelectorAll('tr').forEach(row => {
+                    if (!(row.dataset.id || $(row).data('id')) || row.querySelector('.section-move')) return;
+                    const cell = row.lastElementChild;
+                    if (!cell) return;
+                    ['up', 'down'].forEach(direction => {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn btn-sm btn-light section-move';
+                        button.dataset.direction = direction;
+                        button.setAttribute('aria-label', moveLabels[direction]);
+                        button.textContent = direction === 'up' ? '↑' : '↓';
+                        cell.append(button);
+                    });
+                });
+            };
+            const syncSectionOrder = () => {
+                if (!sectionOrderChanged || !sectionTableBody || !orderInputs) return;
+                orderInputs.replaceChildren();
+                [...sectionTableBody.querySelectorAll('tr')].forEach((row, index) => {
+                    const sectionId = row.dataset.id || $(row).data('id');
+                    if (!sectionId) return;
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = `sections_order[${index}]`;
+                    input.value = sectionId;
+                    orderInputs.append(input);
+                });
+            };
+            $(document).on('click', '#page-sections-table .section-move', function () {
+                const row = this.closest('tr');
+                const sibling = this.dataset.direction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+                if (!sibling) return;
+                if (this.dataset.direction === 'up') row.parentElement.insertBefore(row, sibling);
+                else row.parentElement.insertBefore(sibling, row);
+                sectionOrderChanged = true;
+                syncSectionOrder();
+            });
+            if (sectionTableBody) {
+                ensureMoveButtons();
+                new MutationObserver(() => { ensureMoveButtons(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
+            }
             $('.page-editor-form .nav-tabs').each(function() {
                 var tabs = $(this);
                 var arabicButton = tabs.find('[data-bs-target$="-ar"]').first();

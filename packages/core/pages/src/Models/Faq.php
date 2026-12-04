@@ -16,7 +16,7 @@ use Carbon\Carbon;
 class Faq extends CoreModel implements TranslatableContract{
     use Translatable;
 	protected $table             = 'faqs';
-	protected $fillable          = ['slug', 'image', 'is_active', 'creator_id', 'updater_id'];
+	protected $fillable          = ['slug', 'image', 'is_active', 'sort_order', 'creator_id', 'updater_id'];
     protected $guarded           = [];
     public $translatedAttributes = ["question","answer"];
 

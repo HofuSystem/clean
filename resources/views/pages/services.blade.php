@@ -3,7 +3,9 @@
 @section('content')
     <div class=""> 
         @foreach($page->sections as $section)
-            @include('landing.sections.' . $section->template)
+            @if ($section->template !== 'service-card')
+                @include('landing.sections.' . $section->template)
+            @endif
         @endforeach
     </div>
 @endsection

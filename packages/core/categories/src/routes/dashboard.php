@@ -119,8 +119,11 @@ Route::group(
 
                 Route::group(['prefix' => 'district-slot-exclusions', 'as' => 'district-slot-exclusions.' ], function () {
                     Route::get('', [DistrictSlotExclusionsController::class, 'index'])->name('index');
-                    Route::post('', [DistrictSlotExclusionsController::class, 'store'])->name('store');
-                    Route::delete('{exclusion}', [DistrictSlotExclusionsController::class, 'destroy'])->name('destroy');
+                    Route::get('create', [DistrictSlotExclusionsController::class, 'create'])->name('create');
+                    Route::post('create', [DistrictSlotExclusionsController::class, 'store'])->name('store');
+                    Route::get('edit/{district}/{type}', [DistrictSlotExclusionsController::class, 'edit'])->name('edit');
+                    Route::put('edit/{district}/{type}', [DistrictSlotExclusionsController::class, 'update'])->name('update');
+                    Route::delete('delete/{district}/{type}', [DistrictSlotExclusionsController::class, 'destroy'])->name('destroy');
                 });
 
                 Route::group(['prefix' => 'category-offers', 'as' => 'category-offers.' ], function () {

@@ -70,17 +70,27 @@ class CategoriesController extends Controller
 
 
     public function createOrEdit(Request $request,$id = null){
+        $isSales = $request->routeIs('dashboard.categories.sales.create');
         $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
         if($type == 'categories'){
-            $types   = ['clothes','sales','services'];
+            $types   = $isSales ? ['sales'] : ['clothes','sales','services'];
         }else if($type == 'sub-categories'){
-            $types   = ['clothes','sales','services'];
+            $types   = $isSales ? ['sales'] : ['clothes','sales','services'];
         }else if($type == 'services'){
             $types   = ['maid','host'];
         }else if($type == 'sub-services'){
             $types   = ['maid','host'];
         }
         $item       = isset($id)    ? $this->categoriesService->get($id) : null;
+        if ($item) {
+            $relations = ['appFeatures.translations'];
+            if (in_array($type, ['categories', 'services'], true)) $relations[] = 'subCategories.translations';
+            if (in_array($type, ['services', 'sub-services'], true)) {
+                $relations[] = 'categoryTypes.translations';
+                $relations[] = 'categorySettings.translations';
+            }
+            $item->loadMissing($relations);
+        }
         $screen     = isset($item)  ? $type.'-edit'          : $type.'-create';
         $title      = isset($item)  ? trans($type." edit")  : trans($type." create");
         $parents = DB::table('categories')
@@ -104,16 +114,7 @@ class CategoriesController extends Controller
             ->select('cities.id', 'city_translations.name')
             ->get();
 
-        $categories = DB::table('categories')
-            ->join('category_translations', function ($join) {
-                $join->on('categories.id', '=', 'category_translations.category_id')
-                    ->where('category_translations.locale', '=', app()->getLocale());
-            })
-            ->select('categories.id', 'category_translations.name')
-            ->whereNull('categories.deleted_at')
-            ->get();
-
-        return view('categories::pages.categories.edit', compact('item','title','type','types','screen','parents','cities','categories') );
+        return view('categories::pages.categories.edit', compact('item','title','type','types','screen','parents','cities','isSales') );
     }
 
     public function duplicate(Request $request,$id){

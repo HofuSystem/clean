@@ -6,7 +6,7 @@
             'slug' => 'wash-and-iron',
             'route' => route('services.single', ['slug' => 'wash-and-iron']),
             'icon' => 'fa-solid fa-shirt',
-            'badge' => $isRtl ? 'تسليم خلال 24 ساعة' : '24-Hour Turnaround',
+            'badge' => $isRtl ? 'تسليم خلال 21 إلى 24 ساعة' : '21–24 Hour Turnaround',
             'title' => $isRtl ? 'غسيل وكوي' : 'Wash & Iron',
             'desc' => $isRtl ? 'للملابس اليومية والثياب والقمصان مع غسيل منفصل 100% وكي دقيق بالبخار.' : 'Daily wear, thobes, and shirts washed 100% separately and crisp steam pressed.',
             'link_text' => $isRtl ? 'تفاصيل الخدمة والأسعار' : 'View Details & Pricing',
@@ -57,6 +57,24 @@
             'link_text' => $isRtl ? 'طلب عرض سعر للشركات' : 'Request Corporate Proposal',
         ],
     ];
+    if ($page?->service_content_managed) {
+        $servicesList = $page->sections->where('template', 'service-card')->map(function ($card) use ($isRtl) {
+            $link = trim((string) $card->link_url);
+            if (str_starts_with($link, '/') && !str_starts_with($link, '//')) {
+                $link = url('/' . app()->getLocale() . $link);
+            } elseif (!preg_match('~^https://[^\s]+$~i', $link)) {
+                $link = '#';
+            }
+            return [
+                'route' => $link,
+                'icon' => preg_match('/^[a-z0-9 -]+$/i', (string) $card->icon_class) ? $card->icon_class : 'fa-solid fa-circle',
+                'badge' => $card->small_title,
+                'title' => $card->title,
+                'desc' => strip_tags($card->description ?? ''),
+                'link_text' => $card->link_text ?: ($isRtl ? 'التفاصيل' : 'Details'),
+            ];
+        })->values()->all();
+    }
 @endphp
 
 <section id="services" class="page-section bg-gray-50 py-12 md:py-20 relative overflow-hidden font-['Tajawal']">
@@ -65,13 +83,13 @@
         <!-- Hero Header -->
         <div class="text-center mb-12 md:mb-16" data-aos="fade-up">
             <span class="inline-block py-1.5 px-4 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider mb-3">
-                {{ $isRtl ? 'خدمات متكاملة' : 'All Services' }}
+                {{ $section->small_title ?: ($isRtl ? 'خدمات متكاملة' : 'All Services') }}
             </span>
             <h1 class="text-3xl md:text-5xl font-black text-gray-900 leading-tight mb-4">
-                {{ $isRtl ? 'خدمات الغسيل والكي والتنظيف الجاف الشاملة' : 'Comprehensive Laundry & Garment Care Services' }}
+                {{ $section->title ?: ($isRtl ? 'خدمات الغسيل والكي والتنظيف الجاف الشاملة' : 'Comprehensive Laundry & Garment Care Services') }}
             </h1>
             <p class="text-gray-500 text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-                {{ $isRtl ? 'نجمع بين أحدث تقنيات الغسيل والعناية الفائقة بالتفاصيل مع خدمة الاستلام والتوصيل من باب بيتك.' : 'Combining state-of-the-art fabric care technologies with seamless door-to-door collection and delivery.' }}
+                {{ filled($section->description) ? strip_tags($section->description) : ($isRtl ? 'نجمع بين أحدث تقنيات الغسيل والعناية الفائقة بالتفاصيل مع خدمة الاستلام والتوصيل من باب بيتك.' : 'Combining state-of-the-art fabric care technologies with seamless door-to-door collection and delivery.') }}
             </p>
         </div>
 

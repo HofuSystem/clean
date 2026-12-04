@@ -205,22 +205,25 @@
                 {{-- Direct Language Switcher to the other language --}}
                 @php
                     $otherLocale = LaravelLocalization::getCurrentLocale() === 'ar' ? 'en' : 'ar';
-                    $waText = app()->getLocale() === 'ar' ? 'أبغى أطلب استلام غسيل، الحي:' : 'I want to request laundry pickup, District:';
+                    $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
+                    $waText = \Core\Settings\Services\SettingsService::getDataBaseSetting('website_header_message_' . $locale) ?: ($locale === 'ar' ? 'أرغب بالاستفسار عن خدمات كلين ستيشن' : 'I have a question about Clean Station services');
+                    $waLabel = \Core\Settings\Services\SettingsService::getDataBaseSetting('website_header_label_' . $locale) ?: ($locale === 'ar' ? 'تواصل معنا' : 'Contact us');
+                    $waNumber = \App\Support\WebsiteContact::whatsapp();
                 @endphp
                 <a rel="alternate" hreflang="{{ $otherLocale }}" href="{{ LaravelLocalization::getLocalizedURL($otherLocale, null, [], true) }}" class="language-switcher shrink-0" title="{{ $otherLocale === 'ar' ? 'العربية' : 'English' }}" aria-label="{{ $otherLocale === 'ar' ? 'التبديل إلى العربية' : 'Switch to English' }}">
                     {{ $otherLocale === 'ar' ? 'عربي' : 'EN' }}
                 </a>
 
                 {{-- WhatsApp Order Button (Task 6) --}}
-                <a href="https://wa.me/966559098685?text={{ urlencode($waText) }}" 
+                <a href="https://wa.me/{{ $waNumber }}?text={{ urlencode($waText) }}"
                    target="_blank" 
                    rel="noopener" 
-                   id="navbar-whatsapp-order-btn"
-                   aria-label="{{ app()->getLocale() === 'ar' ? 'اطلب عبر واتساب' : 'Order via WhatsApp' }}"
+                   id="navbar-whatsapp-contact-btn"
+                   aria-label="{{ app()->getLocale() === 'ar' ? 'تواصل مع خدمة العملاء عبر واتساب' : 'Contact customer service on WhatsApp' }}"
                    onclick="window.cleanTrack && window.cleanTrack.contact('whatsapp_header')"
                    class="hidden sm:inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3 2xl:px-3.5 py-2 rounded-xl font-bold text-xs transition-all shadow-md shadow-emerald-200 whitespace-nowrap shrink-0">
                     <svg class="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.586 1.861.882 2.79.882 3.182 0 5.768-2.587 5.768-5.766.001-3.181-2.585-5.768-5.767-5.768zm0-2c4.284 0 7.768 3.484 7.768 7.768 0 4.285-3.484 7.768-7.768 7.768-1.229 0-2.427-.29-3.513-.843l-4.518 1.185 1.206-4.41c-.636-1.127-.975-2.404-.975-3.7 0-4.284 3.484-7.768 7.768-7.768zm3.435 11.053c-.15.422-.767.771-1.077.818-.31.047-.704.062-2.313-.578-1.928-.767-3.174-2.736-3.27-2.864-.096-.129-.778-1.036-.778-1.975 0-.94.492-1.402.668-1.593.176-.191.385-.239.513-.239.129 0 .257.001.369.006.118.006.276-.045.432.329.16.385.546 1.332.594 1.428.048.096.08.209.016.337-.064.129-.096.209-.193.321-.096.113-.203.252-.289.339-.096.096-.197.201-.085.393.112.193.498.823 1.07 1.332.736.657 1.356.86 1.549.957.193.096.305.08.417-.048.113-.129.482-.562.61-.755.129-.193.257-.161.433-.096.177.064 1.124.53 1.317.626.193.096.321.144.369.225.048.08.048.466-.102.888z"/></svg>
-                    <span>{{ app()->getLocale() === 'ar' ? 'اطلب عبر واتساب' : 'Order via WhatsApp' }}</span>
+                    <span>{{ $waLabel }}</span>
                 </a>
 
                 {{-- Download App Branch Button (Task 7 & 11) --}}
@@ -267,9 +270,9 @@
         <div class="px-4 pt-4 pb-8 max-w-lg mx-auto">
             {{-- Top CTA buttons in sleek 2-column grid --}}
             <div class="grid grid-cols-2 gap-2.5 mb-3.5">
-                <a href="https://wa.me/966559098685?text={{ urlencode($waText) }}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all text-center">
+                <a href="https://wa.me/{{ $waNumber }}?text={{ urlencode($waText) }}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all text-center">
                     <svg class="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.586 1.861.882 2.79.882 3.182 0 5.768-2.587 5.768-5.766.001-3.181-2.585-5.768-5.767-5.768zm0-2c4.284 0 7.768 3.484 7.768 7.768 0 4.285-3.484 7.768-7.768 7.768-1.229 0-2.427-.29-3.513-.843l-4.518 1.185 1.206-4.41c-.636-1.127-.975-2.404-.975-3.7 0-4.284 3.484-7.768 7.768-7.768zm3.435 11.053c-.15.422-.767.771-1.077.818-.31.047-.704.062-2.313-.578-1.928-.767-3.174-2.736-3.27-2.864-.096-.129-.778-1.036-.778-1.975 0-.94.492-1.402.668-1.593.176-.191.385-.239.513-.239.129 0 .257.001.369.006.118.006.276-.045.432.329.16.385.546 1.332.594 1.428.048.096.08.209.016.337-.064.129-.096.209-.193.321-.096.113-.203.252-.289.339-.096.096-.197.201-.085.393.112.193.498.823 1.07 1.332.736.657 1.356.86 1.549.957.193.096.305.08.417-.048.113-.129.482-.562.61-.755.129-.193.257-.161.433-.096.177.064 1.124.53 1.317.626.193.096.321.144.369.225.048.08.048.466-.102.888z"/></svg>
-                    <span>{{ app()->getLocale() === 'ar' ? 'اطلب عبر واتساب' : 'Order via WhatsApp' }}</span>
+                    <span>{{ $waLabel }}</span>
                 </a>
                 <a href="https://cleanstation.app.link/?channel=mobile_menu" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-white bg-brand-600 hover:bg-brand-700 shadow-sm transition-all text-center">
                     <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>

@@ -49,7 +49,7 @@
                 <div class="card">
 
                     <form class="form" method="POST" id="operation-form"  redirect-to="{{ (isset($item) && $item->type == 'sales') || request('type') == 'sales' ? route('dashboard.products.sales') : route('dashboard.products.index') }}" data-id="{{ $item->id ?? null }}"
-                        @if ($item) action="{{ route('dashboard.products.edit', $item->id) }}"
+                        @if ($item) action="{{ ($isSales ?? false) ? route('dashboard.products.sales.edit', $item->id) : route('dashboard.products.edit', $item->id) }}"
                             data-mode="edit"
                         @else
                             action="{{ route('dashboard.products.create') }}"
@@ -215,9 +215,11 @@
                             @include('products::pages.products._city_prices')
                             <div class="form-group col-lg-3 col-md-6" id="quantity-div">
                                 <label class="required" for="quantity">{{ trans('quantity') }}</label>
-                                <input type="number" name="quantity" class="form-control "
+                                <input type="number" name="quantity" class="form-control " min="0"
                                     placeholder="{{ trans('Enter quantity') }} "
-                                    value="{{ old('quantity', $item->quantity ?? null) }}">
+                                    value="{{ old('quantity', $item->quantity ?? null) }}"
+                                    oninput="this.nextElementSibling.hidden = !(this.value !== '' && this.valueAsNumber < 0)">
+                                <small class="text-danger" @if (!is_numeric(old('quantity', $item->quantity ?? null)) || old('quantity', $item->quantity ?? null) >= 0) hidden @endif>{{ app()->getLocale() === 'ar' ? 'تنبيه: المخزون أقل من صفر.' : 'Warning: stock is below zero.' }}</small>
 
                             </div>
                             @include('products::pages.products._variants')

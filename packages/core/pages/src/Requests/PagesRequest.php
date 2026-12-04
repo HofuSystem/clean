@@ -28,6 +28,14 @@ class PagesRequest extends FormRequest
      */
     public function rules()
     {
+      $serviceTemplates = in_array($this->input('slug'), ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care'], true)
+          ? ',service-item,service-section,service-faq' : '';
+      if ($this->input('slug') === 'services') $serviceTemplates = ',service-card';
+      if ($this->input('slug') === 'gifts') $serviceTemplates = ',gift-occasion-item,gift-step-item,gift-faq-item,gift-benefit-item,gift-delivery-item,gift-slot-item,gift-collection-item,gifts-collection-bouquet,gifts-collection-vase';
+      if ($this->input('slug') === 'home') $serviceTemplates = ',home-journey-item,home-why-item,home-app-item,home-order-item,home-stat-item,home-duration-stat,home-hero-stat,home-hero-fact,home-faq-item,home-mobile-cta';
+      if (in_array($this->input('slug'), ['coverage', 'riyadh'], true)) $serviceTemplates = ',coverage-soon,coverage-soon-tab,coverage-not-found,coverage-bottom-copy,coverage-highlight-item';
+      if ($this->input('slug') === 'b2b') $serviceTemplates = ',b2b-lms-copy,b2b-host-copy,b2b-host-demo-copy,b2b-demo-copy,b2b-contract-item,b2b-lms-feature-item,b2b-demo-metric,b2b-demo-batch,b2b-host-feature-item';
+      if ($this->input('slug') === 'pricing') $serviceTemplates = ',pricing-policy-copy,pricing-slots-copy,pricing-slot-item,pricing-highlight-item,pricing-carpet-copy,pricing-extra-bag-copy';
       return [
 			 "slug"                                    =>  ['required','string'],
 			 "translations.en.title"                   =>  ['required','string'],
@@ -48,14 +56,22 @@ class PagesRequest extends FormRequest
 			 "sections"                                =>  ['nullable','array'],
 			 "sections.*.translations.en.title"        =>  ['required','string'],
 			 "sections.*.translations.ar.title"        =>  ['required','string'],
-			 "sections.*.translations.en.small_title"  =>  ['nullable','string'],
-			 "sections.*.translations.ar.small_title"  =>  ['nullable','string'],
-			 "sections.*.translations.en.description"  =>  ['nullable','string'],
-			 "sections.*.translations.ar.description"  =>  ['nullable','string'],
+			 "sections.*.translations.en.small_title"  =>  ['required_if:sections.*.template,home-stat-item,home-hero-stat,b2b-demo-metric,b2b-demo-batch','nullable','string'],
+			 "sections.*.translations.ar.small_title"  =>  ['required_if:sections.*.template,home-stat-item,home-hero-stat,b2b-demo-metric,b2b-demo-batch','nullable','string'],
+			 "sections.*.translations.en.description"  =>  ['required_if:sections.*.template,service-section,service-faq,service-card,gift-step-item,gift-faq-item,gift-benefit-item,gift-delivery-item,gift-collection-item,home-journey-item,home-why-item,home-app-item,home-order-item,home-faq-item,b2b-lms-feature-item,b2b-demo-metric,b2b-demo-batch,b2b-host-feature-item,pricing-highlight-item,coverage-highlight-item','nullable','string'],
+			 "sections.*.translations.ar.description"  =>  ['required_if:sections.*.template,service-section,service-faq,service-card,gift-step-item,gift-faq-item,gift-benefit-item,gift-delivery-item,gift-collection-item,home-journey-item,home-why-item,home-app-item,home-order-item,home-faq-item,b2b-lms-feature-item,b2b-demo-metric,b2b-demo-batch,b2b-host-feature-item,pricing-highlight-item,coverage-highlight-item','nullable','string'],
+			 "sections.*.translations.en.steps_text"   =>  ['nullable','string','max:1000'],
+			 "sections.*.translations.ar.steps_text"   =>  ['nullable','string','max:1000'],
+			 "sections.*.translations.en.link_text"    =>  ['required_if:sections.*.template,service-card','nullable','string','max:255'],
+			 "sections.*.translations.ar.link_text"    =>  ['required_if:sections.*.template,service-card','nullable','string','max:255'],
+			 "sections.*.link_url"                     =>  ['required_if:sections.*.template,service-card','nullable','string','max:500','regex:~^(?:/(?!/)|https://)[^\s]*$~i'],
+			 "sections.*.icon_class"                   =>  ['nullable','in:fa-solid fa-shirt,fa-solid fa-wand-magic-sparkles,fa-solid fa-rug,fa-solid fa-couch,fa-solid fa-shoe-prints,fa-solid fa-building,fa-solid fa-gift,fa-solid fa-eye-slash,fa-solid fa-location-dot,fa-solid fa-pen,fa-solid fa-calendar-days,fa-solid fa-mobile-screen,fa-solid fa-check,fa-solid fa-house,fa-solid fa-wallet,fa-solid fa-user-plus,fa-solid fa-star,fa-solid fa-box,fa-solid fa-tag,fa-solid fa-file-invoice,fa-solid fa-percent,fa-solid fa-truck-fast,fa-solid fa-stopwatch,fa-solid fa-shield-halved'],
 			 "sections.*.video"                        =>  ['nullable','string'],
-			 "sections.*.template"                     =>  ['required','string','in:hero,order-modes,pricing,why-us,services,app-features,testimonials,faq,contact,blogs,b2b,coverage,gifts-hero,gifts-collections,gifts-benefits,gifts-occasions,gifts-steps,gifts-faq,gifts-cta'],
+			 "sections.*.template"                     =>  ['required','string','in:hero,order-modes,pricing,why-us,services,app-features,testimonials,faq,contact,blogs,b2b,coverage,gifts-hero,gifts-collections,gifts-benefits,gifts-occasions,gifts-steps,gifts-faq,gifts-cta' . $serviceTemplates],
 			 "sections.*.images"                       =>  ['nullable','string','max:255'],
 			 "sections.*.id"                           =>  ['nullable','integer'],
+			 "sections_order"                          =>  ['nullable','array'],
+			 "sections_order.*"                        =>  ['required','integer','distinct'],
 			];
 
     }

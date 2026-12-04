@@ -11,7 +11,7 @@
 @push('scripts')
 @php
     $faqLocale = app()->getLocale();
-    $faqsForSchema = \Core\Pages\Models\Faq::with('translations')->get()->map(function ($faq) use ($faqLocale) {
+    $faqsForSchema = \Core\Pages\Models\Faq::with('translations')->orderByRaw('COALESCE(sort_order, id)')->orderBy('id')->get()->map(function ($faq) use ($faqLocale) {
         $translation = $faq->translate($faqLocale);
         return [
             '@type' => 'Question',

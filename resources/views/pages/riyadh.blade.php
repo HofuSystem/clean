@@ -32,7 +32,9 @@
     <div class="">
         @if(isset($page) && isset($page->sections) && $page->sections->isNotEmpty())
             @foreach($page->sections as $section)
-                @include('landing.sections.' . $section->template)
+                @if(!in_array($section->template, ['coverage-soon', 'coverage-soon-tab', 'coverage-not-found', 'coverage-bottom-copy', 'coverage-highlight-item'], true))
+                    @include('landing.sections.' . $section->template)
+                @endif
             @endforeach
         @else
             @include('landing.sections.coverage')

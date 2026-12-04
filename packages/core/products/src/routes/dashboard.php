@@ -30,6 +30,8 @@ Route::group(
                     Route::get('best_sales', [ProductsController::class, 'bestSales'])->name('best_sales');
                     Route::get('best_sales/export', [ProductsController::class,'salesExport'])->name('salesExport');
 
+                    Route::get('sales/create', [ProductsController::class,'create'])->name('sales.create');
+                    Route::post('sales/create', [ProductsController::class,'store'])->name('sales.create');
                     Route::get('sales', [ProductsController::class,'index'])->name('sales');
                     Route::post('sales', [ProductsController::class,'dataTable'])->name('sales');
 
@@ -40,6 +42,8 @@ Route::group(
                     Route::get('import', [ProductsController::class,'importView'])->name('import');
                     Route::post('import', [ProductsController::class,'import'])->name('import');
                     Route::get('export', [ProductsController::class,'export'])->name('export');
+                    Route::get('sales/{id}/edit', [ProductsController::class,'createOrEdit'])->name('sales.edit');
+                    Route::put('sales/{id}/edit', [ProductsController::class,'storeOrUpdate'])->name('sales.edit');
                     Route::get('{id}', [ProductsController::class,'show'])->name('show');
                     Route::get('{id}/edit', [ProductsController::class,'createOrEdit'])->name('edit');
                     Route::put('{id}/edit', [ProductsController::class,'storeOrUpdate'])->name('edit');

@@ -19,7 +19,10 @@ class SectionsService
     }
 
     public function storeOrUpdate(array $data = [],$id = null){
-        $recordData = array_filter($data,fn($key) => in_array($key, ['images','video','template','page_id','order','translations']),ARRAY_FILTER_USE_KEY);
+        $recordData = array_filter($data,fn($key) => in_array($key, ['images','video','link_url','icon_class','template','page_id','order','translations']),ARRAY_FILTER_USE_KEY);
+        if (!$id && !isset($recordData['order']) && !empty($recordData['page_id'])) {
+            $recordData['order'] = (Section::where('page_id', $recordData['page_id'])->max('order') ?? 0) + 1;
+        }
         $record     = Section::updateOrCreate(['id' => $id],$recordData);
         
         

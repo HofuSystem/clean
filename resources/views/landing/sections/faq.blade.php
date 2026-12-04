@@ -1,5 +1,5 @@
 @php
-        $faqs = \Core\Pages\Models\Faq::with('translations')->get();
+        $faqs = \Core\Pages\Models\Faq::with('translations')->orderByRaw('COALESCE(sort_order, id)')->orderBy('id')->get();
 @endphp
 <section id="faq-section" class="page-section bg-gray-50 py-16 md:py-24">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -7,7 +7,7 @@
             <div class="lg:col-span-1" data-aos="fade-left">
                 <span class="text-brand-600 font-bold uppercase tracking-widest text-xs mb-2 block">{{ $section->small_title }}</span>
                 @if(Route::is('faq'))
-                    <h1 class="text-4xl font-black text-gray-900 mb-6">{{ app()->getLocale() === 'ar' ? 'الأسئلة الشائعة عن كلين ستيشن' : 'Clean Station FAQs' }}</h1>
+                    <h1 class="text-4xl font-black text-gray-900 mb-6">{{ $section->title ?: (app()->getLocale() === 'ar' ? 'الأسئلة الشائعة عن كلين ستيشن' : 'Clean Station FAQs') }}</h1>
                 @else
                     <h2 class="text-4xl font-black text-gray-900 mb-6">{{ $section->title }}</h2>
                 @endif

@@ -5,6 +5,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
+// Redirect legacy public-prefixed URLs to the localized canonical routes.
+Route::get('/public/{locale}/{path?}', function (string $locale, ?string $path = null) {
+    abort_unless(in_array($locale, ['ar', 'en'], true), 404);
+
+    return redirect('/' . $locale . ($path ? '/' . ltrim($path, '/') : ''), 301);
+})->where(['locale' => 'ar|en', 'path' => '.*']);
+Route::redirect('/public', '/ar', 301);
+
 
 // Localized public routes: language prefixes and middleware are defined here.
 Route::group(
@@ -21,6 +29,10 @@ Route::group(
         Route::get('/blogs', [PageController::class, 'blog'])->name('blog');
         Route::get('/blogs/{slug}', [PageController::class, 'blogPost'])->name('blogs-single');
         Route::get('/services', [PageController::class, 'services'])->name('services');
+        Route::redirect('/services/mens-laundry', '/ar/services/wash-and-iron', 301);
+        Route::redirect('/services/carpets-furnishings', '/ar/services/carpet-upholstery-cleaning', 301);
+        Route::redirect('/services/medical-military', '/ar/b2b', 301);
+        Route::redirect('/about-us', '/en/why-us', 301);
         Route::get('/services/{slug}', [PageController::class, 'servicePost'])->name('services.single');
         Route::get('/pricing', [PageController::class, 'pricing'])->name('pricing');
         Route::get('/riyadh', [PageController::class, 'coverage'])->name('coverage');

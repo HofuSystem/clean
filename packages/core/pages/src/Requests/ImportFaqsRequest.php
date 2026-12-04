@@ -29,8 +29,11 @@ class ImportFaqsRequest extends FormRequest
     public function rules()
     {
       return [
-			 "data.*.translations.en.question"  =>  ['required','string'],
-			 "data.*.translations.ar.question"  =>  ['required','string'],
+			 "data.*.sort_order"          =>  ['nullable','integer','min:0','max:1000000000'],
+			 "data.*.translations.en.question"  =>  ['required','string','max:255'],
+			 "data.*.translations.ar.question"  =>  ['required','string','max:255'],
+			 "data.*.translations.en.answer"    =>  ['required','string','max:255'],
+			 "data.*.translations.ar.answer"    =>  ['required','string','max:255'],
 			];
 
     }

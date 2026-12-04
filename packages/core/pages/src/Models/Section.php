@@ -17,9 +17,9 @@ use Core\MediaCenter\Helpers\MediaCenterHelper;
 class Section extends CoreModel implements TranslatableContract{
     use Translatable;
 	protected $table             = 'sections';
-	protected $fillable          = ['images', 'video', 'template', 'page_id', 'order', 'creator_id', 'updater_id'];
+	protected $fillable          = ['images', 'video', 'link_url', 'icon_class', 'template', 'page_id', 'order', 'creator_id', 'updater_id'];
     protected $guarded           = [];
-    public $translatedAttributes = ["title","small_title","description"];
+    public $translatedAttributes = ["title","small_title","description","link_text","steps_text"];
 
     //start Scopes
     function scopeSearch($query){

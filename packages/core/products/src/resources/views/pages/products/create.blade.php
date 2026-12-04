@@ -48,8 +48,8 @@
                 <!--begin::Card-->
                 <div class="card">
 
-                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ request('type') == 'sales' ? route('dashboard.products.sales') : route('dashboard.products.index') }}" data-id="{{ $item->id ?? null }}"
-                        action="{{ route('dashboard.products.create') }}" data-mode="new">
+                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ ($isSales ?? request('type') == 'sales') ? route('dashboard.products.sales') : route('dashboard.products.index') }}" data-id="{{ $item->id ?? null }}"
+                        action="{{ ($isSales ?? request('type') == 'sales') ? route('dashboard.products.sales.create') : route('dashboard.products.create') }}" data-mode="new">
                         @csrf
                         <div class="card-body row g-4 product-form-grid">
                             <div class="form-group col-lg-4 col-md-6" id="type-div">
@@ -57,8 +57,8 @@
                                 <select class="custom-select  form-select advance-select" name="type" id="type">
 
                                     <option value="">{{ trans('select type') }}</option>
-                                    <option value="clothes" @selected((isset($item) and $item->type == 'clothes') || (!isset($item) && request('type') != 'sales'))>{{ trans('clothes') }}</option>
-                                    <option value="sales" @selected((isset($item) and $item->type == 'sales') || request('type') == 'sales')>{{ trans('sales') }}</option>
+                                    <option value="clothes" @selected((isset($item) and $item->type == 'clothes') || (!isset($item) && !(($isSales ?? false) || request('type') == 'sales')))>{{ trans('clothes') }}</option>
+                                    <option value="sales" @selected((isset($item) and $item->type == 'sales') || ($isSales ?? false) || request('type') == 'sales')>{{ trans('sales') }}</option>
                                     <option value="services" @selected(isset($item) and $item->type == 'services')>{{ trans('services') }}</option>
 
                                 </select>
@@ -188,9 +188,11 @@
                             </div>
                             <div class="form-group col-lg-3 col-md-6" id="quantity-div">
                                 <label class="required" for="quantity">{{ trans('quantity') }}</label>
-                                <input type="number" name="quantity" class="form-control "
+                                <input type="number" name="quantity" class="form-control " min="0"
                                     placeholder="{{ trans('Enter quantity') }} "
-                                    value="{{ old('quantity', $item->quantity ?? null) }}">
+                                    value="{{ old('quantity', $item->quantity ?? null) }}"
+                                    oninput="this.nextElementSibling.hidden = !(this.value !== '' && this.valueAsNumber < 0)">
+                                <small class="text-danger" @if (!is_numeric(old('quantity', $item->quantity ?? null)) || old('quantity', $item->quantity ?? null) >= 0) hidden @endif>{{ app()->getLocale() === 'ar' ? 'تنبيه: المخزون أقل من صفر.' : 'Warning: stock is below zero.' }}</small>
 
                             </div>
                             <div class="form-group col-lg-3 col-md-6" id="price-div">

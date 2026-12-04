@@ -58,6 +58,11 @@
 
                         @csrf
                         <div class="card-body row">
+                            <div class="form-group mb-3 col-md-4">
+                                <label for="faq-sort-order">{{ app()->getLocale() === 'ar' ? 'ترتيب الظهور' : 'Display order' }}</label>
+                                <input id="faq-sort-order" type="number" min="0" max="1000000000" name="sort_order" class="form-control" value="{{ old('sort_order', $item?->sort_order) }}">
+                                <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'يظهر الرقم الأصغر أولًا؛ اتركه فارغًا للسؤال الجديد ليظهر في النهاية.' : 'Lower numbers appear first; leave empty for a new question to appear last.' }}</small>
+                            </div>
 
                             <div class="col-12 row mt-5">
                                 <ul class="nav nav-tabs" id="languageTabs" role="tablist">
@@ -80,7 +85,7 @@
                                         aria-labelledby="en-tab">
 
                                         <div class="form-group mb-3 col-md-12">
-                                            <label class="" for="question">{{ trans('question') }}</label>
+                                            <label class="required" for="question">{{ trans('question') }}</label>
                                             <input type="text" name="translations[en][question]" class="form-control "
                                                 placeholder="{{ trans('Enter question') }} "
                                                 value="@if (isset($item)) {{ $item?->translate('en')?->question }} @endif">
@@ -91,7 +96,7 @@
                                     <div class="tab-pane fade " id="question-ar" role="tabpanel" aria-labelledby="ar-tab">
 
                                         <div class="form-group mb-3 col-md-12">
-                                            <label class="" for="question">{{ trans('question') }}</label>
+                                            <label class="required" for="question">{{ trans('question') }}</label>
                                             <input type="text" name="translations[ar][question]" class="form-control "
                                                 placeholder="{{ trans('Enter question') }} "
                                                 value="@if (isset($item)) {{ $item?->translate('ar')?->question }} @endif">
@@ -123,7 +128,7 @@
                                         aria-labelledby="en-tab">
 
                                         <div class="form-group mb-3 col-md-12">
-                                            <label class="" for="answer">{{ trans('answer') }}</label>
+                                            <label class="required" for="answer">{{ trans('answer') }}</label>
                                             <input type="text" name="translations[en][answer]" class="form-control "
                                                 placeholder="{{ trans('Enter answer') }} "
                                                 value="@if (isset($item)) {{ $item?->translate('en')?->answer }} @endif">
@@ -134,7 +139,7 @@
                                     <div class="tab-pane fade " id="answer-ar" role="tabpanel" aria-labelledby="ar-tab">
 
                                         <div class="form-group mb-3 col-md-12">
-                                            <label class="" for="answer">{{ trans('answer') }}</label>
+                                            <label class="required" for="answer">{{ trans('answer') }}</label>
                                             <input type="text" name="translations[ar][answer]" class="form-control "
                                                 placeholder="{{ trans('Enter answer') }} "
                                                 value="@if (isset($item)) {{ $item?->translate('ar')?->answer }} @endif">

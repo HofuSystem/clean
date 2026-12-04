@@ -48,7 +48,7 @@ class RoutesRecordsService
         $recordsTotal       = RoutesRecord::count();
         $recordsFiltered    = RoutesRecord::search()->count();
         $records            = RoutesRecord::select(['id','version','end_point','attributes','user_id','ip_address','created_at','headers','method'])
-        ->with(['user','ipAddress'])
+        ->with(['user'])
         ->search()->dataTable()->get();
         
         return [

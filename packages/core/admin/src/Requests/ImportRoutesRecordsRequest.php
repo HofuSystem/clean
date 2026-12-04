@@ -31,7 +31,7 @@ class ImportRoutesRecordsRequest extends FormRequest
       return [ 
 			 "data.*.end_point"   =>  ['nullable','string'], 
 			 "data.*.user_id"     =>  ['nullable','exists:users,id'], 
-			 "data.*.ip_address"  =>  ['nullable','exists:users,id'], 
+			 "data.*.ip_address"  =>  ['nullable','ip'],
 			]; 
 
     }

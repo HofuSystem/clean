@@ -178,7 +178,15 @@ class Product extends CoreModel implements TranslatableContract{
         return url('storage/'.$this->attributes['image']);
     }
     public function getActionsAttribute(){
-      return $this->getActions('products');
+      $actions = $this->getActions('products');
+      if ($this->type === 'sales') {
+          $actions = str_replace(
+              route('dashboard.products.edit', ['id' => $this->id]),
+              route('dashboard.products.sales.edit', ['id' => $this->id]),
+              $actions
+          );
+      }
+      return $actions;
     }
 
     public function getItemsActionsAttribute(){

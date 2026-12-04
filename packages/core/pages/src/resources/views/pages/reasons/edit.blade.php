@@ -80,7 +80,7 @@
                                         aria-labelledby="en-tab">
 
                                         <div class="form-group mb-3 col-md-12">
-                                            <label class="" for="title">{{ trans('title') }}</label>
+                                            <label class="required" for="title">{{ trans('title') }}</label>
                                             <input type="text" name="translations[en][title]" class="form-control "
                                                 placeholder="{{ trans('Enter title') }} "
                                                 value="@if (isset($item)) {{ $item?->translate('en')?->title }} @endif">
@@ -91,7 +91,7 @@
                                     <div class="tab-pane fade " id="title-ar" role="tabpanel" aria-labelledby="ar-tab">
 
                                         <div class="form-group mb-3 col-md-12">
-                                            <label class="" for="title">{{ trans('title') }}</label>
+                                            <label class="required" for="title">{{ trans('title') }}</label>
                                             <input type="text" name="translations[ar][title]" class="form-control "
                                                 placeholder="{{ trans('Enter title') }} "
                                                 value="@if (isset($item)) {{ $item?->translate('ar')?->title }} @endif">

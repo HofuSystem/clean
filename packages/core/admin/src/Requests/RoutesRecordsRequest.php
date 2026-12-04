@@ -31,7 +31,7 @@ class RoutesRecordsRequest extends FormRequest
       return [ 
 			 "end_point"   =>  ['nullable','string'], 
 			 "user_id"     =>  ['nullable','exists:users,id'], 
-			 "ip_address"  =>  ['nullable','exists:users,id'], 
+			 "ip_address"  =>  ['nullable','ip'],
 			]; 
 
     }
