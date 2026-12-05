@@ -292,8 +292,10 @@
                                                         </td>
                                                         <td class="options">
                                                             {!! $sItem->itemsActions !!}
-                                                            <button type="button" class="btn btn-sm btn-light section-move" data-direction="up" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}">↑</button>
-                                                            <button type="button" class="btn btn-sm btn-light section-move" data-direction="down" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}">↓</button>
+                                                            <div class="section-order-actions">
+                                                                <button type="button" class="section-move" data-direction="up" title="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
+                                                                <button type="button" class="section-move" data-direction="down" title="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
+                                                            </div>
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -853,6 +855,11 @@
         .page-editor-form .editor-container .ql-editor { min-height: 130px; }
         .page-editor-form .card-footer { position: sticky; bottom: 0; z-index: 3; background: rgba(255,255,255,.96); border-top: 1px solid #edf0f5; padding: 12px 24px; }
         .page-editor-form .card-footer .col-lg-9 { width: 100%; text-align: end; }
+        .section-order-actions { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+        .section-order-actions .section-move { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid #4e7dbb; border-radius: 50%; background: #fff; color: #4e7dbb; transition: background-color .15s, color .15s; }
+        .section-order-actions .section-move:hover:not(:disabled), .section-order-actions .section-move:focus-visible { background: #4e7dbb; color: #fff; }
+        .section-order-actions .section-move:focus-visible { outline: 2px solid #203b68; outline-offset: 2px; }
+        .section-order-actions .section-move:disabled { opacity: .35; cursor: not-allowed; }
         .testimonial-manager-panel { border: 1px solid #e7ebf2; border-radius: 14px; background: #f8faff; padding: 18px; }
         .testimonial-manager-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
         .testimonial-manager-header h3 { margin: 0 0 4px; color: #1f3364; font-size: 18px; font-weight: 700; }
@@ -974,15 +981,27 @@
                     if (!(row.dataset.id || $(row).data('id')) || row.querySelector('.section-move')) return;
                     const cell = row.lastElementChild;
                     if (!cell) return;
+                    const actions = document.createElement('div');
+                    actions.className = 'section-order-actions';
                     ['up', 'down'].forEach(direction => {
                         const button = document.createElement('button');
                         button.type = 'button';
-                        button.className = 'btn btn-sm btn-light section-move';
+                        button.className = 'section-move';
                         button.dataset.direction = direction;
                         button.setAttribute('aria-label', moveLabels[direction]);
-                        button.textContent = direction === 'up' ? '↑' : '↓';
-                        cell.append(button);
+                        button.title = moveLabels[direction];
+                        const icon = document.createElement('i');
+                        icon.className = direction === 'up' ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
+                        icon.setAttribute('aria-hidden', 'true');
+                        button.append(icon);
+                        actions.append(button);
                     });
+                    cell.append(actions);
+                });
+                const rows = [...sectionTableBody.querySelectorAll('tr')].filter(row => row.querySelector('.section-move'));
+                rows.forEach((row, index) => {
+                    row.querySelector('[data-direction="up"]').disabled = index === 0;
+                    row.querySelector('[data-direction="down"]').disabled = index === rows.length - 1;
                 });
             };
             const syncSectionOrder = () => {

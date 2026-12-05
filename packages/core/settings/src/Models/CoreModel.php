@@ -103,7 +103,7 @@ class CoreModel extends Model
             $actions .= ' <button class="btn-operation edit-item mx-1" data-href="' . route('dashboard.'.$slug.'.edit', ['id' => $this->id]) . '"><i class="fas fa-pencil-alt"></i></button>';
         }
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.delete')) {
-            $actions .= '<button class="btn-operation delete-item mx-1" data-href="' . route('dashboard.'.$slug.'.delete', ['id' => $this->id]) . '"> <i class="fas fa-trash"></i></button></td>';
+            $actions .= '<button class="btn-operation delete-item mx-1" data-href="' . route('dashboard.'.$slug.'.delete', ['id' => $this->id]) . '"> <i class="fas fa-trash"></i></button>';
         }
 
         $actions .= '</div>';
