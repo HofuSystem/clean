@@ -4,6 +4,67 @@
     $footerLinks = \App\Support\WebsiteFooter::links();
 @endphp
 
+<style>
+/* Original Home Page Footer (#footer) */
+#footer{background-color:#1F3364 !important;color:#fff;padding-top:4rem;padding-bottom:3rem;border-top:1px solid rgba(255,255,255,0.12);font-size:14px}
+#footer .max-w-7xl{max-width:1200px;margin:0 auto;padding:0 24px}
+#footer .grid{display:grid !important;grid-template-columns:1.3fr 1fr 1fr 1.2fr !important;gap:36px !important;margin-bottom:48px !important;text-align:start !important}
+#footer h3{font-size:14px !important;font-weight:800 !important;color:#fff !important;text-transform:uppercase !important;letter-spacing:0.05em !important;margin-bottom:18px !important}
+#footer ul{list-style:none !important;padding:0 !important;margin:0 !important}
+#footer li{margin:9px 0 !important;font-size:13.5px !important}
+#footer a{color:rgba(255,255,255,0.92) !important;transition:color 0.2s !important}
+#footer a:hover{color:#fff !important}
+#footer p{color:rgba(255,255,255,0.92) !important;font-size:13.5px !important;line-height:1.65 !important}
+#footer span{color:rgba(255,255,255,0.92) !important}
+
+/* Footer Images and SVGs - Fix Gigantic Icons */
+#footer svg{width:16px !important;height:16px !important;max-width:16px !important;max-height:16px !important;flex-shrink:0 !important;display:inline-block !important;fill:currentColor !important}
+#footer img.h-10,#footer .h-10,#footer div>img[alt="Logo"],#footer img[width="1503"],#footer .footer-logo{height:64px !important;width:auto !important;max-height:64px !important;max-width:240px !important;object-fit:contain !important;filter:brightness(0) invert(1) !important;-webkit-filter:brightness(0) invert(1) !important;opacity:1 !important;display:block !important}
+
+/* Footer Contact Info (Phone & Email) */
+#footer .text-xs{font-size:13px !important}
+#footer .text-brand-500,#footer svg.text-brand-500{color:#38BDF8 !important;fill:#38BDF8 !important;width:16px !important;height:16px !important}
+#footer .flex.items-center.gap-2{display:flex !important;align-items:center !important;gap:10px !important;margin-bottom:8px !important}
+#footer span[dir="ltr"]{direction:ltr !important;display:inline-block !important}
+
+/* Social Buttons */
+#footer .flex.flex-nowrap{display:flex !important;flex-wrap:wrap !important;gap:8px !important}
+#footer .social-btn-twitter,#footer .social-btn-instagram,#footer .social-btn-tiktok,#footer .social-btn-snapchat,#footer .social-btn-youtube,#footer .social-btn-facebook{width:38px !important;height:38px !important;border-radius:11px !important;background:rgba(255,255,255,0.08) !important;border:1px solid rgba(255,255,255,0.18) !important;display:inline-flex !important;align-items:center !important;justify-content:center !important;color:#fff !important;transition:all 0.2s !important;margin-inline-end:4px}
+#footer .social-btn-twitter:hover{background:#0284c7 !important;border-color:#0284c7 !important}
+#footer .social-btn-instagram:hover{background:#db2777 !important;border-color:#db2777 !important}
+#footer .social-btn-tiktok:hover{background:#000 !important;border-color:#fff !important}
+#footer .social-btn-snapchat:hover{background:#eab308 !important;border-color:#eab308 !important;color:#000 !important}
+#footer .social-btn-youtube:hover{background:#dc2626 !important;border-color:#dc2626 !important}
+#footer .social-btn-facebook:hover{background:#2563eb !important;border-color:#2563eb !important}
+
+/* Newsletter Form */
+#footer form{position:relative !important;width:100% !important;max-width:300px !important;margin-bottom:18px !important}
+#footer input[type="email"]{width:100% !important;background:rgba(255,255,255,0.08) !important;border:1px solid rgba(255,255,255,0.2) !important;border-radius:12px !important;padding:10px 42px 10px 14px !important;font-size:13.5px !important;color:#fff !important;outline:none !important}
+[dir="rtl"] #footer input[type="email"]{padding:10px 14px 10px 42px !important}
+#footer input[type="email"]::placeholder{color:rgba(255,255,255,0.75) !important}
+#footer input[type="email"]:focus{border-color:#38BDF8 !important;background:rgba(255,255,255,0.12) !important}
+#footer button[type="submit"]{position:absolute !important;top:50% !important;transform:translateY(-50%) !important;background:none !important;border:none !important;cursor:pointer !important;padding:6px !important;color:#38BDF8 !important;display:flex !important;align-items:center !important;justify-content:center !important}
+[dir="rtl"] #footer button[type="submit"]{left:8px !important;right:auto !important}
+[dir="ltr"] #footer button[type="submit"]{right:8px !important;left:auto !important}
+#footer button[type="submit"] svg{width:16px !important;height:16px !important;fill:#38BDF8 !important}
+
+/* Footer Bottom */
+#footer .border-t{border-top:1px solid rgba(255,255,255,0.12) !important;padding-top:24px !important;margin-top:12px !important;display:flex !important;justify-content:space-between !important;align-items:center !important;flex-wrap:wrap !important;gap:16px !important}
+#footer .border-t p{color:rgba(255,255,255,0.85) !important;font-size:13px !important;margin:0 !important}
+#footer .store-badge{height:42px !important;width:auto !important;border-radius:8px !important;display:inline-block !important}
+
+/* Footer Responsive */
+@media (max-width:992px){
+  #footer .grid{grid-template-columns:1fr 1fr !important;gap:32px !important}
+}
+@media (max-width:600px){
+  #footer .grid{grid-template-columns:1fr !important;text-align:center !important;gap:28px !important}
+  #footer .space-y-6,#footer .flex-col{align-items:center !important}
+  #footer .flex.flex-nowrap{justify-content:center !important}
+  #footer .border-t{justify-content:center !important;text-align:center !important}
+}
+</style>
+
 <footer id="footer" class="bg-gray-950 text-white pt-20 pb-12 border-t border-gray-800/80 mt-0">
     <h2 class="sr-only">{{ $isRtl ? 'روابط التذييل والمعلومات' : 'Footer Links and Information' }}</h2>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

@@ -428,55 +428,6 @@
             #navbar .h-10, #navbar img.h-10 { height: 38px !important; max-height: 38px !important; }
         }
 
-        /* Footer styling (Navy background + White large logo) */
-        #footer {
-            background-color: #1F3364 !important;
-            color: #fff !important;
-            padding-top: 60px !important;
-            padding-bottom: 36px !important;
-        }
-        #footer .max-w-7xl { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
-        #footer .grid {
-            display: grid !important;
-            grid-template-columns: 1.3fr 1fr 1fr 1.2fr !important;
-            gap: 36px !important;
-            margin-bottom: 48px !important;
-            text-align: start !important;
-        }
-        #footer h3 {
-            font-size: 14px !important;
-            font-weight: 800 !important;
-            color: #fff !important;
-            text-transform: uppercase !important;
-            letter-spacing: 0.05em !important;
-            margin-bottom: 18px !important;
-        }
-        #footer ul { list-style: none !important; padding: 0 !important; margin: 0 !important; }
-        #footer li { margin: 9px 0 !important; font-size: 13.5px !important; }
-        #footer a { color: rgba(255,255,255,0.75) !important; transition: color 0.2s !important; }
-        #footer a:hover { color: #fff !important; }
-        #footer p { color: rgba(255,255,255,0.75) !important; font-size: 13.5px !important; line-height: 1.65 !important; }
-        #footer svg {
-            width: 16px !important;
-            height: 16px !important;
-            max-width: 16px !important;
-            max-height: 16px !important;
-            flex-shrink: 0 !important;
-            display: inline-block !important;
-            fill: currentColor !important;
-        }
-        #footer img.h-10, #footer .h-10, #footer div>img[alt="Logo"], #footer img[width="1503"], #footer .footer-logo {
-            height: 64px !important;
-            width: auto !important;
-            max-height: 64px !important;
-            max-width: 240px !important;
-            object-fit: contain !important;
-            filter: brightness(0) invert(1) !important;
-            -webkit-filter: brightness(0) invert(1) !important;
-            opacity: 1 !important;
-            display: block !important;
-        }
-
         /* Responsive */
         @media (max-width: 992px) {
             .ghero .hero-grid { grid-template-columns: 1fr; gap: 28px; text-align: center; }
@@ -485,7 +436,6 @@
             .ghero .pic { max-width: 440px; margin: 0 auto; }
             .gfeat { grid-template-columns: 1fr 1fr; }
             .gsteps { grid-template-columns: 1fr 1fr; }
-            #footer .grid { grid-template-columns: 1fr 1fr !important; gap: 32px !important; }
         }
 
         @media (max-width: 640px) {
@@ -548,10 +498,6 @@
             .store-badge-img { height: 40px; }
             .sticky-mobile-cta { display: flex !important; }
             body { padding-bottom: 72px !important; }
-            #footer .grid { grid-template-columns: 1fr !important; text-align: center !important; gap: 28px !important; }
-            #footer .space-y-6, #footer .flex-col { align-items: center !important; }
-            #footer .flex.flex-nowrap { justify-content: center !important; }
-            #footer .border-t { justify-content: center !important; text-align: center !important; }
         }
     </style>
 </head>
