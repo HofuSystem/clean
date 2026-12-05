@@ -578,7 +578,8 @@
                 <span class="occ-l">{{ $copyFor('gifts-occasions')?->title ?: ($isRtl ? 'لكل مناسبة' : 'For every occasion') }}</span>
                 @if(filled($copyFor('gifts-occasions')?->description))
                     <div class="occ-cms">{!! $copyFor('gifts-occasions')->description !!}</div>
-                @elseif($page?->gift_content_managed)
+                @endif
+                @if($page?->gift_content_managed)
                     <div class="occ">
                         @foreach($page->sections->where('template', 'gift-occasion-item') as $giftItem)
                             <span>{{ $giftItem->translate($lang)?->title }}</span>
@@ -606,7 +607,8 @@
             </div>
             @if(filled($copyFor('gifts-benefits')?->description))
                     <div class="cms-rich-content">{!! $copyFor('gifts-benefits')->description !!}</div>
-            @elseif($page?->gift_features_managed)
+            @endif
+            @if($page?->gift_features_managed)
                 <div class="gfeat">
                     @foreach($page->sections->whereIn('template', ['gift-benefit-item', 'gift-delivery-item']) as $giftItem)
                         <div class="why">
@@ -699,7 +701,8 @@
             </div>
             @if(filled($copyFor('gifts-steps')?->description))
                     <div class="cms-rich-content">{!! $copyFor('gifts-steps')->description !!}</div>
-            @elseif($page?->gift_content_managed)
+            @endif
+            @if($page?->gift_content_managed)
                 <div class="gsteps">
                     @foreach($page->sections->where('template', 'gift-step-item') as $giftItem)
                         <div class="j">
@@ -737,7 +740,8 @@
             <h2>{{ $copyFor('gifts-faq')?->title ?: ($isRtl ? 'قبل ما تطلب' : 'Before you order') }}</h2>
             @if(filled($copyFor('gifts-faq')?->description))
                 <div class="cms-rich-content">{!! $copyFor('gifts-faq')->description !!}</div>
-            @elseif($page?->gift_content_managed)
+            @endif
+            @if($page?->gift_content_managed)
                 <div class="faq">
                     @foreach($page->sections->where('template', 'gift-faq-item') as $giftItem)
                         <details @if($loop->first) open @endif>
