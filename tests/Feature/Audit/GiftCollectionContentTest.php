@@ -10,7 +10,7 @@ use Tests\Support\IsolatedAuditTestCase;
 
 class GiftCollectionContentTest extends IsolatedAuditTestCase
 {
-    public function test_original_cards_use_collection_images_and_their_own_editable_text(): void
+    public function test_each_card_uses_its_own_image_and_editable_text(): void
     {
         $blade = file_get_contents(resource_path('views/landing/gifts.blade.php'));
         $start = strpos($blade, "@if(\$page?->gift_collections_managed)");
@@ -36,11 +36,42 @@ class GiftCollectionContentTest extends IsolatedAuditTestCase
             'localGiftFallback' => 'https://example.test/fallback.png',
             'copyFor' => fn () => null,
         ]);
-        $this->assertStringContainsString('https://example.test/gallery-one.png', $html);
-        $this->assertStringContainsString('https://example.test/gallery-two.png', $html);
+        $this->assertStringContainsString('https://example.test/card-one.png', $html);
+        $this->assertStringContainsString('https://example.test/card-two.png', $html);
         $this->assertStringContainsString('https://example.test/extra.png', $html);
-        $this->assertStringNotContainsString('https://example.test/card-one.png', $html);
+        $this->assertStringNotContainsString('https://example.test/gallery-one.png', $html);
         $this->assertStringContainsString('وصف البطاقة', $html);
+    }
+
+    public function test_migration_preserves_displayed_and_existing_card_images(): void
+    {
+        Schema::create('pages', function (Blueprint $table): void { $table->id(); $table->string('slug'); $table->boolean('gift_collections_managed'); $table->softDeletes(); });
+        Schema::create('sections', function (Blueprint $table): void { $table->id(); $table->unsignedBigInteger('page_id'); $table->string('template'); $table->string('images')->nullable(); $table->softDeletes(); });
+        DB::table('pages')->insert(['id' => 1, 'slug' => 'gifts', 'gift_collections_managed' => true]);
+        DB::table('sections')->insert([
+            ['id' => 1, 'page_id' => 1, 'template' => 'gifts-collections', 'images' => 'gallery/one.webp,gallery/two.webp'],
+            ['id' => 2, 'page_id' => 1, 'template' => 'gifts-collection-bouquet', 'images' => 'gallery/old.webp'],
+            ['id' => 3, 'page_id' => 1, 'template' => 'gifts-collection-vase', 'images' => null],
+        ]);
+        $migration = require base_path('packages/core/pages/src/database/migrations/2026_12_05_000021_assign_gift_collection_images_to_cards.php');
+        $migration->up();
+        $migration->up();
+
+        $this->assertSame('gallery/one.webp,gallery/old.webp', DB::table('sections')->where('id', 2)->value('images'));
+        $this->assertSame('gallery/two.webp', DB::table('sections')->where('id', 3)->value('images'));
+        $this->assertSame('gallery/one.webp,gallery/two.webp', DB::table('sections')->where('id', 1)->value('images'));
+    }
+
+    public function test_gift_editor_exposes_fields_for_every_gift_item(): void
+    {
+        $sections = \Core\Settings\Helpers\ToolHelper::sectionsData();
+        foreach (['gifts-collection-bouquet', 'gifts-collection-vase', 'gift-collection-item'] as $template) {
+            $this->assertSame(['title', 'small_title', 'description', 'image'], $sections[$template]['has']);
+        }
+        $this->assertNotContains('image', $sections['gifts-collections']['has']);
+        foreach (['gift-occasion-item', 'gift-slot-item', 'gift-step-item', 'gift-faq-item', 'gift-benefit-item', 'gift-delivery-item'] as $template) {
+            $this->assertContains('title', $sections[$template]['has']);
+        }
     }
 
     public function test_migration_populates_only_missing_original_card_copy(): void

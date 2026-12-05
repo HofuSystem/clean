@@ -295,9 +295,27 @@ class ToolHelper
                   'entity' => []
               ],
               "gifts-collections" => [
+                  'has' => ['title', 'small_title', 'description'],
+                  'entity' => []
+              ],
+              "gifts-collection-bouquet" => [
                   'has' => ['title', 'small_title', 'description', 'image'],
                   'entity' => []
               ],
+              "gifts-collection-vase" => [
+                  'has' => ['title', 'small_title', 'description', 'image'],
+                  'entity' => []
+              ],
+              "gift-collection-item" => [
+                  'has' => ['title', 'small_title', 'description', 'image'],
+                  'entity' => []
+              ],
+              "gift-occasion-item" => ['has' => ['title'], 'entity' => []],
+              "gift-slot-item" => ['has' => ['title'], 'entity' => []],
+              "gift-step-item" => ['has' => ['title', 'description'], 'entity' => []],
+              "gift-faq-item" => ['has' => ['title', 'description'], 'entity' => []],
+              "gift-benefit-item" => ['has' => ['title', 'description'], 'entity' => []],
+              "gift-delivery-item" => ['has' => ['title', 'description'], 'entity' => []],
               "gifts-benefits" => [
                   'has' => ['title', 'small_title', 'description', 'image'],
                   'entity' => []

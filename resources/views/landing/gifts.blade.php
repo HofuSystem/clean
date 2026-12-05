@@ -542,16 +542,11 @@
                     @foreach($page->sections->whereIn('template', ['gift-collection-item', 'gifts-collection-bouquet', 'gifts-collection-vase']) as $collectionCard)
                         @php
                             $collectionCopy = $collectionCard->translate($lang);
-                            $isBouquet = $collectionCard->template === 'gifts-collection-bouquet';
-                            $isVase = $collectionCard->template === 'gifts-collection-vase';
                             $cardImages = $collectionCard->images_urls;
                             $cardImage = is_array($cardImages) ? ($cardImages[0] ?? null) : $cardImages;
-                            // The two original cards use the corresponding images in
-                            // the collection section when they are provided there.
-                            $galleryImage = $isBouquet ? ($collectionImages[0] ?? null) : ($isVase ? ($collectionImages[1] ?? null) : null);
                         @endphp
                         <div class="cat">
-                            <img src="{{ $galleryImage ?: ($cardImage ?: $localGiftFallback) }}" alt="{{ $collectionCopy?->title }}">
+                            <img src="{{ $cardImage ?: $localGiftFallback }}" alt="{{ $collectionCopy?->title }}">
                             <div class="in">
                                 @if(filled($collectionCopy?->small_title))<span class="k">{{ $collectionCopy->small_title }}</span>@endif
                                 <h3>{{ $collectionCopy?->title }}</h3>

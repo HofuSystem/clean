@@ -267,7 +267,7 @@
                                                             @php
                                                                 $contentTemplateLabels = [
                                                                     'gifts-hero' => ['مقدمة صفحة الهدايا', 'Gift page introduction'],
-                                                                    'gifts-collections' => ['عنوان وصور التشكيلة', 'Collection heading and images'],
+                                                                    'gifts-collections' => ['عنوان ووصف التشكيلة', 'Collection heading and description'],
                                                                     'gifts-occasions' => ['عنوان المناسبات', 'Occasions heading'],
                                                                     'gifts-benefits' => ['عنوان مميزات الإهداء', 'Gift features heading'],
                                                                     'gifts-steps' => ['عنوان خطوات الطلب', 'Ordering steps heading'],
@@ -659,8 +659,8 @@
                                                 <div class="col-12 gift-slot-note d-none text-muted">
                                                     {{ app()->getLocale() === 'ar' ? 'هذه الفترات للعرض على الموقع فقط؛ لا تغيّر المواعيد المتاحة للحجز في التطبيق.' : 'These periods are displayed on the website only and do not change booking availability in the app.' }}
                                                 </div>
-                                                <div class="col-12 gift-collection-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل العنوان والعنوان الفرعي والوصف لهذه البطاقة. للبطاقتين الأصليتين، صور قسم تشكيلتنا لها الأولوية إن وُجدت.' : 'Edit this card’s title, subtitle and description. For the two original cards, images in the collection section take precedence when present.' }}</div>
-                                                <div class="col-12 gift-collections-group-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'الصورة الأولى لباقات الورود والثانية للفازات. عدّل نص كل بطاقة من قسمها الخاص.' : 'The first image is for bouquets and the second for vases. Edit each card’s text in its own section.' }}</div>
+                                                <div class="col-12 gift-collection-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل صورة هذه البطاقة وعنوانها وعنوانها الفرعي ووصفها هنا. تظهر الصورة الأولى على الموقع.' : 'Edit this card’s image, title, subtitle and description here. The first image appears on the website.' }}</div>
+                                                <div class="col-12 gift-collections-group-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'هذا القسم لعنوان ووصف تشكيلتنا. عدّل صورة كل بطاقة ونصوصها من البطاقة نفسها.' : 'This section controls the collection heading and description. Edit each card’s image and text on the card itself.' }}</div>
                                                 <div class="col-md-6 gift-feature-icon d-none">
                                                     <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة ميزة الإهداء' : 'Gift feature icon' }}</label>
                                                     <select class="form-select" name="icon_class" disabled>
@@ -969,10 +969,12 @@
             $('#sectionsModal').on('shown.bs.modal', updateServiceCardFields);
             const updateGiftFeatureIcon = () => {
                 const enabled = ['gift-benefit-item', 'gift-delivery-item'].includes($('#page_id-template').val());
+                const collectionCard = ['gift-collection-item', 'gifts-collection-bouquet', 'gifts-collection-vase'].includes($('#page_id-template').val());
                 $('.gift-feature-icon').toggleClass('d-none', !enabled).find('select').prop('disabled', !enabled);
                 $('.gift-slot-note').toggleClass('d-none', $('#page_id-template').val() !== 'gift-slot-item');
-                $('.gift-collection-note').toggleClass('d-none', !['gift-collection-item', 'gifts-collection-bouquet', 'gifts-collection-vase'].includes($('#page_id-template').val()));
+                $('.gift-collection-note').toggleClass('d-none', !collectionCard);
                 $('.gift-collections-group-note').toggleClass('d-none', $('#page_id-template').val() !== 'gifts-collections');
+                $('#image-div .media-center-group').data('max', collectionCard ? 1 : 3);
             };
             $(document).on('change', '#page_id-template', updateGiftFeatureIcon);
             $('#sectionsModal').on('shown.bs.modal', updateGiftFeatureIcon);
@@ -1118,7 +1120,7 @@
                 }
                 new MutationObserver(() => { ensureDragHandles(); refreshGiftGroups(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
             }
-            $('.page-editor-form .nav-tabs').each(function() {
+            $('.page-editor-form .nav-tabs, #sectionsModal .nav-tabs').each(function() {
                 var tabs = $(this);
                 var arabicButton = tabs.find('[data-bs-target$="-ar"]').first();
                 var englishButton = tabs.find('[data-bs-target$="-en"]').first();
