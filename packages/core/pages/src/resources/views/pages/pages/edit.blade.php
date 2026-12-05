@@ -629,8 +629,8 @@
                                                 <div class="col-12 gift-slot-note d-none text-muted">
                                                     {{ app()->getLocale() === 'ar' ? 'هذه الفترات للعرض على الموقع فقط؛ لا تغيّر المواعيد المتاحة للحجز في التطبيق.' : 'These periods are displayed on the website only and do not change booking availability in the app.' }}
                                                 </div>
-                                                <div class="col-12 gift-collection-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'تُعرض الصورة الأولى المختارة على البطاقة.' : 'The first selected image is shown on the card.' }}</div>
-                                                <div class="col-12 gift-collections-group-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'لتعديل صور التشكيلة، افتح كل بطاقة وعدّل صورتها من داخلها.' : 'To change collection images, edit the image on each card.' }}</div>
+                                                <div class="col-12 gift-collection-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل العنوان والعنوان الفرعي والوصف لهذه البطاقة. للبطاقتين الأصليتين، صور قسم تشكيلتنا لها الأولوية إن وُجدت.' : 'Edit this card’s title, subtitle and description. For the two original cards, images in the collection section take precedence when present.' }}</div>
+                                                <div class="col-12 gift-collections-group-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'الصورة الأولى لباقات الورود والثانية للفازات. عدّل نص كل بطاقة من قسمها الخاص.' : 'The first image is for bouquets and the second for vases. Edit each card’s text in its own section.' }}</div>
                                                 <div class="col-md-6 gift-feature-icon d-none">
                                                     <label class="form-label">{{ app()->getLocale() === 'ar' ? 'أيقونة ميزة الإهداء' : 'Gift feature icon' }}</label>
                                                     <select class="form-select" name="icon_class" disabled>

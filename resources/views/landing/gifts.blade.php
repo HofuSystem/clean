@@ -546,15 +546,16 @@
                             $isVase = $collectionCard->template === 'gifts-collection-vase';
                             $cardImages = $collectionCard->images_urls;
                             $cardImage = is_array($cardImages) ? ($cardImages[0] ?? null) : $cardImages;
-                            $defaultBadge = $isBouquet ? ($isRtl ? 'طبيعية وساحرة' : 'Natural and charming') : ($isVase ? ($isRtl ? 'أناقة تدوم' : 'Lasting elegance') : '');
-                            $defaultDescription = $isBouquet ? ($isRtl ? 'تنسيقات من أجود الورود، مصممة بحب لتنقل مشاعرك' : 'Arrangements of the finest roses, made with love to share your feelings') : ($isVase ? ($isRtl ? 'فازات مصممة بعناية تجمع بين سحر الورود وأناقة التقديم' : 'Carefully designed vases that pair beautiful roses with elegant presentation') : '');
+                            // The two original cards use the corresponding images in
+                            // the collection section when they are provided there.
+                            $galleryImage = $isBouquet ? ($collectionImages[0] ?? null) : ($isVase ? ($collectionImages[1] ?? null) : null);
                         @endphp
                         <div class="cat">
-                            <img src="{{ $cardImage ?: asset('assets/logo-main.png') }}" alt="{{ $collectionCopy?->title }}">
+                            <img src="{{ $galleryImage ?: ($cardImage ?: $localGiftFallback) }}" alt="{{ $collectionCopy?->title }}">
                             <div class="in">
-                                @if(filled($collectionCopy?->small_title) || $defaultBadge !== '')<span class="k">{{ $collectionCopy?->small_title ?: $defaultBadge }}</span>@endif
+                                @if(filled($collectionCopy?->small_title))<span class="k">{{ $collectionCopy->small_title }}</span>@endif
                                 <h3>{{ $collectionCopy?->title }}</h3>
-                                <p>{{ filled($collectionCopy?->description) ? strip_tags($collectionCopy->description) : $defaultDescription }}</p>
+                                @if(filled($collectionCopy?->description))<p>{{ strip_tags($collectionCopy->description) }}</p>@endif
                             </div>
                         </div>
                     @endforeach

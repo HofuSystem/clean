@@ -394,8 +394,8 @@ class WebsitePageCmsSeeder extends Seeder
             'gifts-cta' => ['Surprise someone with an elegant gift', 'فاجئ من تحب بهدية أنيقة', 'Order from the Gifts section in the app.', 'اطلب من قسم الهدايا في التطبيق.'],
         ];
         if (!Schema::hasColumn('pages', 'gift_collections_managed') || !$gifts->gift_collections_managed) {
-            $giftSections['gifts-collection-bouquet'] = ['Flower bouquets', 'باقات الورود', '', ''];
-            $giftSections['gifts-collection-vase'] = ['Luxury flower vases', 'فازات ورد فاخرة', '', ''];
+            $giftSections['gifts-collection-bouquet'] = ['Flower bouquets', 'باقات الورود', 'Arrangements of the finest roses, made with love to share your feelings', 'تنسيقات من أجود الورود، مصممة بحب لتنقل مشاعرك', 'Natural and charming', 'طبيعية وساحرة'];
+            $giftSections['gifts-collection-vase'] = ['Luxury flower vases', 'فازات ورد فاخرة', 'Carefully designed vases that pair beautiful roses with elegant presentation', 'فازات مصممة بعناية تجمع بين سحر الورود وأناقة التقديم', 'Lasting elegance', 'أناقة تدوم'];
         }
         $this->sections($gifts, $giftSections);
         if (Schema::hasColumn('pages', 'gift_collections_managed') && !$gifts->gift_collections_managed) {
@@ -503,18 +503,19 @@ class WebsitePageCmsSeeder extends Seeder
 
     private function sections(Page $page, array $definitions): void
     {
-        foreach ($definitions as $template => [$titleEn, $titleAr, $descriptionEn, $descriptionAr]) {
+        foreach ($definitions as $template => $definition) {
+            [$titleEn, $titleAr, $descriptionEn, $descriptionAr, $smallTitleEn, $smallTitleAr] = array_pad($definition, 6, null);
             $section = Section::firstOrCreate(
                 ['page_id' => $page->id, 'template' => $template],
                 ['order' => Section::where('page_id', $page->id)->max('order') + 1]
             );
 
-            foreach (['en' => [$titleEn, $descriptionEn], 'ar' => [$titleAr, $descriptionAr]] as $locale => [$title, $description]) {
+            foreach (['en' => [$titleEn, $descriptionEn, $smallTitleEn], 'ar' => [$titleAr, $descriptionAr, $smallTitleAr]] as $locale => [$title, $description, $smallTitle]) {
                 if (!$section->translate($locale)) {
                     $section->translations()->create([
                         'locale' => $locale,
                         'title' => $title,
-                        'small_title' => null,
+                        'small_title' => $smallTitle,
                         'description' => $description,
                     ]);
                 }
