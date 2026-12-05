@@ -198,6 +198,7 @@
                                     data-items-name     =   "sections" data-items-from     =   "sections">
 
                                     <h3>{{ trans('sections') }}</h3>
+                                    <p class="section-order-hint">{{ app()->getLocale() === 'ar' ? 'اسحب علامة الترتيب لنقل القسم، ثم اضغط إرسال لحفظ الترتيب.' : 'Drag the reorder handle to move a section, then submit to save the order.' }}</p>
                                     <button class="btn btn-operation create-new-items"><i
                                             class="fas fa-plus"></i></button>
                                     <hr>
@@ -292,10 +293,7 @@
                                                         </td>
                                                         <td class="options">
                                                             {!! $sItem->itemsActions !!}
-                                                            <div class="section-order-actions">
-                                                                <button type="button" class="section-move" data-direction="up" title="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up' }}"><i class="fas fa-chevron-up" aria-hidden="true"></i></button>
-                                                                <button type="button" class="section-move" data-direction="down" title="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}" aria-label="{{ app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down' }}"><i class="fas fa-chevron-down" aria-hidden="true"></i></button>
-                                                            </div>
+                                                            <button type="button" class="section-drag-handle" title="{{ app()->getLocale() === 'ar' ? 'اسحب لتغيير الترتيب' : 'Drag to reorder' }}" aria-label="{{ app()->getLocale() === 'ar' ? 'ترتيب القسم: اسحب أو استخدم سهمي الأعلى والأسفل' : 'Reorder section: drag or use up and down arrow keys' }}"><i class="fas fa-grip-vertical" aria-hidden="true"></i></button>
                                                         </td>
                                                     </tr>
                                                 @endforeach
@@ -855,11 +853,12 @@
         .page-editor-form .editor-container .ql-editor { min-height: 130px; }
         .page-editor-form .card-footer { position: sticky; bottom: 0; z-index: 3; background: rgba(255,255,255,.96); border-top: 1px solid #edf0f5; padding: 12px 24px; }
         .page-editor-form .card-footer .col-lg-9 { width: 100%; text-align: end; }
-        .section-order-actions { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
-        .section-order-actions .section-move { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid #4e7dbb; border-radius: 50%; background: #fff; color: #4e7dbb; transition: background-color .15s, color .15s; }
-        .section-order-actions .section-move:hover:not(:disabled), .section-order-actions .section-move:focus-visible { background: #4e7dbb; color: #fff; }
-        .section-order-actions .section-move:focus-visible { outline: 2px solid #203b68; outline-offset: 2px; }
-        .section-order-actions .section-move:disabled { opacity: .35; cursor: not-allowed; }
+        .section-order-hint { margin: 4px 0 12px; color: #68758b; font-size: 13px; }
+        #page-sections-table .section-drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-top: 6px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #7185a2; cursor: grab; touch-action: none; }
+        #page-sections-table .section-drag-handle:hover { background: #edf3fa; color: #3f6fae; }
+        #page-sections-table .section-drag-handle:active { cursor: grabbing; }
+        #page-sections-table .section-drag-handle:focus-visible { outline: 2px solid #3f6fae; outline-offset: 2px; }
+        #page-sections-table .section-drag-placeholder > td { background: #eaf2fc !important; }
         .testimonial-manager-panel { border: 1px solid #e7ebf2; border-radius: 14px; background: #f8faff; padding: 18px; }
         .testimonial-manager-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
         .testimonial-manager-header h3 { margin: 0 0 4px; color: #1f3364; font-size: 18px; font-weight: 700; }
@@ -880,6 +879,7 @@
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
     <script src="{{ asset('control') }}/js/custom/crud/form.js"></script>
+    <script src="{{ asset('control/assets/vendor/libs/sortablejs/sortable.js') }}"></script>
     <script>
         $(document).ready(function() {
             var sectionsData = {!! json_encode($sectionsData) !!};
@@ -974,34 +974,24 @@
             let sectionOrderChanged = false;
             const sectionTableBody = document.querySelector('#page-sections-table tbody');
             const orderInputs = document.getElementById('section-order-inputs');
-            const moveLabels = { up: @json(app()->getLocale() === 'ar' ? 'تحريك للأعلى' : 'Move up'), down: @json(app()->getLocale() === 'ar' ? 'تحريك للأسفل' : 'Move down') };
-            const ensureMoveButtons = () => {
+            const dragTitle = @json(app()->getLocale() === 'ar' ? 'اسحب لتغيير الترتيب' : 'Drag to reorder');
+            const dragLabel = @json(app()->getLocale() === 'ar' ? 'ترتيب القسم: اسحب أو استخدم سهمي الأعلى والأسفل' : 'Reorder section: drag or use up and down arrow keys');
+            const ensureDragHandles = () => {
                 if (!sectionTableBody) return;
                 sectionTableBody.querySelectorAll('tr').forEach(row => {
-                    if (!(row.dataset.id || $(row).data('id')) || row.querySelector('.section-move')) return;
+                    if (!(row.dataset.id || $(row).data('id')) || row.querySelector('.section-drag-handle')) return;
                     const cell = row.lastElementChild;
                     if (!cell) return;
-                    const actions = document.createElement('div');
-                    actions.className = 'section-order-actions';
-                    ['up', 'down'].forEach(direction => {
-                        const button = document.createElement('button');
-                        button.type = 'button';
-                        button.className = 'section-move';
-                        button.dataset.direction = direction;
-                        button.setAttribute('aria-label', moveLabels[direction]);
-                        button.title = moveLabels[direction];
-                        const icon = document.createElement('i');
-                        icon.className = direction === 'up' ? 'fas fa-chevron-up' : 'fas fa-chevron-down';
-                        icon.setAttribute('aria-hidden', 'true');
-                        button.append(icon);
-                        actions.append(button);
-                    });
-                    cell.append(actions);
-                });
-                const rows = [...sectionTableBody.querySelectorAll('tr')].filter(row => row.querySelector('.section-move'));
-                rows.forEach((row, index) => {
-                    row.querySelector('[data-direction="up"]').disabled = index === 0;
-                    row.querySelector('[data-direction="down"]').disabled = index === rows.length - 1;
+                    const handle = document.createElement('button');
+                    handle.type = 'button';
+                    handle.className = 'section-drag-handle';
+                    handle.title = dragTitle;
+                    handle.setAttribute('aria-label', dragLabel);
+                    const icon = document.createElement('i');
+                    icon.className = 'fas fa-grip-vertical';
+                    icon.setAttribute('aria-hidden', 'true');
+                    handle.append(icon);
+                    cell.append(handle);
                 });
             };
             const syncSectionOrder = () => {
@@ -1017,18 +1007,33 @@
                     orderInputs.append(input);
                 });
             };
-            $(document).on('click', '#page-sections-table .section-move', function () {
+            $(document).on('keydown', '#page-sections-table .section-drag-handle', function (event) {
+                if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                event.preventDefault();
                 const row = this.closest('tr');
-                const sibling = this.dataset.direction === 'up' ? row.previousElementSibling : row.nextElementSibling;
+                const sibling = event.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
                 if (!sibling) return;
-                if (this.dataset.direction === 'up') row.parentElement.insertBefore(row, sibling);
+                if (event.key === 'ArrowUp') row.parentElement.insertBefore(row, sibling);
                 else row.parentElement.insertBefore(sibling, row);
                 sectionOrderChanged = true;
                 syncSectionOrder();
+                this.focus();
             });
             if (sectionTableBody) {
-                ensureMoveButtons();
-                new MutationObserver(() => { ensureMoveButtons(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
+                ensureDragHandles();
+                if (typeof Sortable === 'function') {
+                    Sortable.create(sectionTableBody, {
+                        handle: '.section-drag-handle',
+                        animation: 150,
+                        ghostClass: 'section-drag-placeholder',
+                        onEnd: function (event) {
+                            if (event.oldIndex === event.newIndex) return;
+                            sectionOrderChanged = true;
+                            syncSectionOrder();
+                        }
+                    });
+                }
+                new MutationObserver(() => { ensureDragHandles(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
             }
             $('.page-editor-form .nav-tabs').each(function() {
                 var tabs = $(this);
