@@ -113,6 +113,10 @@
                             </div>
 
                             <div class="col-12 mt-3">
+                                @if (($item?->slug ?? '') === 'gifts')
+                                    <details class="gift-advanced-settings">
+                                        <summary>{{ app()->getLocale() === 'ar' ? 'إعدادات البحث والمشاركة' : 'Search and sharing settings' }}</summary>
+                                @endif
                                 <div class="card page-seo-card border border-dashed border-primary-subtle">
                                     <div class="card-header py-2">
                                         <div>
@@ -178,6 +182,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                @if (($item?->slug ?? '') === 'gifts')</details>@endif
                             </div>
                             @if (in_array($item?->slug ?? '', ['faq', 'why-us', 'b2b'], true))
                                 <div class="col-12 mb-4">
@@ -198,12 +203,30 @@
                                     data-items-name     =   "sections" data-items-from     =   "sections">
 
                                     <h3>{{ trans('sections') }}</h3>
+                                    @if (($item?->slug ?? '') === 'gifts')
+                                        <p class="gift-section-intro">{{ app()->getLocale() === 'ar' ? 'اختر جزء الصفحة الذي تريد تعديله، وستظهر عناصره فقط.' : 'Choose a page section to see and edit its content.' }}</p>
+                                        <div class="gift-section-nav" aria-label="{{ app()->getLocale() === 'ar' ? 'أقسام صفحة الهدايا' : 'Gift page sections' }}">
+                                            @foreach ([
+                                                'intro' => ['المقدمة', 'Introduction'],
+                                                'collections' => ['تشكيلتنا', 'Collections'],
+                                                'occasions' => ['المناسبات', 'Occasions'],
+                                                'benefits' => ['مميزات الإهداء والمواعيد', 'Gift features and times'],
+                                                'steps' => ['خطوات الطلب', 'Ordering steps'],
+                                                'faq' => ['الأسئلة الشائعة', 'FAQs'],
+                                                'cta' => ['الرسالة الختامية', 'Closing message'],
+                                                'other' => ['أقسام أخرى', 'Other sections'],
+                                            ] as $group => $groupLabel)
+                                                <button type="button" class="gift-section-tab" data-gift-group="{{ $group }}" aria-pressed="false">{{ $groupLabel[app()->getLocale() === 'ar' ? 0 : 1] }} <span class="gift-section-count"></span></button>
+                                            @endforeach
+                                        </div>
+                                        <p class="gift-section-empty d-none">{{ app()->getLocale() === 'ar' ? 'لا توجد عناصر في هذا القسم.' : 'There are no items in this section.' }}</p>
+                                    @endif
                                     <p class="section-order-hint">{{ app()->getLocale() === 'ar' ? 'اسحب علامة الترتيب لنقل القسم، ثم اضغط إرسال لحفظ الترتيب.' : 'Drag the reorder handle to move a section, then submit to save the order.' }}</p>
-                                    <button class="btn btn-operation create-new-items"><i
+                                    <button type="button" class="btn btn-operation create-new-items"><i
                                             class="fas fa-plus"></i></button>
                                     <hr>
                                     <div class="table-responsive ">
-                                        <table class="table table-striped table-hover text-center" id="page-sections-table">
+                                        <table class="table table-striped table-hover text-center {{ ($item?->slug ?? '') === 'gifts' ? 'gift-section-table gift-section-table-'.app()->getLocale() : '' }}" id="page-sections-table">
                                             <thead class="table-primary">
                                                 <tr>
 
@@ -230,19 +253,26 @@
                                             <tbody>
 
                                                 @foreach ($item->sections ?? [] as $sItem)
-                                                    <tr data-id="{{ $sItem->id }}"
+                                                    <tr data-id="{{ $sItem->id }}" data-section-template="{{ $sItem->template }}"
                                                         data-data="{{ json_encode($sItem->getItemData('sections', true)) }}">
 
                                                         <td>{{ $sItem?->translate('ar')?->title }}</td>
                                                         <td>{{ $sItem?->translate('ar')?->small_title }}</td>
-                                                        <td>{{ $sItem?->translate('ar')?->description }}</td>
+                                                        <td>{{ ($item?->slug ?? '') === 'gifts' ? strip_tags($sItem?->translate('ar')?->description ?? '') : $sItem?->translate('ar')?->description }}</td>
                                                         <td>{{ $sItem?->translate('en')?->title }}</td>
                                                         <td>{{ $sItem?->translate('en')?->small_title }}</td>
-                                                        <td>{{ $sItem?->translate('en')?->description }}</td>
+                                                        <td>{{ ($item?->slug ?? '') === 'gifts' ? strip_tags($sItem?->translate('en')?->description ?? '') : $sItem?->translate('en')?->description }}</td>
                                                         <td>{!! \Core\MediaCenter\Helpers\MediaCenterHelper::getImagesHtml($sItem->images) !!}</td>
                                                         <td>
                                                             @php
                                                                 $contentTemplateLabels = [
+                                                                    'gifts-hero' => ['مقدمة صفحة الهدايا', 'Gift page introduction'],
+                                                                    'gifts-collections' => ['عنوان وصور التشكيلة', 'Collection heading and images'],
+                                                                    'gifts-occasions' => ['عنوان المناسبات', 'Occasions heading'],
+                                                                    'gifts-benefits' => ['عنوان مميزات الإهداء', 'Gift features heading'],
+                                                                    'gifts-steps' => ['عنوان خطوات الطلب', 'Ordering steps heading'],
+                                                                    'gifts-faq' => ['عنوان الأسئلة الشائعة', 'FAQs heading'],
+                                                                    'gifts-cta' => ['الرسالة الختامية', 'Closing message'],
                                                                     'service-card' => ['بطاقة خدمة', 'Service card'],
                                                                     'service-item' => ['قطعة مناسبة للخدمة', 'Suitable item'],
                                                                     'service-section' => ['فقرة عن الخدمة', 'Service paragraph'],
@@ -853,6 +883,20 @@
         .page-editor-form .editor-container .ql-editor { min-height: 130px; }
         .page-editor-form .card-footer { position: sticky; bottom: 0; z-index: 3; background: rgba(255,255,255,.96); border-top: 1px solid #edf0f5; padding: 12px 24px; }
         .page-editor-form .card-footer .col-lg-9 { width: 100%; text-align: end; }
+        .gift-section-intro { color: #68758b; margin: 6px 0 14px; }
+        .gift-advanced-settings { border: 1px solid #e5eaf2; border-radius: 10px; padding: 12px 16px; }
+        .gift-advanced-settings > summary { cursor: pointer; color: #344b6a; font-weight: 600; }
+        .gift-advanced-settings[open] > summary { margin-bottom: 14px; }
+        .gift-section-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+        .gift-section-tab { border: 1px solid #dbe4f1; background: #fff; color: #344b6a; border-radius: 9px; padding: 9px 14px; font-weight: 600; }
+        .gift-section-tab:hover, .gift-section-tab[aria-pressed="true"] { background: #edf4ff; border-color: #4e7dbb; color: #315d9b; }
+        .gift-section-tab:focus-visible { outline: 2px solid #315d9b; outline-offset: 2px; }
+        .gift-section-count { color: #7185a2; font-size: 12px; margin-inline-start: 4px; }
+        .gift-section-empty { color: #68758b; margin: 12px 0; }
+        #page-sections-table tr[hidden], .gift-section-tab[hidden] { display: none !important; }
+        .gift-section-table-ar :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)),
+        .gift-section-table-en :is(th,td):is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(7)) { display: none; }
+        .gift-section-table td { vertical-align: middle; }
         .section-order-hint { margin: 4px 0 12px; color: #68758b; font-size: 13px; }
         #page-sections-table .section-drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-top: 6px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #7185a2; cursor: grab; touch-action: none; }
         #page-sections-table .section-drag-handle:hover { background: #edf3fa; color: #3f6fae; }
@@ -974,6 +1018,42 @@
             let sectionOrderChanged = false;
             const sectionTableBody = document.querySelector('#page-sections-table tbody');
             const orderInputs = document.getElementById('section-order-inputs');
+            const giftNav = document.querySelector('.gift-section-nav');
+            const giftGroups = {
+                intro: ['gifts-hero'],
+                collections: ['gifts-collections', 'gifts-collection-bouquet', 'gifts-collection-vase', 'gift-collection-item'],
+                occasions: ['gifts-occasions', 'gift-occasion-item'],
+                benefits: ['gifts-benefits', 'gift-benefit-item', 'gift-delivery-item', 'gift-slot-item'],
+                steps: ['gifts-steps', 'gift-step-item'],
+                faq: ['gifts-faq', 'gift-faq-item'],
+                cta: ['gifts-cta']
+            };
+            let selectedGiftGroup = 'intro';
+            const refreshGiftGroups = () => {
+                if (!giftNav || !sectionTableBody) return;
+                const counts = {};
+                let shown = 0;
+                sectionTableBody.querySelectorAll('tr').forEach(row => {
+                    const template = row.dataset.sectionTemplate || $(row).data('data')?.template;
+                    const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';
+                    counts[group] = (counts[group] || 0) + 1;
+                    row.hidden = group !== selectedGiftGroup;
+                    if (!row.hidden) shown++;
+                });
+                giftNav.querySelectorAll('[data-gift-group]').forEach(button => {
+                    const group = button.dataset.giftGroup;
+                    button.setAttribute('aria-pressed', group === selectedGiftGroup ? 'true' : 'false');
+                    button.querySelector('.gift-section-count').textContent = `(${counts[group] || 0})`;
+                    if (group === 'other') button.hidden = !counts[group];
+                });
+                document.querySelector('.gift-section-empty')?.classList.toggle('d-none', shown > 0);
+            };
+            giftNav?.addEventListener('click', event => {
+                const button = event.target.closest('[data-gift-group]');
+                if (!button) return;
+                selectedGiftGroup = button.dataset.giftGroup;
+                refreshGiftGroups();
+            });
             const dragTitle = @json(app()->getLocale() === 'ar' ? 'اسحب لتغيير الترتيب' : 'Drag to reorder');
             const dragLabel = @json(app()->getLocale() === 'ar' ? 'ترتيب القسم: اسحب أو استخدم سهمي الأعلى والأسفل' : 'Reorder section: drag or use up and down arrow keys');
             const ensureDragHandles = () => {
@@ -1011,7 +1091,8 @@
                 if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                 event.preventDefault();
                 const row = this.closest('tr');
-                const sibling = event.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+                let sibling = event.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+                while (sibling?.hidden) sibling = event.key === 'ArrowUp' ? sibling.previousElementSibling : sibling.nextElementSibling;
                 if (!sibling) return;
                 if (event.key === 'ArrowUp') row.parentElement.insertBefore(row, sibling);
                 else row.parentElement.insertBefore(sibling, row);
@@ -1021,9 +1102,11 @@
             });
             if (sectionTableBody) {
                 ensureDragHandles();
+                refreshGiftGroups();
                 if (typeof Sortable === 'function') {
                     Sortable.create(sectionTableBody, {
                         handle: '.section-drag-handle',
+                        draggable: 'tr:not([hidden])',
                         animation: 150,
                         ghostClass: 'section-drag-placeholder',
                         onEnd: function (event) {
@@ -1033,7 +1116,7 @@
                         }
                     });
                 }
-                new MutationObserver(() => { ensureDragHandles(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
+                new MutationObserver(() => { ensureDragHandles(); refreshGiftGroups(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
             }
             $('.page-editor-form .nav-tabs').each(function() {
                 var tabs = $(this);
