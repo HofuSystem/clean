@@ -32,6 +32,7 @@ class CategoriesRequest extends FormRequest
 			 "slug"                                                                           =>  ['required','unique:categories,slug,'.$this->id,'string'], 
 			 "translations.en.name"                                                           =>  ['required','string'], 
 			 "translations.ar.name"                                                           =>  ['required','string'], 
+			 "image"                                                                          =>  ['required','string','max:255'],
 			 "type"                                                                           =>  ['required','in:clothes,sales,services,maid,host'], 
 			 "delivery_price"                                                                 =>  ['nullable','numeric'], 
 			 "discount_percent"                                                               =>  ['nullable','numeric'], 
@@ -44,6 +45,7 @@ class CategoriesRequest extends FormRequest
 			 "sub_categories"                                                                 =>  ['nullable','array'], 
 			 "sub_categories.*.translations.en.name"                                          =>  ['required','string'], 
 			 "sub_categories.*.translations.ar.name"                                          =>  ['required','string'], 
+			 "sub_categories.*.image"                                                         =>  ['required','string','max:255'],
 			 "sub_categories.*.type"                                                          =>  ['required','in:clothes,sales,services,maid,host'], 
 			 "sub_categories.*.delivery_price"                                                =>  ['nullable','numeric'], 
 			 "sub_categories.*.discount_percent"                                              =>  ['nullable','numeric'], 
@@ -112,6 +114,8 @@ class CategoriesRequest extends FormRequest
     public function messages()
     {
       return [ 
+			 "image.required" => app()->getLocale() === 'ar' ? 'يرجى اختيار صورة للتصنيف.' : 'Please select a category image.',
+			 "sub_categories.*.image.required" => app()->getLocale() === 'ar' ? 'يرجى اختيار صورة لكل تصنيف فرعي.' : 'Please select an image for each subcategory.',
 		
 			 "translations.en.name.string"                                                             =>  trans('name should be a string'), 
 			 "translations.en.name.required"                                                           =>  trans('name is required'), 

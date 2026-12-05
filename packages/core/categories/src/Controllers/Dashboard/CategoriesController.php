@@ -152,7 +152,8 @@ class CategoriesController extends Controller
             return $this->returnErrorMessage($e->getMessage(),$e->errors(),[],422);
         } catch (\Throwable $e) {
             DB::rollback();
-            return $this->returnErrorMessage(trans('system Error please try again later'). ': ' . $e->getMessage(),[],[],422);
+            report($e);
+            return $this->returnErrorMessage(trans('system Error please try again later'),[],[],422);
         }
     }
     public function duplicateAction(CategoriesRequest $request, $id){
