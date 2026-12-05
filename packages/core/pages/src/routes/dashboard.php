@@ -54,7 +54,7 @@ Route::group(
                     Route::get('import', [PagesController::class, 'importView'])->name('import');
                     Route::post('import', [PagesController::class, 'import'])->name('import');
                     Route::get('export', [PagesController::class, 'export'])->name('export');
-                    Route::get('{id}', [PagesController::class, 'show'])->name('show');
+                    Route::get('{id}', [PagesController::class, 'show'])->whereNumber('id')->name('show');
                     Route::get('{id}/edit', [PagesController::class, 'createOrEdit'])->name('edit');
                     Route::put('{id}/edit', [PagesController::class, 'storeOrUpdate'])->name('edit');
                     Route::delete('{id}/delete', [PagesController::class, 'delete'])->name('delete');

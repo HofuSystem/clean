@@ -27,7 +27,7 @@ class UserAttributionController extends Controller
             'ad_set_id' => 'nullable|string',
             'ad_name' => 'nullable|string',
             'ad_id' => 'nullable|string',
-            'referring_link' => 'nullable|string',
+            'referring_link' => 'nullable|string|max:16000',
             'branch_raw_data' => 'nullable|array',
         ]);
 
