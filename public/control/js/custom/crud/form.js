@@ -228,6 +228,7 @@ const fullToolbar = [
     // Iterate over each form input
     form.find('input, select, textarea').each(function () {
       var input = $(this);
+      if (input.closest('[data-cms-omit="true"]').length) return;
       var name = input.attr('name');
       var value = input.val();
 
@@ -277,6 +278,7 @@ const fullToolbar = [
 
     // Handle divs with custom data
     form.find('div[name]').each(function () {
+      if ($(this).closest('[data-cms-omit="true"]').length) return;
       let name = $(this).attr('name');
       let keys = name
         .replace(/\]/g, '') // Remove closing brackets

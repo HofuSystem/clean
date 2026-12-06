@@ -317,23 +317,23 @@ class ToolHelper
               "gift-benefit-item" => ['has' => ['title', 'description'], 'entity' => []],
               "gift-delivery-item" => ['has' => ['title', 'description'], 'entity' => []],
               "gifts-benefits" => [
-                  'has' => ['title', 'small_title', 'description', 'image'],
+                  'has' => ['title', 'description'],
                   'entity' => []
               ],
               "gifts-occasions" => [
-                  'has' => ['title', 'small_title', 'description', 'image'],
+                  'has' => ['title', 'description'],
                   'entity' => []
               ],
               "gifts-steps" => [
-                  'has' => ['title', 'small_title', 'description'],
+                  'has' => ['title', 'description'],
                   'entity' => []
               ],
               "gifts-faq" => [
-                  'has' => ['title', 'small_title', 'description'],
+                  'has' => ['title', 'description'],
                   'entity' => []
               ],
               "gifts-cta" => [
-                  'has' => ['title', 'small_title', 'description'],
+                  'has' => ['title', 'description'],
                   'entity' => []
               ],
         ];

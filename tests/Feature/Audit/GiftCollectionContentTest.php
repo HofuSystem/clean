@@ -69,6 +69,11 @@ class GiftCollectionContentTest extends IsolatedAuditTestCase
             $this->assertSame(['title', 'small_title', 'description', 'image'], $sections[$template]['has']);
         }
         $this->assertNotContains('image', $sections['gifts-collections']['has']);
+        foreach (['gifts-occasions', 'gifts-benefits', 'gifts-steps', 'gifts-faq', 'gifts-cta'] as $template) {
+            $this->assertSame(['title', 'description'], $sections[$template]['has']);
+        }
+        $this->assertSame(['title', 'small_title', 'description', 'image'], $sections['gifts-hero']['has']);
+        $this->assertSame(['title', 'small_title', 'description'], $sections['gifts-collections']['has']);
         foreach (['gift-occasion-item', 'gift-slot-item', 'gift-step-item', 'gift-faq-item', 'gift-benefit-item', 'gift-delivery-item'] as $template) {
             $this->assertContains('title', $sections[$template]['has']);
         }

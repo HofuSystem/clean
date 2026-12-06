@@ -905,6 +905,7 @@
         .gift-section-table td { vertical-align: middle; }
         .section-order-hint { margin: 4px 0 12px; color: #68758b; font-size: 13px; }
         #page-sections-table .section-drag-handle { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; margin-top: 6px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: #7185a2; cursor: grab; touch-action: none; }
+        #page-sections-table .section-drag-handle[hidden] { display: none; }
         #page-sections-table .section-drag-handle:hover { background: #edf3fa; color: #3f6fae; }
         #page-sections-table .section-drag-handle:active { cursor: grabbing; }
         #page-sections-table .section-drag-handle:focus-visible { outline: 2px solid #3f6fae; outline-offset: 2px; }
@@ -928,7 +929,7 @@
 @push('js')
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
-    <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261206"></script>
+    <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261206-2"></script>
     <script src="{{ asset('control/assets/vendor/libs/sortablejs/sortable.js') }}"></script>
     <script>
         $(document).ready(function() {
@@ -1029,6 +1030,13 @@
             const giftNav = document.querySelector('.gift-section-nav');
             const giftHeading = document.querySelector('.gift-group-heading');
             const giftHeadingTemplates = { collections: 'gifts-collections', occasions: 'gifts-occasions', benefits: 'gifts-benefits', steps: 'gifts-steps', faq: 'gifts-faq' };
+            const updateOrderControls = () => {
+                if (!sectionTableBody) return;
+                const visibleRows = [...sectionTableBody.querySelectorAll('tr')].filter(row => !row.hidden && (row.dataset.id || $(row).data('id')));
+                const canReorder = visibleRows.length > 1;
+                sectionTableBody.querySelectorAll('.section-drag-handle').forEach(handle => { handle.hidden = !canReorder; });
+                document.querySelector('.section-order-hint')?.classList.toggle('d-none', !canReorder);
+            };
             let giftHeadingRow = null;
             const giftGroups = {
                 intro: ['gifts-hero'],
@@ -1070,6 +1078,7 @@
                     if (group === 'other') button.hidden = !counts[group];
                 });
                 document.querySelector('.gift-section-empty')?.classList.toggle('d-none', shown > 0);
+                updateOrderControls();
             };
             giftHeading?.querySelector('button').addEventListener('click', () => giftHeadingRow?.querySelector('.edit-item')?.click());
             giftNav?.addEventListener('click', event => {
@@ -1127,6 +1136,7 @@
             if (sectionTableBody) {
                 ensureDragHandles();
                 refreshGiftGroups();
+                updateOrderControls();
                 if (typeof Sortable === 'function') {
                     Sortable.create(sectionTableBody, {
                         handle: '.section-drag-handle',
@@ -1140,7 +1150,7 @@
                         }
                     });
                 }
-                new MutationObserver(() => { ensureDragHandles(); refreshGiftGroups(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
+                new MutationObserver(() => { ensureDragHandles(); refreshGiftGroups(); updateOrderControls(); syncSectionOrder(); }).observe(sectionTableBody, { childList: true });
             }
             $('.page-editor-form .nav-tabs, #sectionsModal .nav-tabs').each(function() {
                 var tabs = $(this);
@@ -1179,6 +1189,12 @@
 
             $('#page_id-template').change(function() {
                 var template = $(this).val();
+                var fields = ['title', 'small_title', 'description', 'image', 'video'];
+                var giftTemplate = typeof template === 'string' && (template.startsWith('gift-') || template.startsWith('gifts-'));
+                fields.forEach(function (field) {
+                    var omit = giftTemplate && sectionsData[template] && !sectionsData[template].has.includes(field);
+                    $('#' + field + '-div').attr('data-cms-omit', omit ? 'true' : 'false');
+                });
                 $('#title-div').hide();
                 $('#small_title-div').hide();
                 $('#description-div').hide();
