@@ -185,7 +185,7 @@ const fullToolbar = [
           text: response.message,
           icon: "success",
           buttonsStyling: false,
-          confirmButtonText: "Ok",
+          confirmButtonText: $('html').attr('lang') === 'ar' ? 'حسناً' : 'OK',
           customClass: {
             confirmButton: "btn fw-bold btn-success",
           }
@@ -556,7 +556,7 @@ const fullToolbar = [
               text: response.message,
               icon: "success",
               buttonsStyling: false,
-              confirmButtonText: "Ok",
+              confirmButtonText: $('html').attr('lang') === 'ar' ? 'حسناً' : 'OK',
               customClass: {
                 confirmButton: "btn fw-bold btn-success",
               }
@@ -614,7 +614,7 @@ const fullToolbar = [
               text: response.message,
               icon: "success",
               buttonsStyling: false,
-              confirmButtonText: "Ok",
+              confirmButtonText: $('html').attr('lang') === 'ar' ? 'حسناً' : 'OK',
               customClass: {
                 confirmButton: "btn fw-bold btn-success",
               }
@@ -626,7 +626,7 @@ const fullToolbar = [
                 }
                 location.reload();
               } else {
-                tr = createRaw(display, data, response.entity.updateUrl, response.entity.deleteUrl)
+                tr = createRaw(display, modal.attr('id') === 'sectionsModal' ? response.entity : data, response.entity.updateUrl, response.entity.deleteUrl)
                 $('.items-container tr.active').replaceWith(tr);
                 $(".items-container table[orderable] tr.active").tableDnD({
                   onDragClass: "myDragClass",
@@ -738,7 +738,12 @@ const fullToolbar = [
         success: function (response) {
           $('#' + modelID).modal('hide');
           $('.items-container tr.active').remove();
-
+          if (modelID === 'sectionsDeleteModel') {
+            Swal.fire({ text: response.message, icon: 'success', confirmButtonText: $('html').attr('lang') === 'ar' ? 'حسناً' : 'OK' });
+          }
+        },
+        error: function (jqXHR, textStatus, errorThrown) {
+          if (modelID === 'sectionsDeleteModel') handleAjaxError(jqXHR, textStatus, errorThrown);
         }
       });
     } else {

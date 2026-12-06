@@ -7412,5 +7412,9 @@
     "of": "من أصل",
     "results": "نتيجة",
     "Pagination Navigation": "التنقل بين الصفحات",
-    "Go to page :page": "الانتقال إلى الصفحة :page"
+    "Go to page :page": "الانتقال إلى الصفحة :page",
+    "Delete sections": "حذف القسم",
+    "Are you sure you want to delete the sections": "هل أنت متأكد من حذف هذا العنصر",
+    "sections saved": "تم حفظ القسم بنجاح",
+    "sections deleted": "تم حذف القسم بنجاح"
 }

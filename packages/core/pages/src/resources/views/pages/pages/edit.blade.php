@@ -219,6 +219,10 @@
                                                 <button type="button" class="gift-section-tab" data-gift-group="{{ $group }}" aria-pressed="false">{{ $groupLabel[app()->getLocale() === 'ar' ? 0 : 1] }} <span class="gift-section-count"></span></button>
                                             @endforeach
                                         </div>
+                                        <div class="gift-group-heading d-none">
+                                            <div><span class="gift-group-heading-label">{{ app()->getLocale() === 'ar' ? 'عنوان القسم' : 'Section heading' }}</span><strong></strong></div>
+                                            <button type="button" class="btn btn-outline-primary gift-group-heading-edit">{{ app()->getLocale() === 'ar' ? 'تعديل العنوان والوصف' : 'Edit heading and description' }}</button>
+                                        </div>
                                         <p class="gift-section-empty d-none">{{ app()->getLocale() === 'ar' ? 'لا توجد عناصر في هذا القسم.' : 'There are no items in this section.' }}</p>
                                     @endif
                                     <p class="section-order-hint">{{ app()->getLocale() === 'ar' ? 'اسحب علامة الترتيب لنقل القسم، ثم اضغط إرسال لحفظ الترتيب.' : 'Drag the reorder handle to move a section, then submit to save the order.' }}</p>
@@ -893,6 +897,8 @@
         .gift-section-tab:focus-visible { outline: 2px solid #315d9b; outline-offset: 2px; }
         .gift-section-count { color: #7185a2; font-size: 12px; margin-inline-start: 4px; }
         .gift-section-empty { color: #68758b; margin: 12px 0; }
+        .gift-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid #dbe4f1; border-radius: 9px; background: #f6f9fe; }
+        .gift-group-heading-label { display: block; color: #68758b; font-size: 12px; margin-bottom: 4px; }
         #page-sections-table tr[hidden], .gift-section-tab[hidden] { display: none !important; }
         .gift-section-table-ar :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)),
         .gift-section-table-en :is(th,td):is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(7)) { display: none; }
@@ -922,7 +928,7 @@
 @push('js')
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
-    <script src="{{ asset('control') }}/js/custom/crud/form.js"></script>
+    <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261206"></script>
     <script src="{{ asset('control/assets/vendor/libs/sortablejs/sortable.js') }}"></script>
     <script>
         $(document).ready(function() {
@@ -1021,6 +1027,9 @@
             const sectionTableBody = document.querySelector('#page-sections-table tbody');
             const orderInputs = document.getElementById('section-order-inputs');
             const giftNav = document.querySelector('.gift-section-nav');
+            const giftHeading = document.querySelector('.gift-group-heading');
+            const giftHeadingTemplates = { collections: 'gifts-collections', occasions: 'gifts-occasions', benefits: 'gifts-benefits', steps: 'gifts-steps', faq: 'gifts-faq' };
+            let giftHeadingRow = null;
             const giftGroups = {
                 intro: ['gifts-hero'],
                 collections: ['gifts-collections', 'gifts-collection-bouquet', 'gifts-collection-vase', 'gift-collection-item'],
@@ -1035,13 +1044,25 @@
                 if (!giftNav || !sectionTableBody) return;
                 const counts = {};
                 let shown = 0;
+                giftHeadingRow = null;
                 sectionTableBody.querySelectorAll('tr').forEach(row => {
                     const template = row.dataset.sectionTemplate || $(row).data('data')?.template;
                     const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';
+                    const isHeading = giftHeadingTemplates[group] === template;
+                    if (isHeading && group === selectedGiftGroup) giftHeadingRow = row;
+                    if (isHeading) { row.hidden = true; return; }
                     counts[group] = (counts[group] || 0) + 1;
                     row.hidden = group !== selectedGiftGroup;
                     if (!row.hidden) shown++;
                 });
+                if (giftHeading) {
+                    giftHeading.classList.toggle('d-none', !giftHeadingRow);
+                    if (giftHeadingRow) {
+                        const titleIndex = document.documentElement.lang === 'ar' ? 0 : 3;
+                        giftHeading.querySelector('strong').textContent = giftHeadingRow.cells[titleIndex]?.textContent?.trim() || '';
+                        giftHeading.querySelector('button').hidden = !giftHeadingRow.querySelector('.edit-item');
+                    }
+                }
                 giftNav.querySelectorAll('[data-gift-group]').forEach(button => {
                     const group = button.dataset.giftGroup;
                     button.setAttribute('aria-pressed', group === selectedGiftGroup ? 'true' : 'false');
@@ -1050,6 +1071,7 @@
                 });
                 document.querySelector('.gift-section-empty')?.classList.toggle('d-none', shown > 0);
             };
+            giftHeading?.querySelector('button').addEventListener('click', () => giftHeadingRow?.querySelector('.edit-item')?.click());
             giftNav?.addEventListener('click', event => {
                 const button = event.target.closest('[data-gift-group]');
                 if (!button) return;

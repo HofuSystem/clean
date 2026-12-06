@@ -5887,5 +5887,9 @@
     "Add excluded delivery periods": "Add Excluded Delivery Periods",
     "Edit excluded delivery periods": "Edit Excluded Delivery Periods",
     "Excluded periods": "Excluded periods",
-    "No excluded delivery periods": "No excluded delivery periods."
+    "No excluded delivery periods": "No excluded delivery periods.",
+    "Delete sections": "Delete section",
+    "Are you sure you want to delete the sections": "Are you sure you want to delete this item",
+    "sections saved": "Section saved successfully",
+    "sections deleted": "Section deleted successfully"
 }
