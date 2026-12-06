@@ -184,11 +184,6 @@
                                 </div>
                                 @if (($item?->slug ?? '') === 'gifts')</details>@endif
                             </div>
-                            @if (($item?->slug ?? '') === 'home')
-                                @can('dashboard.testimonials.index')
-                                    <div class="col-12 mb-4">@include('pages::pages.pages.partials.testimonial-editor', ['testimonials' => $testimonials])</div>
-                                @endcan
-                            @endif
                             @if (($item?->slug ?? '') === 'app')
                                 @can('dashboard.features.index')
                                     <div class="col-12 mb-4">@include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageAppFeatures, 'featureMode' => 'b2c'])</div>
@@ -199,41 +194,69 @@
                                     <div class="col-12 mb-4">@include('pages::pages.pages.partials.contact-inbox', ['pageContactRequests' => $pageContactRequests])</div>
                                 @endcan
                             @endif
-                            @if (in_array($item?->slug ?? '', ['faq', 'why-us', 'b2b'], true))
-                                <div class="col-12 mb-4">
-                                    @if ($item->slug === 'faq')
-                                        @can('dashboard.faqs.index')
-                                            @include('pages::pages.pages.partials.faq-editor', ['pageFaqs' => $pageFaqs])
-                                        @endcan
-                                    @elseif ($item->slug === 'why-us')
-                                        @can('dashboard.comparisons.index')
-                                            @include('pages::pages.pages.partials.comparison-editor', ['pageComparisons' => $pageComparisons])
-                                        @endcan
-                                    @else
-                                        @can('dashboard.features.index')
-                                            @include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageSectors])
-                                        @endcan
-                                    @endif
-                                </div>
-                            @endif
                             <div class="form-group mb-3 col-md-12">
                                 <div class="mt-3 items-container" data-items-on       =   "page_id"
                                     data-items-name     =   "sections" data-items-from     =   "sections">
 
                                     <h3>{{ trans('sections') }}</h3>
-                                    @if (($item?->slug ?? '') === 'gifts')
+                                    @php
+                                        $editorGroups = match ($item?->slug ?? '') {
+                                            'gifts' => [
+                                                'intro' => ['المقدمة', 'Introduction', ['gifts-hero']],
+                                                'collections' => ['تشكيلتنا', 'Collections', ['gifts-collections', 'gifts-collection-bouquet', 'gifts-collection-vase', 'gift-collection-item'], 'gifts-collections'],
+                                                'occasions' => ['المناسبات', 'Occasions', ['gifts-occasions', 'gift-occasion-item'], 'gifts-occasions'],
+                                                'benefits' => ['مميزات الإهداء والمواعيد', 'Gift features and times', ['gifts-benefits', 'gift-benefit-item', 'gift-delivery-item', 'gift-slot-item'], 'gifts-benefits'],
+                                                'steps' => ['خطوات الطلب', 'Ordering steps', ['gifts-steps', 'gift-step-item'], 'gifts-steps'],
+                                                'faq' => ['الأسئلة الشائعة', 'FAQs', ['gifts-faq', 'gift-faq-item'], 'gifts-faq'],
+                                                'cta' => ['الرسالة الختامية', 'Closing message', ['gifts-cta']],
+                                            ],
+                                            'home' => [
+                                                'intro' => ['المقدمة', 'Introduction', ['hero', 'home-hero-stat', 'home-hero-fact']],
+                                                'orders' => ['طرق الطلب', 'Ordering methods', ['order-modes', 'home-order-item'], 'order-modes'],
+                                                'pricing' => ['الحقائب الاقتصادية', 'Laundry bags', ['pricing']],
+                                                'why' => ['لماذا كلين ستيشن', 'Why Clean Station', ['why-us', 'home-why-item'], 'why-us'],
+                                                'journey' => ['رحلة العناية', 'Care journey', ['services', 'home-journey-item'], 'services'],
+                                                'stats' => ['الإحصائيات', 'Statistics', ['home-stat-item', 'home-duration-stat']],
+                                                'app' => ['التطبيق', 'App', ['app-features', 'home-app-item'], 'app-features'],
+                                                'reviews' => ['آراء العملاء', 'Testimonials', ['testimonials']],
+                                                'faq' => ['الأسئلة الشائعة', 'FAQs', ['faq', 'home-faq-item'], 'faq'],
+                                                'cta' => ['رسالة الجوال', 'Mobile message', ['home-mobile-cta']],
+                                            ],
+                                            'b2b' => [
+                                                'intro' => ['المقدمة وقطاعات الأعمال', 'Introduction and sectors', ['b2b']],
+                                                'lms' => ['نظام إدارة الغسيل', 'Laundry management', ['b2b-lms-copy', 'b2b-lms-feature-item'], 'b2b-lms-copy'],
+                                                'demo' => ['نموذج لوحة الأعمال', 'Dashboard example', ['b2b-demo-copy', 'b2b-demo-metric', 'b2b-demo-batch'], 'b2b-demo-copy'],
+                                                'hosts' => ['مضيفو الشقق', 'Apartment hosts', ['b2b-host-copy', 'b2b-host-demo-copy', 'b2b-host-feature-item'], 'b2b-host-copy'],
+                                                'contract' => ['طلب عقد الأعمال', 'Business contract', ['b2b-contract-item']],
+                                            ],
+                                            'pricing' => [
+                                                'intro' => ['المقدمة والمميزات', 'Introduction and highlights', ['pricing', 'pricing-highlight-item'], 'pricing'],
+                                                'delivery' => ['الاستلام والتوصيل', 'Pickup and delivery', ['pricing-policy-copy', 'pricing-slots-copy', 'pricing-slot-item']],
+                                                'carpets' => ['حاسبة السجاد', 'Carpet calculator', ['pricing-carpet-copy']],
+                                                'bags' => ['الحقائب والقطع الإضافية', 'Bags and extra items', ['pricing-extra-bag-copy']],
+                                            ],
+                                            'coverage', 'riyadh' => [
+                                                'intro' => ['المقدمة والمميزات', 'Introduction and highlights', ['coverage', 'coverage-highlight-item'], 'coverage'],
+                                                'areas' => ['المدن والأحياء', 'Cities and districts', ['coverage-soon', 'coverage-soon-tab', 'coverage-not-found']],
+                                                'cta' => ['الرسالة الختامية', 'Closing message', ['coverage-bottom-copy']],
+                                            ],
+                                            'services' => [
+                                                'intro' => ['المقدمة والخدمات', 'Introduction and services', ['services', 'service-card'], 'services'],
+                                            ],
+                                            'faq' => [
+                                                'intro' => ['الأسئلة الشائعة', 'FAQs', ['faq'], 'faq'],
+                                            ],
+                                            'why-us' => [
+                                                'intro' => ['لماذا تختارنا والمقارنة', 'Why choose us and comparison', ['why-us'], 'why-us'],
+                                            ],
+                                            default => [],
+                                        };
+                                        if ($editorGroups) $editorGroups['other'] = ['أقسام أخرى', 'Other sections', []];
+                                    @endphp
+                                    @if ($editorGroups)
                                         <p class="gift-section-intro">{{ app()->getLocale() === 'ar' ? 'اختر جزء الصفحة الذي تريد تعديله، وستظهر عناصره فقط.' : 'Choose a page section to see and edit its content.' }}</p>
                                         <div class="gift-section-nav" aria-label="{{ app()->getLocale() === 'ar' ? 'أقسام صفحة الهدايا' : 'Gift page sections' }}">
-                                            @foreach ([
-                                                'intro' => ['المقدمة', 'Introduction'],
-                                                'collections' => ['تشكيلتنا', 'Collections'],
-                                                'occasions' => ['المناسبات', 'Occasions'],
-                                                'benefits' => ['مميزات الإهداء والمواعيد', 'Gift features and times'],
-                                                'steps' => ['خطوات الطلب', 'Ordering steps'],
-                                                'faq' => ['الأسئلة الشائعة', 'FAQs'],
-                                                'cta' => ['الرسالة الختامية', 'Closing message'],
-                                                'other' => ['أقسام أخرى', 'Other sections'],
-                                            ] as $group => $groupLabel)
+                                            @foreach ($editorGroups as $group => $groupLabel)
                                                 <button type="button" class="gift-section-tab" data-gift-group="{{ $group }}" aria-pressed="false">{{ $groupLabel[app()->getLocale() === 'ar' ? 0 : 1] }} <span class="gift-section-count"></span></button>
                                             @endforeach
                                         </div>
@@ -241,6 +264,41 @@
                                             <div><span class="gift-group-heading-label">{{ app()->getLocale() === 'ar' ? 'عنوان القسم' : 'Section heading' }}</span><strong></strong></div>
                                             <button type="button" class="btn btn-outline-primary gift-group-heading-edit">{{ app()->getLocale() === 'ar' ? 'تعديل العنوان والوصف' : 'Edit heading and description' }}</button>
                                         </div>
+                                        @if (($item?->slug ?? '') === 'home')
+                                            @can('dashboard.testimonials.index')
+                                                <div class="page-group-resource" data-group="reviews" hidden>
+                                                    <p>{{ app()->getLocale() === 'ar' ? 'هذه الآراء محفوظة في قاعدة البيانات وتظهر هنا من سجل آراء العملاء.' : 'These reviews come from the customer reviews database.' }}</p>
+                                                    @include('pages::pages.pages.partials.testimonial-editor', ['testimonials' => $testimonials])
+                                                </div>
+                                            @endcan
+                                        @elseif (($item?->slug ?? '') === 'b2b')
+                                            @can('dashboard.features.index')
+                                                <div class="page-group-resource" data-group="intro" hidden>
+                                                    <p>{{ app()->getLocale() === 'ar' ? 'بطاقات القطاعات محفوظة في قاعدة البيانات.' : 'Sector cards come from the database.' }}</p>
+                                                    @include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageSectors])
+                                                </div>
+                                            @endcan
+                                        @elseif (($item?->slug ?? '') === 'pricing')
+                                            <div class="page-group-resource" data-group="intro" hidden>{{ app()->getLocale() === 'ar' ? 'قائمة القطع والخدمات وأسعارها تأتي من بيانات المنتجات والأسعار في النظام.' : 'The item and service prices come from the system’s product and pricing data.' }}</div>
+                                            <div class="page-group-resource" data-group="bags" hidden>{{ app()->getLocale() === 'ar' ? 'الحقائب وأسعارها تُعرض من بيانات المنتجات والأسعار في النظام.' : 'Bags and prices come from the system’s product and pricing data.' }}</div>
+                                            <div class="page-group-resource" data-group="carpets" hidden>{{ app()->getLocale() === 'ar' ? 'سعر المتر المستخدم في الحاسبة يأتي من بيانات الأسعار في النظام.' : 'The calculator price per meter comes from the system’s pricing data.' }}</div>
+                                        @elseif (in_array($item?->slug ?? '', ['coverage', 'riyadh'], true))
+                                            <div class="page-group-resource" data-group="areas" hidden>{{ app()->getLocale() === 'ar' ? 'المدن والأحياء المعروضة تأتي من بيانات التغطية في النظام.' : 'Cities and districts come from the system’s coverage data.' }}</div>
+                                        @elseif (($item?->slug ?? '') === 'faq')
+                                            @can('dashboard.faqs.index')
+                                                <div class="page-group-resource" data-group="intro" hidden>
+                                                    <p>{{ app()->getLocale() === 'ar' ? 'الأسئلة والإجابات محفوظة في قاعدة البيانات.' : 'Questions and answers come from the database.' }}</p>
+                                                    @include('pages::pages.pages.partials.faq-editor', ['pageFaqs' => $pageFaqs])
+                                                </div>
+                                            @endcan
+                                        @elseif (($item?->slug ?? '') === 'why-us')
+                                            @can('dashboard.comparisons.index')
+                                                <div class="page-group-resource" data-group="intro" hidden>
+                                                    <p>{{ app()->getLocale() === 'ar' ? 'عناصر المقارنة محفوظة في قاعدة البيانات.' : 'Comparison items come from the database.' }}</p>
+                                                    @include('pages::pages.pages.partials.comparison-editor', ['pageComparisons' => $pageComparisons])
+                                                </div>
+                                            @endcan
+                                        @endif
                                         <p class="gift-section-empty d-none">{{ app()->getLocale() === 'ar' ? 'لا توجد عناصر في هذا القسم.' : 'There are no items in this section.' }}</p>
                                     @endif
                                     <p class="section-order-hint">{{ app()->getLocale() === 'ar' ? 'اسحب علامة الترتيب لنقل القسم، ثم اضغط إرسال لحفظ الترتيب.' : 'Drag the reorder handle to move a section, then submit to save the order.' }}</p>
@@ -248,7 +306,7 @@
                                             class="fas fa-plus"></i></button>
                                     <hr>
                                     <div class="table-responsive ">
-                                        <table class="table table-striped table-hover text-center {{ ($item?->slug ?? '') === 'gifts' ? 'gift-section-table gift-section-table-'.app()->getLocale() : '' }}" id="page-sections-table">
+                                        <table class="table table-striped table-hover text-center {{ $editorGroups ? 'gift-section-table gift-section-table-'.app()->getLocale() : '' }}" id="page-sections-table">
                                             <thead class="table-primary">
                                                 <tr>
 
@@ -1067,7 +1125,8 @@
             const orderInputs = document.getElementById('section-order-inputs');
             const giftNav = document.querySelector('.gift-section-nav');
             const giftHeading = document.querySelector('.gift-group-heading');
-            const giftHeadingTemplates = { collections: 'gifts-collections', occasions: 'gifts-occasions', benefits: 'gifts-benefits', steps: 'gifts-steps', faq: 'gifts-faq' };
+            const editorGroups = @json($editorGroups);
+            const giftHeadingTemplates = Object.fromEntries(Object.entries(editorGroups).filter(([, group]) => group[3]).map(([key, group]) => [key, group[3]]));
             const updateOrderControls = () => {
                 if (!sectionTableBody) return;
                 const visibleRows = [...sectionTableBody.querySelectorAll('tr')].filter(row => !row.hidden && (row.dataset.id || $(row).data('id')));
@@ -1076,16 +1135,8 @@
                 document.querySelector('.section-order-hint')?.classList.toggle('d-none', !canReorder);
             };
             let giftHeadingRow = null;
-            const giftGroups = {
-                intro: ['gifts-hero'],
-                collections: ['gifts-collections', 'gifts-collection-bouquet', 'gifts-collection-vase', 'gift-collection-item'],
-                occasions: ['gifts-occasions', 'gift-occasion-item'],
-                benefits: ['gifts-benefits', 'gift-benefit-item', 'gift-delivery-item', 'gift-slot-item'],
-                steps: ['gifts-steps', 'gift-step-item'],
-                faq: ['gifts-faq', 'gift-faq-item'],
-                cta: ['gifts-cta']
-            };
-            let selectedGiftGroup = 'intro';
+            const giftGroups = Object.fromEntries(Object.entries(editorGroups).map(([key, group]) => [key, group[2]]));
+            let selectedGiftGroup = Object.keys(giftGroups)[0] || 'other';
             const sectionTemplate = row => row.dataset.sectionTemplate || $(row).data('data')?.template;
             const refreshGiftGroups = () => {
                 if (!giftNav || !sectionTableBody) return;
@@ -1112,13 +1163,17 @@
                         giftHeading.querySelector('button').hidden = !giftHeadingRow.querySelector('.edit-item');
                     }
                 }
+                document.querySelectorAll('.page-group-resource').forEach(panel => {
+                    counts[panel.dataset.group] = (counts[panel.dataset.group] || 0) + panel.querySelectorAll('.page-faq-entry').length;
+                    panel.hidden = panel.dataset.group !== selectedGiftGroup;
+                });
                 giftNav.querySelectorAll('[data-gift-group]').forEach(button => {
                     const group = button.dataset.giftGroup;
                     button.setAttribute('aria-pressed', group === selectedGiftGroup ? 'true' : 'false');
                     button.querySelector('.gift-section-count').textContent = `(${counts[group] || 0})`;
                     if (group === 'other') button.hidden = !counts[group];
                 });
-                document.querySelector('.gift-section-empty')?.classList.toggle('d-none', shown > 0);
+                document.querySelector('.gift-section-empty')?.classList.toggle('d-none', shown > 0 || !!document.querySelector('.page-group-resource:not([hidden])'));
                 updateOrderControls();
             };
             giftHeading?.querySelector('button').addEventListener('click', () => giftHeadingRow?.querySelector('.edit-item')?.click());
@@ -1127,6 +1182,9 @@
                 if (!button) return;
                 selectedGiftGroup = button.dataset.giftGroup;
                 refreshGiftGroups();
+            });
+            document.querySelectorAll('.page-group-resource .page-faq-list').forEach(list => {
+                new MutationObserver(refreshGiftGroups).observe(list, { childList: true });
             });
             const slotLabels = {
                 remove: @json(app()->getLocale() === 'ar' ? 'حذف' : 'Delete'),
@@ -1327,9 +1385,8 @@
             $('#page_id-template').change(function() {
                 var template = $(this).val();
                 var fields = ['title', 'small_title', 'description', 'image', 'video'];
-                var giftTemplate = typeof template === 'string' && (template.startsWith('gift-') || template.startsWith('gifts-'));
                 fields.forEach(function (field) {
-                    var omit = giftTemplate && sectionsData[template] && !sectionsData[template].has.includes(field);
+                    var omit = sectionsData[template] && !sectionsData[template].has.includes(field);
                     $('#' + field + '-div').attr('data-cms-omit', omit ? 'true' : 'false');
                 });
                 $('#title-div').hide();
