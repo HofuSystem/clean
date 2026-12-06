@@ -323,7 +323,7 @@
                                                                 ];
                                                                 $label = $contentTemplateLabels[$sItem->template] ?? null;
                                                             @endphp
-                                                            {{ $label ? $label[app()->getLocale() === 'ar' ? 0 : 1] : trans($sItem->template) }}
+                                                            {{ $label ? $label[app()->getLocale() === 'ar' ? 0 : 1] : (blank($sItem->template) ? (app()->getLocale() === 'ar' ? 'بدون قالب' : 'No template') : trans($sItem->template)) }}
                                                         </td>
                                                         <td class="options">
                                                             {!! $sItem->itemsActions !!}
