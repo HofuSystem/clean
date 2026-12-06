@@ -763,6 +763,11 @@
                                                 </div>
                                             @endif
                                             @if (($item?->slug ?? '') === 'home')
+                                                <div class="col-12 home-hero-items d-none">
+                                                    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل النقاط والأرقام هنا. يُحفظ كل عنصر بزر الحفظ الخاص به، وتُحفظ المقدمة بزر إرسال.' : 'Edit points and statistics here. Save each item with its own button and submit to save the introduction.' }}</p>
+                                                    @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-fact'])
+                                                    @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-stat'])
+                                                </div>
                                                 <div class="col-12 home-stat-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'اكتب قيمة الرقم في العنوان الفرعي؛ مدة التسليم تُقرأ من إعدادات نصوص الموقع.' : 'Enter a statistic’s value in the subtitle; delivery duration comes from website settings.' }}</div>
                                                 <div class="col-12 home-hero-fact-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery في العنوان لإظهار حد التوصيل المجاني من الإعدادات.' : 'Use :free_delivery in the title to display the configured free-delivery threshold.' }}</div>
                                                 <div class="col-12 home-faq-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery لحد التوصيل المجاني و:clothes_duration لمدة الملابس في الإجابة.' : 'Use :free_delivery and :clothes_duration in the answer for the configured values.' }}</div>
@@ -1019,7 +1024,7 @@
 @endpush
 @push('js')
     @if (in_array($item?->slug ?? '', ['home', 'faq', 'why-us', 'b2b', 'contact', 'app'], true))
-        <script src="{{ asset('control/js/custom/page-faq-editor.js') }}" defer></script>
+        <script src="{{ asset('control/js/custom/page-faq-editor.js') }}?v=20261206-hero-1" defer></script>
     @endif
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
@@ -1087,6 +1092,7 @@
                 $('.home-order-fields').toggleClass('d-none', $('#page_id-template').val() !== 'home-order-item');
                 $('.home-stat-note').toggleClass('d-none', !['home-stat-item', 'home-duration-stat', 'home-hero-stat'].includes($('#page_id-template').val()));
                 $('.home-hero-fact-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-hero-fact');
+                $('.home-hero-items').toggleClass('d-none', $('#page_id-template').val() !== 'hero');
                 $('.home-faq-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-faq-item');
             };
             $(document).on('change', '#page_id-template', updateHomeCardIcon);
@@ -1144,8 +1150,10 @@
                 let shown = 0;
                 giftHeadingRow = null;
                 const hasDeliveryCard = [...sectionTableBody.querySelectorAll('tr')].some(row => sectionTemplate(row) === 'gift-delivery-item');
+                const hasHomeHero = @json(($item?->slug ?? '') === 'home') && [...sectionTableBody.querySelectorAll('tr')].some(row => sectionTemplate(row) === 'hero');
                 sectionTableBody.querySelectorAll('tr').forEach(row => {
                     const template = sectionTemplate(row);
+                    if (hasHomeHero && ['home-hero-fact', 'home-hero-stat'].includes(template)) { row.hidden = true; return; }
                     const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';
                     const isHeading = giftHeadingTemplates[group] === template;
                     if (isHeading && group === selectedGiftGroup) giftHeadingRow = row;
@@ -1185,6 +1193,25 @@
             });
             document.querySelectorAll('.page-group-resource .page-faq-list').forEach(list => {
                 new MutationObserver(refreshGiftGroups).observe(list, { childList: true });
+            });
+            document.addEventListener('page-hero-item-change', event => {
+                if (!sectionTableBody) return;
+                const { entity, deletedId } = event.detail;
+                const id = String(deletedId || entity?.id || '');
+                let row = [...sectionTableBody.querySelectorAll('tr')].find(candidate => String(candidate.dataset.id) === id);
+                if (deletedId) { row?.remove(); return; }
+                if (!entity) return;
+                if (!row) {
+                    row = document.createElement('tr');
+                    row.dataset.id = id;
+                    row.dataset.sectionTemplate = entity.template;
+                    for (let i = 0; i < 9; i++) row.append(document.createElement('td'));
+                    sectionTableBody.append(row);
+                }
+                $(row).data('data', entity);
+                row.cells[0].textContent = entity.translations?.ar?.title || '';
+                row.cells[3].textContent = entity.translations?.en?.title || '';
+                refreshGiftGroups();
             });
             const slotLabels = {
                 remove: @json(app()->getLocale() === 'ar' ? 'حذف' : 'Delete'),

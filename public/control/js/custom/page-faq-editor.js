@@ -48,6 +48,10 @@ document.querySelectorAll('.page-faq-editor').forEach(editor => {
             const active = entry.querySelector('.page-resource-active');
             if (active) data.append('is_active', active.checked ? '1' : '0');
             if (editor.dataset.staticSection) data.append('section', editor.dataset.staticSection);
+            if (editor.dataset.staticTemplate) {
+                data.append('template', editor.dataset.staticTemplate);
+                data.append('page_id', editor.dataset.pageId);
+            }
             const icon = entry.querySelector('.page-resource-icon');
             if (icon) {
                 if (!icon.value.trim()) { status.textContent = labels.missing; return; }
@@ -69,6 +73,7 @@ document.querySelectorAll('.page-faq-editor').forEach(editor => {
             const response = await result.json();
             if (!result.ok || response.status === false) throw new Error('request failed');
             if (deleting) {
+                if (editor.dataset.staticTemplate) document.dispatchEvent(new CustomEvent('page-hero-item-change', { detail: { deletedId: id } }));
                 entry.remove();
                 const message = document.createElement('p');
                 message.setAttribute('role', 'status');
@@ -76,6 +81,7 @@ document.querySelectorAll('.page-faq-editor').forEach(editor => {
                 list.prepend(message);
             } else {
                 entry.dataset.id = response.entity.id;
+                if (editor.dataset.staticTemplate) document.dispatchEvent(new CustomEvent('page-hero-item-change', { detail: { entity: response.entity } }));
                 const summaryInput = entry.querySelector(`[data-field="${editor.dataset.summaryField}"][data-locale="${ar ? 'ar' : 'en'}"]`) || entry.querySelector(`[data-plain-field="${editor.dataset.summaryField}"]`);
                 entry.querySelector('.page-faq-summary').textContent = summaryInput.value;
                 const deleteButton = entry.querySelector('.page-faq-delete');
