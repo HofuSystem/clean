@@ -265,7 +265,7 @@ $(document).on('click', '.media-gallery .delete-btn', function (e) {
 $('#load-more-media').click(function (e) {
   loadMoreIMediaCenter()
 })
-$('.media-center-load').click(function (e) {
+$(document).on('click', '.media-center-load', function (e) {
   e.preventDefault();
   mediaChooseBtn  = $(this) 
   let max         = $(this).parents('.media-center-group').data('max');

@@ -5,10 +5,12 @@ Source findings below are not a live-order verification.
 
 ## Neighborhood slot exclusions (2026-12-01)
 
-- Dashboard route `dashboard.district-slot-exclusions.*` manages recurring exclusions by district, normalized order type and exact slot start/end time. The management link is next to Delivery Slots in the admin navigation.
-- `CategoryDateTimesService::getDateTimes` filters matching exclusions from the mobile slot response. `OrdersService::createOrder` checks receiving, delivery and execute selections again, so a direct API payload cannot book an excluded slot. The rule is district-wide and repeats daily; it does not vary by date or product category.
+- Production check (2026-12-05, revision `cee9f4d`): the user reported the exclusions table migration completed and confirmed the table exists. The district merge retained the four canonical IDs, and counts of address, map point, order and profile references matched the pre-merge counts. The admin workflow and mobile booking behavior remain unverified on production.
+
+- Dashboard route `dashboard.district-slot-exclusions.*` manages recurring exclusions by district, normalized order type and exact slot start/end time. The management list groups a neighborhood/type together, filters by city, neighborhood, order type and time, and supports adding or editing multiple neighborhoods and periods in one save. The Arabic page follows the existing admin list/table controls and labels the rule as excluded delivery periods by neighborhood.
+- `CategoryDateTimesService::getDateTimes` filters matching exclusions from the mobile slot response for the addressed neighborhood. `OrdersService::createOrder` checks receiving, delivery and execute selections again, so a direct API payload cannot book an excluded slot. The same rule therefore applies to pickup and delivery (and execute where supplied). It is district-wide and repeats daily; it does not vary by date or product category.
 - Storage is `district_slot_exclusions`, model `Core\Categories\Models\DistrictSlotExclusion`. Its migration must run before the feature is available. Production behavior has not been checked.
-- Source inspected at `15668b5d9e783c76743a2bfd56ae617eb29a5d4a` plus working changes. Local check: `git diff --check`; PHP lint and runtime checks were unavailable because PHP is not installed in the current shell. No production verification.
+- Source inspected at `508fb10` plus working changes. Local check: JSON parsing and `git diff --check`; PHP lint and runtime checks were unavailable because PHP is not installed in the current shell. No production verification.
 
 ## Gift recipient account lookup (2026-11-29)
 

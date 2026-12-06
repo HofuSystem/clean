@@ -16,6 +16,10 @@ use Core\Pages\Requests\ImportPagesRequest;
 use Core\Pages\Exports\PagesExport;
 use Core\Pages\Services\PagesService;
 use Core\Pages\Models\Testimonial;
+use Core\Pages\Models\Faq;
+use Core\Pages\Models\Comparison;
+use Core\Pages\Models\Feature;
+use Core\Pages\Models\ContactRequest;
 use Core\Settings\Helpers\ToolHelper;
 
 class PagesController extends Controller
@@ -43,9 +47,24 @@ class PagesController extends Controller
 		$pages = $this->pagesService->selectable(['id']);
         $sectionsData = ToolHelper::sectionsData();
         $testimonials = Testimonial::with('translations')->orderBy('id')->get();
+        $pageFaqs = ($item?->slug === 'faq' && $request->user()?->can('dashboard.faqs.index'))
+            ? Faq::with('translations')->orderByRaw('COALESCE(sort_order, id)')->orderBy('id')->get()
+            : collect();
+        $pageComparisons = ($item?->slug === 'why-us' && $request->user()?->can('dashboard.comparisons.index'))
+            ? Comparison::with('translations')->orderBy('order')->orderBy('id')->get()
+            : collect();
+        $pageSectors = ($item?->slug === 'b2b' && $request->user()?->can('dashboard.features.index'))
+            ? Feature::with('translations')->where('section', 'b2b')->orderByRaw('COALESCE(sort_order, id)')->orderBy('id')->get()
+            : collect();
+        $pageAppFeatures = ($item?->slug === 'app' && $request->user()?->can('dashboard.features.index'))
+            ? Feature::with('translations')->where('section', 'b2c')->orderBy('id')->get()
+            : collect();
+        $pageContactRequests = ($item?->slug === 'contact' && $request->user()?->can('dashboard.contact-requests.index'))
+            ? ContactRequest::latest('id')->paginate(20, ['*'], 'contact_page')->withQueryString()
+            : null;
 
 
-        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials') );
+        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests') );
     }
 
     public function storeOrUpdate(PagesRequest $request, $id = null){

@@ -54,5 +54,5 @@
       media_center_links.add_new  = "{{ route('dashboard.media-center.add-new') }}" 
       media_center_links.delete   = "{{ route('dashboard.media-center.delete') }}" 
     </script>
-    <script src="{{ asset('control') }}/core-assets/media-center/script.js"></script>
+    <script src="{{ asset('control') }}/core-assets/media-center/script.js?v=20261206-1"></script>
 @endpush

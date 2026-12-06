@@ -184,17 +184,35 @@
                                 </div>
                                 @if (($item?->slug ?? '') === 'gifts')</details>@endif
                             </div>
+                            @if (($item?->slug ?? '') === 'home')
+                                @can('dashboard.testimonials.index')
+                                    <div class="col-12 mb-4">@include('pages::pages.pages.partials.testimonial-editor', ['testimonials' => $testimonials])</div>
+                                @endcan
+                            @endif
+                            @if (($item?->slug ?? '') === 'app')
+                                @can('dashboard.features.index')
+                                    <div class="col-12 mb-4">@include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageAppFeatures, 'featureMode' => 'b2c'])</div>
+                                @endcan
+                            @endif
+                            @if (($item?->slug ?? '') === 'contact')
+                                @can('dashboard.contact-requests.index')
+                                    <div class="col-12 mb-4">@include('pages::pages.pages.partials.contact-inbox', ['pageContactRequests' => $pageContactRequests])</div>
+                                @endcan
+                            @endif
                             @if (in_array($item?->slug ?? '', ['faq', 'why-us', 'b2b'], true))
                                 <div class="col-12 mb-4">
                                     @if ($item->slug === 'faq')
-                                        <p>{{ app()->getLocale() === 'ar' ? 'تُدار أسئلة هذه الصفحة وإجاباتها من قائمة الأسئلة الشائعة.' : 'Manage this page’s questions and answers in FAQs.' }}</p>
-                                        <a class="btn btn-outline-primary" href="{{ route('dashboard.faqs.index') }}">{{ app()->getLocale() === 'ar' ? 'إدارة الأسئلة الشائعة' : 'Manage FAQs' }}</a>
+                                        @can('dashboard.faqs.index')
+                                            @include('pages::pages.pages.partials.faq-editor', ['pageFaqs' => $pageFaqs])
+                                        @endcan
                                     @elseif ($item->slug === 'why-us')
-                                        <p>{{ app()->getLocale() === 'ar' ? 'تُدار نقاط المقارنة من القائمة المخصصة لها.' : 'Manage comparison points in their dedicated list.' }}</p>
-                                        <a class="btn btn-outline-primary" href="{{ route('dashboard.comparisons.index') }}">{{ app()->getLocale() === 'ar' ? 'إدارة المقارنة' : 'Manage comparisons' }}</a>
+                                        @can('dashboard.comparisons.index')
+                                            @include('pages::pages.pages.partials.comparison-editor', ['pageComparisons' => $pageComparisons])
+                                        @endcan
                                     @else
-                                        <p>{{ app()->getLocale() === 'ar' ? 'تُدار بطاقات القطاعات من قائمة المميزات.' : 'Manage sector cards in the features list.' }}</p>
-                                        <a class="btn btn-outline-primary" href="{{ route('dashboard.features.index') }}">{{ app()->getLocale() === 'ar' ? 'إدارة بطاقات القطاعات' : 'Manage sector cards' }}</a>
+                                        @can('dashboard.features.index')
+                                            @include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageSectors])
+                                        @endcan
                                     @endif
                                 </div>
                             @endif
@@ -942,6 +960,9 @@
     </style>
 @endpush
 @push('js')
+    @if (in_array($item?->slug ?? '', ['home', 'faq', 'why-us', 'b2b', 'contact', 'app'], true))
+        <script src="{{ asset('control/js/custom/page-faq-editor.js') }}" defer></script>
+    @endif
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
     <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261206-3"></script>
