@@ -81,6 +81,14 @@
     <link rel="stylesheet" href="{{ asset('assets/landing-icons-full.css') }}">
 
     <style>
+        @font-face {
+            font-family: 'Gift Feature Icons';
+            src: url("{{ asset('control/assets/vendor/fonts/fontawesome/fa-solid-900.woff2') }}") format('woff2');
+            font-style: normal;
+            font-weight: 900;
+            font-display: swap;
+        }
+        .features-section .ic .fa-solid { font-family: 'Gift Feature Icons'; font-weight: 900; }
         :root {
             --navy: #1F3364;
             --blue: #027BC0;

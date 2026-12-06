@@ -663,6 +663,12 @@
                                                 <div class="col-12 gift-slot-note d-none text-muted">
                                                     {{ app()->getLocale() === 'ar' ? 'هذه الفترات للعرض على الموقع فقط؛ لا تغيّر المواعيد المتاحة للحجز في التطبيق.' : 'These periods are displayed on the website only and do not change booking availability in the app.' }}
                                                 </div>
+                                                <div class="col-12 gift-delivery-slots d-none mt-3">
+                                                    <h5>{{ app()->getLocale() === 'ar' ? 'فترات التوصيل المعروضة' : 'Displayed delivery periods' }}</h5>
+                                                    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'للعرض على الموقع فقط. احفظ تعديلات البطاقة قبل تعديل فترة، واضغط إرسال أسفل الصفحة لحفظ ترتيب الفترات.' : 'For the website only. Save card changes before editing a period, and submit the page to save the period order.' }}</p>
+                                                    <div class="gift-delivery-slots-list"></div>
+                                                    <button type="button" class="btn btn-outline-primary gift-slot-add mt-2">{{ app()->getLocale() === 'ar' ? 'إضافة فترة' : 'Add period' }}</button>
+                                                </div>
                                                 <div class="col-12 gift-collection-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل صورة هذه البطاقة وعنوانها وعنوانها الفرعي ووصفها هنا. تظهر الصورة الأولى على الموقع.' : 'Edit this card’s image, title, subtitle and description here. The first image appears on the website.' }}</div>
                                                 <div class="col-12 gift-collections-group-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'هذا القسم لعنوان ووصف تشكيلتنا. عدّل صورة كل بطاقة ونصوصها من البطاقة نفسها.' : 'This section controls the collection heading and description. Edit each card’s image and text on the card itself.' }}</div>
                                                 <div class="col-md-6 gift-feature-icon d-none">
@@ -899,6 +905,8 @@
         .gift-section-empty { color: #68758b; margin: 12px 0; }
         .gift-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid #dbe4f1; border-radius: 9px; background: #f6f9fe; }
         .gift-group-heading-label { display: block; color: #68758b; font-size: 12px; margin-bottom: 4px; }
+        .gift-slot-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border-bottom: 1px solid #dbe4f1; }
+        .gift-slot-entry-actions { display: flex; gap: 8px; }
         #page-sections-table tr[hidden], .gift-section-tab[hidden] { display: none !important; }
         .gift-section-table-ar :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)),
         .gift-section-table-en :is(th,td):is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(7)) { display: none; }
@@ -981,6 +989,7 @@
                 $('.gift-slot-note').toggleClass('d-none', $('#page_id-template').val() !== 'gift-slot-item');
                 $('.gift-collection-note').toggleClass('d-none', !collectionCard);
                 $('.gift-collections-group-note').toggleClass('d-none', $('#page_id-template').val() !== 'gifts-collections');
+                $('.gift-delivery-slots').toggleClass('d-none', $('#page_id-template').val() !== 'gift-delivery-item');
                 $('#image-div .media-center-group').data('max', collectionCard ? 1 : 3);
             };
             $(document).on('change', '#page_id-template', updateGiftFeatureIcon);
@@ -1048,17 +1057,20 @@
                 cta: ['gifts-cta']
             };
             let selectedGiftGroup = 'intro';
+            const sectionTemplate = row => row.dataset.sectionTemplate || $(row).data('data')?.template;
             const refreshGiftGroups = () => {
                 if (!giftNav || !sectionTableBody) return;
                 const counts = {};
                 let shown = 0;
                 giftHeadingRow = null;
+                const hasDeliveryCard = [...sectionTableBody.querySelectorAll('tr')].some(row => sectionTemplate(row) === 'gift-delivery-item');
                 sectionTableBody.querySelectorAll('tr').forEach(row => {
-                    const template = row.dataset.sectionTemplate || $(row).data('data')?.template;
+                    const template = sectionTemplate(row);
                     const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';
                     const isHeading = giftHeadingTemplates[group] === template;
                     if (isHeading && group === selectedGiftGroup) giftHeadingRow = row;
                     if (isHeading) { row.hidden = true; return; }
+                    if (template === 'gift-slot-item' && hasDeliveryCard) { row.hidden = true; return; }
                     counts[group] = (counts[group] || 0) + 1;
                     row.hidden = group !== selectedGiftGroup;
                     if (!row.hidden) shown++;
@@ -1086,6 +1098,71 @@
                 if (!button) return;
                 selectedGiftGroup = button.dataset.giftGroup;
                 refreshGiftGroups();
+            });
+            const slotLabels = {
+                edit: @json(app()->getLocale() === 'ar' ? 'تعديل' : 'Edit'),
+                remove: @json(app()->getLocale() === 'ar' ? 'حذف' : 'Delete'),
+                empty: @json(app()->getLocale() === 'ar' ? 'لا توجد فترات توصيل.' : 'No delivery periods.'),
+                up: @json(app()->getLocale() === 'ar' ? 'نقل لأعلى' : 'Move up'),
+                down: @json(app()->getLocale() === 'ar' ? 'نقل لأسفل' : 'Move down'),
+                leave: @json(app()->getLocale() === 'ar' ? 'احفظ تعديلات البطاقة أولاً، فقد تُفقد التعديلات غير المحفوظة. هل تريد المتابعة؟' : 'Save card changes first, as unsaved changes may be lost. Continue?'),
+            };
+            const renderDeliverySlots = () => {
+                const list = document.querySelector('.gift-delivery-slots-list');
+                if (!list || !sectionTableBody) return;
+                list.replaceChildren();
+                const rows = [...sectionTableBody.querySelectorAll('tr')].filter(row => sectionTemplate(row) === 'gift-slot-item');
+                if (!rows.length) { list.textContent = slotLabels.empty; return; }
+                rows.forEach((row, index) => {
+                    const entry = document.createElement('div');
+                    entry.className = 'gift-slot-entry';
+                    const title = document.createElement('span');
+                    title.textContent = row.cells[document.documentElement.lang === 'ar' ? 0 : 3]?.textContent?.trim() || '';
+                    entry.append(title);
+                    const actions = document.createElement('span');
+                    actions.className = 'gift-slot-entry-actions';
+                    [[-1, slotLabels.up], [1, slotLabels.down]].forEach(([direction, label]) => {
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn btn-sm btn-outline-primary';
+                        button.textContent = label;
+                        button.disabled = !rows[index + direction];
+                        button.addEventListener('click', () => {
+                            const target = rows[index + direction];
+                            if (!target) return;
+                            if (direction < 0) row.parentNode.insertBefore(row, target);
+                            else row.parentNode.insertBefore(target, row);
+                            sectionOrderChanged = true;
+                            syncSectionOrder();
+                            renderDeliverySlots();
+                        });
+                        actions.append(button);
+                    });
+                    [['.edit-item', slotLabels.edit], ['.delete-item', slotLabels.remove]].forEach(([selector, label]) => {
+                        if (!row.querySelector(selector)) return;
+                        const button = document.createElement('button');
+                        button.type = 'button';
+                        button.className = 'btn btn-sm btn-outline-primary';
+                        button.textContent = label;
+                        button.addEventListener('click', () => {
+                            if (!window.confirm(slotLabels.leave)) return;
+                            $('#sectionsModal').one('hidden.bs.modal', () => row.querySelector(selector)?.click()).modal('hide');
+                        });
+                        actions.append(button);
+                    });
+                    entry.append(actions);
+                    list.append(entry);
+                });
+            };
+            $('#sectionsModal').on('shown.bs.modal', function () {
+                if ($('#page_id-template').val() === 'gift-delivery-item') renderDeliverySlots();
+            });
+            $('.gift-slot-add').on('click', function () {
+                if (!window.confirm(slotLabels.leave)) return;
+                $('#sectionsModal').one('hidden.bs.modal', function () {
+                    $('.items-container .create-new-items').first().trigger('click');
+                    $('#page_id-template').val('gift-slot-item').trigger('change');
+                }).modal('hide');
             });
             const dragTitle = @json(app()->getLocale() === 'ar' ? 'اسحب لتغيير الترتيب' : 'Drag to reorder');
             const dragLabel = @json(app()->getLocale() === 'ar' ? 'ترتيب القسم: اسحب أو استخدم سهمي الأعلى والأسفل' : 'Reorder section: drag or use up and down arrow keys');

@@ -28,6 +28,13 @@ assert.equal(Object.hasOwn(result.translations, 'en'), false);
 assert.equal(Object.hasOwn(result, 'images'), false);
 
 const blade = fs.readFileSync('packages/core/pages/src/resources/views/pages/pages/edit.blade.php', 'utf8');
+const scriptStart = blade.indexOf('        $(document).ready(function() {');
+const scriptEnd = blade.indexOf('    </script>', scriptStart);
+assert(scriptStart >= 0 && scriptEnd > scriptStart);
+const browserScript = blade.slice(scriptStart, scriptEnd)
+  .replace(/\{!!\s*json_encode\(\$sectionsData\)\s*!!\}/g, '{}')
+  .replace(/@json\(app\(\)->getLocale\(\) === 'ar' \? '[^']*' : '[^']*'\)/g, '"test"');
+new vm.Script(browserScript);
 const orderStart = blade.indexOf('const updateOrderControls = () => {');
 const orderEnd = blade.indexOf('\n            };', orderStart);
 assert(orderStart >= 0 && orderEnd > orderStart);
@@ -40,6 +47,31 @@ const document = { querySelector: () => ({ classList: { toggle: (_name, value) =
 const updateOrder = vm.runInNewContext(`(${orderExpression})`, { sectionTableBody: body, document, $: () => ({ data: () => null }) });
 updateOrder();
 assert.equal(handle.hidden, true);
+
+const groupStart = blade.indexOf('const refreshGiftGroups = () => {');
+const groupEnd = blade.indexOf('\n            };', groupStart);
+assert(groupStart >= 0 && groupEnd > groupStart);
+const groupExpression = blade.slice(blade.indexOf('() =>', groupStart), groupEnd + '\n            }'.length);
+const deliveryRow = { hidden: false, dataset: { sectionTemplate: 'gift-delivery-item' } };
+const slotRow = { hidden: false, dataset: { sectionTemplate: 'gift-slot-item' } };
+let groupRows = [deliveryRow, slotRow];
+const groupContext = {
+  giftNav: { querySelectorAll: () => [] },
+  sectionTableBody: { querySelectorAll: () => groupRows },
+  giftGroups: { benefits: ['gift-delivery-item', 'gift-slot-item'] },
+  giftHeadingTemplates: {}, giftHeadingRow: null, giftHeading: null,
+  selectedGiftGroup: 'benefits',
+  sectionTemplate: row => row.dataset.sectionTemplate,
+  document: { querySelector: () => ({ classList: { toggle: () => {} } }) },
+  updateOrderControls: () => {},
+};
+const refresh = vm.runInNewContext(`(${groupExpression})`, groupContext);
+refresh();
+assert.equal(deliveryRow.hidden, false);
+assert.equal(slotRow.hidden, true);
+groupRows = [slotRow];
+refresh();
+assert.equal(slotRow.hidden, false);
 assert.equal(hintHidden, true);
 rows.push({ hidden: false, dataset: { id: '2' } });
 updateOrder();
