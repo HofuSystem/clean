@@ -33,6 +33,7 @@ const scriptEnd = blade.indexOf('    </script>', scriptStart);
 assert(scriptStart >= 0 && scriptEnd > scriptStart);
 const browserScript = blade.slice(scriptStart, scriptEnd)
   .replace(/\{!!\s*json_encode\(\$sectionsData\)\s*!!\}/g, '{}')
+  .replace(/@json\(auth\(\)->user\(\)\?->can\('[^']+'\) \?\? false\)/g, 'true')
   .replace(/@json\(app\(\)->getLocale\(\) === 'ar' \? '[^']*' : '[^']*'\)/g, '"test"');
 new vm.Script(browserScript);
 const orderStart = blade.indexOf('const updateOrderControls = () => {');

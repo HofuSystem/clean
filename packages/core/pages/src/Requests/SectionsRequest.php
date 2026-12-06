@@ -31,6 +31,7 @@ class SectionsRequest extends FormRequest
     public function rules()
     {
       return [
+         'gift_slots_payload' => ['nullable', 'string', 'max:100000'],
 		 "translations.en.title"        =>  ['required','string'],
 		 "translations.ar.title"        =>  ['required','string'],
 		 "translations.en.small_title"  =>  ['required_if:template,home-stat-item,home-hero-stat,b2b-demo-metric,b2b-demo-batch','nullable','string'],

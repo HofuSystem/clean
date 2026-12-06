@@ -46,11 +46,24 @@ class SectionsController extends Controller
     public function storeOrUpdate(SectionsRequest $request, $id = null){
         try {
             DB::beginTransaction();
+            if ($request->filled('gift_slots_payload') && $id) {
+                $original = \Core\Pages\Models\Section::whereKey($id)->lockForUpdate()->firstOrFail();
+                if ($original->template !== 'gift-delivery-item' || ($request->input('page_id') && (int) $request->input('page_id') !== (int) $original->page_id)) {
+                    throw ValidationException::withMessages(['gift_slots_payload' => trans('Invalid section for this page')]);
+                }
+            }
             $record             = $this->sectionsService->storeOrUpdate($request->all(),$id);
+            $response = [];
+            if ($request->filled('gift_slots_payload')) {
+                app(\Core\Pages\Services\GiftDeliverySlotsService::class)->save($record, $request->input('gift_slots_payload'));
+                $response['gift_slots'] = \Core\Pages\Models\Section::where('page_id', $record->page_id)
+                    ->where('template', 'gift-slot-item')->with('translations')->orderBy('order')->orderBy('id')
+                    ->get()->map(fn ($slot) => $slot->getItemData('sections', true))->all();
+            }
             $record->deleteUrl  = route('dashboard.sections.delete',$record->id);
             $record->updateUrl  = route('dashboard.sections.edit',$record->id);
             DB::commit();
-            return $this->returnData(trans('sections saved'),['entity'=>$record->itemData]);
+            return $this->returnData(trans('sections saved'),['entity'=>$record->itemData] + $response);
         }catch(ValidationException $e){
             DB::rollback();
             return $this->returnErrorMessage($e->getMessage(),$e->errors(),[],422);

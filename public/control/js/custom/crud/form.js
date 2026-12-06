@@ -572,6 +572,7 @@ const fullToolbar = [
               } else {
                 tr = createRaw(display, response.entity, response.entity.updateUrl, response.entity.deleteUrl)
                 $('.items-container.active table').append(tr)
+                if (response.gift_slots) $(document).trigger('page-editor-slots-saved', [response.gift_slots]);
                 $(".items-container.active table[orderable]").tableDnD({
                   onDragClass: "myDragClass",
                   onDragStop: function (table, row) {
@@ -630,6 +631,7 @@ const fullToolbar = [
               } else {
                 tr = createRaw(display, modal.attr('id') === 'sectionsModal' ? response.entity : data, response.entity.updateUrl, response.entity.deleteUrl)
                 $('.items-container tr.active').replaceWith(tr);
+                if (response.gift_slots) $(document).trigger('page-editor-slots-saved', [response.gift_slots]);
                 $(".items-container table[orderable] tr.active").tableDnD({
                   onDragClass: "myDragClass",
                   onDragStop: function (table, row) {

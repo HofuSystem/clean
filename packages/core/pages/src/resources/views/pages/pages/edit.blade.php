@@ -665,9 +665,12 @@
                                                 </div>
                                                 <div class="col-12 gift-delivery-slots d-none mt-3">
                                                     <h5>{{ app()->getLocale() === 'ar' ? 'فترات التوصيل المعروضة' : 'Displayed delivery periods' }}</h5>
-                                                    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'للعرض على الموقع فقط. احفظ تعديلات البطاقة قبل تعديل فترة، واضغط إرسال أسفل الصفحة لحفظ ترتيب الفترات.' : 'For the website only. Save card changes before editing a period, and submit the page to save the period order.' }}</p>
+                                                    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'اسحب لترتيب الفترات، ثم اضغط إرسال لحفظ البطاقة والفترات معًا. هذه الفترات للعرض على الموقع فقط.' : 'Drag to reorder, then submit to save the card and periods together. These periods are for website display only.' }}</p>
                                                     <div class="gift-delivery-slots-list"></div>
+                                                    <div id="gift-slots-payload-wrapper" data-cms-omit="true"><input type="hidden" name="gift_slots_payload"></div>
+                                                    @can('dashboard.sections.create')
                                                     <button type="button" class="btn btn-outline-primary gift-slot-add mt-2">{{ app()->getLocale() === 'ar' ? 'إضافة فترة' : 'Add period' }}</button>
+                                                    @endcan
                                                 </div>
                                                 <div class="col-12 gift-collection-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل صورة هذه البطاقة وعنوانها وعنوانها الفرعي ووصفها هنا. تظهر الصورة الأولى على الموقع.' : 'Edit this card’s image, title, subtitle and description here. The first image appears on the website.' }}</div>
                                                 <div class="col-12 gift-collections-group-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'هذا القسم لعنوان ووصف تشكيلتنا. عدّل صورة كل بطاقة ونصوصها من البطاقة نفسها.' : 'This section controls the collection heading and description. Edit each card’s image and text on the card itself.' }}</div>
@@ -907,6 +910,10 @@
         .gift-group-heading-label { display: block; color: #68758b; font-size: 12px; margin-bottom: 4px; }
         .gift-slot-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border-bottom: 1px solid #dbe4f1; }
         .gift-slot-entry-actions { display: flex; gap: 8px; }
+        .gift-slot-inputs { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; }
+        .gift-slot-inputs input { flex: 1 1 150px; }
+        .gift-slot-drag { border: 0; background: transparent; color: #5579a8; cursor: grab; padding: 8px; touch-action: none; }
+        .gift-slot-drag:focus-visible { outline: 2px solid #3f6fae; }
         #page-sections-table tr[hidden], .gift-section-tab[hidden] { display: none !important; }
         .gift-section-table-ar :is(th,td):is(:nth-child(2),:nth-child(4),:nth-child(5),:nth-child(6),:nth-child(7)),
         .gift-section-table-en :is(th,td):is(:nth-child(1),:nth-child(2),:nth-child(3),:nth-child(5),:nth-child(7)) { display: none; }
@@ -937,7 +944,7 @@
 @push('js')
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
-    <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261206-2"></script>
+    <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261206-3"></script>
     <script src="{{ asset('control/assets/vendor/libs/sortablejs/sortable.js') }}"></script>
     <script>
         $(document).ready(function() {
@@ -990,6 +997,7 @@
                 $('.gift-collection-note').toggleClass('d-none', !collectionCard);
                 $('.gift-collections-group-note').toggleClass('d-none', $('#page_id-template').val() !== 'gifts-collections');
                 $('.gift-delivery-slots').toggleClass('d-none', $('#page_id-template').val() !== 'gift-delivery-item');
+                if ($('#page_id-template').val() !== 'gift-delivery-item') $('#gift-slots-payload-wrapper').attr('data-cms-omit', 'true');
                 $('#image-div .media-center-group').data('max', collectionCard ? 1 : 3);
             };
             $(document).on('change', '#page_id-template', updateGiftFeatureIcon);
@@ -1100,69 +1108,100 @@
                 refreshGiftGroups();
             });
             const slotLabels = {
-                edit: @json(app()->getLocale() === 'ar' ? 'تعديل' : 'Edit'),
                 remove: @json(app()->getLocale() === 'ar' ? 'حذف' : 'Delete'),
                 empty: @json(app()->getLocale() === 'ar' ? 'لا توجد فترات توصيل.' : 'No delivery periods.'),
-                up: @json(app()->getLocale() === 'ar' ? 'نقل لأعلى' : 'Move up'),
-                down: @json(app()->getLocale() === 'ar' ? 'نقل لأسفل' : 'Move down'),
-                leave: @json(app()->getLocale() === 'ar' ? 'احفظ تعديلات البطاقة أولاً، فقد تُفقد التعديلات غير المحفوظة. هل تريد المتابعة؟' : 'Save card changes first, as unsaved changes may be lost. Continue?'),
+                ar: @json(app()->getLocale() === 'ar' ? 'الفترة بالعربية' : 'Period in Arabic'),
+                en: @json(app()->getLocale() === 'ar' ? 'الفترة بالإنجليزية' : 'Period in English'),
+                drag: @json(app()->getLocale() === 'ar' ? 'اسحب أو استخدم سهمي الأعلى والأسفل لترتيب الفترة' : 'Drag or use up and down arrows to reorder'),
+            };
+            const slotPermissions = { edit: @json(auth()->user()?->can('dashboard.sections.edit') ?? false), remove: @json(auth()->user()?->can('dashboard.sections.delete') ?? false) };
+            let slotDraft = [], slotBase = [], slotSortable = null;
+            const slotList = document.querySelector('.gift-delivery-slots-list');
+            const syncSlotPayload = () => {
+                const wrapper = document.getElementById('gift-slots-payload-wrapper');
+                if (!wrapper || !slotList) return;
+                slotDraft = [...slotList.querySelectorAll('.gift-slot-entry')].map(entry => entry.slotData);
+                wrapper.querySelector('input').value = JSON.stringify({ base: slotBase, slots: slotDraft });
+                wrapper.dataset.cmsOmit = 'false';
             };
             const renderDeliverySlots = () => {
-                const list = document.querySelector('.gift-delivery-slots-list');
-                if (!list || !sectionTableBody) return;
-                list.replaceChildren();
-                const rows = [...sectionTableBody.querySelectorAll('tr')].filter(row => sectionTemplate(row) === 'gift-slot-item');
-                if (!rows.length) { list.textContent = slotLabels.empty; return; }
-                rows.forEach((row, index) => {
+                if (!slotList) return;
+                slotList.replaceChildren();
+                if (!slotDraft.length) { slotList.textContent = slotLabels.empty; return; }
+                slotDraft.forEach(slot => {
                     const entry = document.createElement('div');
                     entry.className = 'gift-slot-entry';
-                    const title = document.createElement('span');
-                    title.textContent = row.cells[document.documentElement.lang === 'ar' ? 0 : 3]?.textContent?.trim() || '';
-                    entry.append(title);
-                    const actions = document.createElement('span');
-                    actions.className = 'gift-slot-entry-actions';
-                    [[-1, slotLabels.up], [1, slotLabels.down]].forEach(([direction, label]) => {
-                        const button = document.createElement('button');
-                        button.type = 'button';
-                        button.className = 'btn btn-sm btn-outline-primary';
-                        button.textContent = label;
-                        button.disabled = !rows[index + direction];
-                        button.addEventListener('click', () => {
-                            const target = rows[index + direction];
-                            if (!target) return;
-                            if (direction < 0) row.parentNode.insertBefore(row, target);
-                            else row.parentNode.insertBefore(target, row);
-                            sectionOrderChanged = true;
-                            syncSectionOrder();
-                            renderDeliverySlots();
+                    entry.slotData = slot;
+                    if (slotPermissions.edit && slotDraft.length > 1) {
+                        const handle = document.createElement('button');
+                        handle.type = 'button';
+                        handle.className = 'gift-slot-drag';
+                        handle.setAttribute('aria-label', slotLabels.drag);
+                        handle.title = slotLabels.drag;
+                        handle.innerHTML = '<i class="fas fa-grip-vertical" aria-hidden="true"></i>';
+                        handle.addEventListener('keydown', event => {
+                            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+                            event.preventDefault();
+                            const sibling = event.key === 'ArrowUp' ? entry.previousElementSibling : entry.nextElementSibling;
+                            if (!sibling) return;
+                            if (event.key === 'ArrowUp') slotList.insertBefore(entry, sibling);
+                            else slotList.insertBefore(sibling, entry);
+                            syncSlotPayload();
+                            handle.focus();
                         });
-                        actions.append(button);
+                        entry.append(handle);
+                    }
+                    const inputs = document.createElement('div');
+                    inputs.className = 'gift-slot-inputs';
+                    ['ar', 'en'].forEach(locale => {
+                        const input = document.createElement('input');
+                        input.type = 'text'; input.className = 'form-control';
+                        input.lang = locale; input.dir = locale === 'ar' ? 'rtl' : 'ltr';
+                        input.value = slot[locale]; input.placeholder = slotLabels[locale];
+                        input.setAttribute('aria-label', slotLabels[locale]);
+                        input.disabled = !slotPermissions.edit;
+                        input.addEventListener('input', () => { slot[locale] = input.value; syncSlotPayload(); });
+                        inputs.append(input);
                     });
-                    [['.edit-item', slotLabels.edit], ['.delete-item', slotLabels.remove]].forEach(([selector, label]) => {
-                        if (!row.querySelector(selector)) return;
-                        const button = document.createElement('button');
-                        button.type = 'button';
-                        button.className = 'btn btn-sm btn-outline-primary';
-                        button.textContent = label;
-                        button.addEventListener('click', () => {
-                            if (!window.confirm(slotLabels.leave)) return;
-                            $('#sectionsModal').one('hidden.bs.modal', () => row.querySelector(selector)?.click()).modal('hide');
-                        });
-                        actions.append(button);
-                    });
-                    entry.append(actions);
-                    list.append(entry);
+                    entry.append(inputs);
+                    if (slotPermissions.remove || !slot.id) {
+                        const remove = document.createElement('button');
+                        remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-primary';
+                        remove.textContent = slotLabels.remove;
+                        remove.addEventListener('click', () => { entry.remove(); syncSlotPayload(); renderDeliverySlots(); });
+                        entry.append(remove);
+                    }
+                    slotList.append(entry);
                 });
             };
             $('#sectionsModal').on('shown.bs.modal', function () {
-                if ($('#page_id-template').val() === 'gift-delivery-item') renderDeliverySlots();
+                if ($('#page_id-template').val() !== 'gift-delivery-item' || !slotList) return;
+                const rows = [...sectionTableBody.querySelectorAll('tr')].filter(row => sectionTemplate(row) === 'gift-slot-item');
+                slotBase = rows.map(row => {
+                    const data = $(row).data('data');
+                    return { id: Number(data.id), order: data.order == null ? null : Number(data.order), ar: data.translations?.ar?.title || '', en: data.translations?.en?.title || '' };
+                });
+                slotDraft = slotBase.map(({id, ar, en}) => ({ id, ar, en }));
+                document.getElementById('gift-slots-payload-wrapper').dataset.cmsOmit = 'true';
+                renderDeliverySlots();
+                if (!slotSortable && typeof Sortable === 'function') slotSortable = Sortable.create(slotList, { handle: '.gift-slot-drag', animation: 150, onEnd: syncSlotPayload });
             });
             $('.gift-slot-add').on('click', function () {
-                if (!window.confirm(slotLabels.leave)) return;
-                $('#sectionsModal').one('hidden.bs.modal', function () {
-                    $('.items-container .create-new-items').first().trigger('click');
-                    $('#page_id-template').val('gift-slot-item').trigger('change');
-                }).modal('hide');
+                slotDraft.push({ id: null, ar: '', en: '' });
+                renderDeliverySlots(); syncSlotPayload();
+            });
+            $(document).on('page-editor-slots-saved', function (_event, slots) {
+                if (!sectionTableBody) return;
+                [...sectionTableBody.querySelectorAll('tr')].filter(row => sectionTemplate(row) === 'gift-slot-item').forEach(row => row.remove());
+                slots.forEach(data => {
+                    const row = $('<tr>').attr('data-id', data.id).attr('data-section-template', 'gift-slot-item').data('data', data);
+                    [data.translations?.ar?.title, '', '', data.translations?.en?.title, '', '', '', @json(app()->getLocale() === 'ar' ? 'فترة توصيل الهدايا' : 'Gift delivery period')].forEach(value => row.append($('<td>').text(value || '')));
+                    const actions = $('<div>').addClass('d-flex justify-content-center');
+                    if (slotPermissions.edit) actions.append($('<button type="button">').addClass('btn-operation edit-item mx-1').data('href', data.updateUrl).append($('<i>').addClass('fas fa-pencil-alt')));
+                    if (slotPermissions.remove) actions.append($('<button type="button">').addClass('btn-operation delete-item mx-1').data('href', data.deleteUrl).append($('<i>').addClass('fas fa-trash')));
+                    row.append($('<td>').addClass('options').append(actions));
+                    $(sectionTableBody).append(row);
+                });
             });
             const dragTitle = @json(app()->getLocale() === 'ar' ? 'اسحب لتغيير الترتيب' : 'Drag to reorder');
             const dragLabel = @json(app()->getLocale() === 'ar' ? 'ترتيب القسم: اسحب أو استخدم سهمي الأعلى والأسفل' : 'Reorder section: drag or use up and down arrow keys');
