@@ -1,5 +1,7 @@
 # Order entry points and note handling
 
+Delivery pricing (local changes based on `9ca4c12`, 2026-12-07): mobile order and gift preview use `DeliveryPriceResolver` to accept integer and numeric-string category/city/district IDs while retaining highest-price ordering. At the user's direction, `reCalcOrder` compares the pre-coupon subtotal with the configured global free-delivery threshold. An isolated test covers values around that threshold and a settings change. This affects recalculated existing orders as well as new orders; local changes are not deployed. Preview and recalculation still differ in area-specific rules, and the app's supplied subtotal has not been verified.
+
 Source inspected: 2026-11-10 at `5ef4bfa33270d936d9a6550428cb8452ac047174`.
 Source findings below are not a live-order verification.
 

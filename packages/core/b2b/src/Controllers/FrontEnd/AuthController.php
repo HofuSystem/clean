@@ -10,6 +10,7 @@ use Core\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 
 class AuthController extends Controller
@@ -31,33 +32,30 @@ class AuthController extends Controller
     public function registerStore(RegisterRequest $request)
     {
         try {
-            // Create user with inactive status
-            $user = User::create([
-                'fullname' => $request->company_name . ' ' . $request->contact_person . ' ' . $request->monthly_items,
-                'phone' => $request->phone,
-                'password' => \Str::random(10),
-                'business_field' => $request->type,
-                'is_active' => false, // Set user as inactive
-            ]);
-            $role = Role::withTrashed()->where('name', 'company')->first();
-            if ($role->trashed()) {
-                $role->restore();
-            }
-            if (!$role) {
-                $role = Role::updateOrCreate(['name' => 'company'], [
-                    'name' => 'company',
-                    'guard_name' => 'api',
-                    'translations' => [
-                        'ar' => [
-                            'title' => 'الشركة',
-                        ],
-                        'en' => [
-                            'title' => 'Company',
-                        ],
-                    ],
+            DB::transaction(function () use ($request): void {
+                $user = User::create([
+                    'fullname' => $request->company_name . ' ' . $request->contact_person . ' ' . $request->monthly_items,
+                    'phone' => $request->phone,
+                    'password' => \Str::random(10),
+                    'business_field' => $request->type,
+                    'is_active' => false,
                 ]);
-            }
-            $user->roles()->attach($role->id);
+                $role = Role::withTrashed()->where('name', 'company')->first();
+                if ($role && $role->trashed()) {
+                    $role->restore();
+                }
+                if (! $role) {
+                    $role = Role::updateOrCreate(['name' => 'company'], [
+                        'name' => 'company',
+                        'guard_name' => 'api',
+                        'translations' => [
+                            'ar' => ['title' => 'الشركة'],
+                            'en' => ['title' => 'Company'],
+                        ],
+                    ]);
+                }
+                $user->roles()->attach($role->id);
+            });
             session()->flash('success_message', trans('auth.account_review_message'));
             return redirect()->route('home')->with('success', trans('auth.account_review_message'));
         }

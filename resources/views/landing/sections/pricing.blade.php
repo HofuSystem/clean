@@ -5,10 +5,10 @@
     $orderMin = is_numeric($settings['order_min_price'] ?? null) ? $formatAmount($settings['order_min_price']) : null;
     $firstOrderMin = is_numeric($settings['first_order_min_price'] ?? null) ? $formatAmount($settings['first_order_min_price']) : null;
     $deliveryCharge = is_numeric($settings['delivery_charge'] ?? null) ? $formatAmount($settings['delivery_charge']) : null;
-    $carpetPrice = is_numeric($settings['website_carpet_price_per_meter'] ?? null) && (float) $settings['website_carpet_price_per_meter'] >= 0 ? (float) $settings['website_carpet_price_per_meter'] : 18;
+    $carpetPrice = is_numeric($settings['website_carpet_price_per_meter'] ?? null) && (float) $settings['website_carpet_price_per_meter'] >= 0 ? (float) $settings['website_carpet_price_per_meter'] : null;
     $carpetDuration = trim((string) ($settings['website_carpet_duration_' . ($isRtl ? 'ar' : 'en')] ?? '')) ?: ($isRtl ? 'من 4 إلى 7 أيام' : '4 to 7 days');
-    $extraBagPriceA = $formatAmount($extraBagPrices[310] ?? 5);
-    $extraBagPriceB = $formatAmount($extraBagPrices[323] ?? 4);
+    $extraBagPriceA = isset($extraBagPrices[22]) ? $formatAmount($extraBagPrices[22]) : null;
+    $extraBagPriceB = isset($extraBagPrices[23]) ? $formatAmount($extraBagPrices[23]) : null;
     $pricingPage = isset($page) && $page->slug === 'pricing' ? $page : null;
     $policyCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-policy-copy')?->translate(app()->getLocale());
     $slotsCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-slots-copy')?->translate(app()->getLocale());
@@ -212,7 +212,7 @@
 
             <div class="price-panel w-full {{ $index === 0 ? '' : 'hidden' }} fade-in" id="panel-{{ $category->slug }}">
                 
-                @if($category->slug == 'carpets-furnishings' || str_contains($category->name, 'سجاد') || str_contains($category->slug, 'carpet'))
+                @if($carpetPrice !== null && ($category->slug == 'carpets-furnishings' || str_contains($category->name, 'سجاد') || str_contains($category->slug, 'carpet')))
                 <!-- Carpet Calculator -->
                 @php
                     $carpetDurationLabel = ($isRtl ? 'المدة: ' : 'Duration: ') . $carpetDuration;
@@ -314,14 +314,18 @@
                                     <p class="text-xs text-gray-600">{{ filled($extraBagCopy?->description) ? strip_tags($extraBagCopy->description) : ($isRtl ? 'تقدر تضيف أي عدد قطع إضافية على الحقيبة الاقتصادية بسعر رمزي:' : 'You can add any extra pieces to your economic bag at a nominal price:') }}</p>
                                 </div>
                                 <div class="flex gap-4">
+                                    @if($extraBagPriceA !== null)
                                     <div class="bg-white px-4 py-2.5 rounded-2xl border text-center">
                                         <div class="text-[11px] text-gray-500">{{ $isRtl ? 'إضافي باقة A' : 'Extra Package A' }}</div>
                                         <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? "$extraBagPriceA ر.س / قطعة" : "$extraBagPriceA SAR / piece" }}</div>
                                     </div>
+                                    @endif
+                                    @if($extraBagPriceB !== null)
                                     <div class="bg-white px-4 py-2.5 rounded-2xl border text-center">
                                         <div class="text-[11px] text-gray-500">{{ $isRtl ? 'إضافي باقة B' : 'Extra Package B' }}</div>
                                         <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? "$extraBagPriceB ر.س / قطعة" : "$extraBagPriceB SAR / piece" }}</div>
                                     </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>

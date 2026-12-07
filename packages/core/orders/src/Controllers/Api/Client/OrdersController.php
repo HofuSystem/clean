@@ -13,7 +13,7 @@ use Core\Orders\DataResources\Api\Client\Order\OrderDetailsWithOutItemsResource;
 use Core\Orders\DataResources\Api\Client\Order\OrderResource;
 use Core\Orders\DataResources\Api\Client\Order\OrderWithOutItemsResource;
 use Core\Orders\Helpers\OrderHelper;
-use Core\Orders\Models\DeliveryPrice;
+use Core\Orders\Services\DeliveryPriceResolver;
 use Core\Orders\Models\Order;
 use Core\Orders\Requests\Api\CreateOrderRequest;
 use Core\Orders\Requests\Api\PayFastOrderRequest;
@@ -143,31 +143,7 @@ class OrdersController extends Controller
             $freeDelivery = SettingsService::getDataBaseSetting('free_delivery');
             $deliveryCharge = SettingsService::getDataBaseSetting('delivery_charge');
 
-            $deliveryPrice = DeliveryPrice::query()
-                ->where(function ($categoryQuery) use ($request) {
-                    $categoryQuery->whereNull('category_id')
-                        ->when(is_int($request->category_id), function ($categoryQuery) use ($request) {
-                            $categoryQuery->OrWhere('category_id', $request->category_id);
-                        })->when(is_array($request->category_id), function ($categoryQuery) use ($request) {
-                            $categoryQuery->orWhereIn('category_id', $request->category_id);
-                        });
-                })->where(function ($cityQuery) use ($address) {
-                    $cityQuery->whereNull('city_id')
-                        ->when(is_int($address->city_id), function ($cityQuery) use ($address) {
-                            $cityQuery->OrWhere('city_id', $address->city_id);
-                        })->when(is_array($address->city_id), function ($cityQuery) use ($address) {
-                            $cityQuery->orWhereIn('city_id', $address->city_id);
-                        });
-                })->where(function ($districtQuery) use ($address) {
-                    $districtQuery->whereNull('district_id')
-                        ->when(is_int($address->district_id), function ($districtQuery) use ($address) {
-                            $districtQuery->OrWhere('district_id', $address->district_id);
-                        })->when(is_array($address->district_id), function ($districtQuery) use ($address) {
-                            $districtQuery->orWhereIn('district_id', $address->district_id);
-                        });
-                })
-                ->orderBy('price', 'desc')
-                ->first();
+            $deliveryPrice = app(DeliveryPriceResolver::class)->find($request->category_id, $address->city_id, $address->district_id);
             if ($deliveryPrice) {
                 $freeDelivery = $deliveryPrice->free_delivery;
                 $deliveryCharge = $deliveryPrice->price;
@@ -290,25 +266,7 @@ class OrdersController extends Controller
             $deliveryCharge = SettingsService::getDataBaseSetting('delivery_charge');
             $category = Category::where('slug', 'gifts-and-flowers')->first();
 
-            $deliveryPrice = DeliveryPrice::query()
-                ->where(function ($categoryQuery) use ($category) {
-                    $categoryQuery->whereNull('category_id')
-                        ->when(is_int($category->id), function ($categoryQuery) use ($category) {
-                            $categoryQuery->OrWhere('category_id', $category->id);
-                        });
-                })->where(function ($cityQuery) use ($address) {
-                    $cityQuery->whereNull('city_id')
-                        ->when(is_int($address->city_id), function ($cityQuery) use ($address) {
-                            $cityQuery->OrWhere('city_id', $address->city_id);
-                        });
-                })->where(function ($districtQuery) use ($address) {
-                    $districtQuery->whereNull('district_id')
-                        ->when(is_int($address->district_id), function ($districtQuery) use ($address) {
-                            $districtQuery->OrWhere('district_id', $address->district_id);
-                    });
-                })
-                ->orderBy('price', 'desc')
-                ->first();
+            $deliveryPrice = app(DeliveryPriceResolver::class)->find($category->id, $address->city_id, $address->district_id);
             if ($deliveryPrice) {
                 $freeDelivery = $deliveryPrice->free_delivery;
                 $deliveryCharge = $deliveryPrice->price;

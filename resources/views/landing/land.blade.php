@@ -31,12 +31,7 @@
     }
 
     if (!isset($extraPrices)) {
-        $extraPrices = [
-            22 => (int) (\Core\Products\Models\Product::where('id', 310)->value('price') ?: 5),
-            23 => (int) (\Core\Products\Models\Product::where('id', 323)->value('price') ?: 4),
-            221 => (int) (\Core\Products\Models\Product::where('id', 329)->value('price') ?: 4),
-            318 => (int) (\Core\Products\Models\Product::where('id', 409)->value('price') ?: 19),
-        ];
+        $extraPrices = \App\Support\WebsiteBagPrices::extraPrices();
     }
 
     if (!isset($mostOrderedBagId) && isset($bags) && $bags->isNotEmpty()) {
@@ -1248,16 +1243,12 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             // Subtitle: Piece count + service type as in Image 2
             if ($bag->id == 23 || str_contains($bagName, 'الكوي فقط') || (str_contains($bagName, 'الكوي') && !str_contains($bagName, 'الغسيل'))) {
               $subText = $isRtl ? '25 قطعة · كوي فقط' : '25 Pieces · Iron only';
-              if (!$extraPrice) $extraPrice = 4;
             } elseif ($bag->id == 221 || str_contains($bagName, 'الطي') || str_contains($bagName, 'Fold')) {
               $subText = $isRtl ? '25 قطعة · بدون كوي' : '25 Pieces · No iron';
-              if (!$extraPrice) $extraPrice = 4;
             } elseif ($bag->id == 22 || (str_contains($bagName, 'الغسيل') && str_contains($bagName, 'الكوي'))) {
               $subText = $isRtl ? '25 قطعة · غسيل وكوي' : '25 Pieces · Wash & iron';
-              if (!$extraPrice) $extraPrice = 5;
             } elseif ($bag->id == 318 || str_contains($bagName, 'جاف') || str_contains($bagName, 'Dry')) {
               $subText = $isRtl ? '10 قطع · غسيل جاف' : '10 Pieces · Dry clean';
-              if (!$extraPrice) $extraPrice = 19;
             } else {
               $subText = '';
               if (preg_match('/(\d+)\s*(قطعة|قطع|piece|pieces|items)/iu', $bagName, $m)) {
@@ -1280,7 +1271,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
                 <small>SAR</small> {{ round($bag->price) }}
               @endif
             </div>
-            @if($extraPrice)
+            @if($extraPrice !== null)
               <span class="ex">{{ $isRtl ? "القطعة الإضافية {$extraPrice} ريال" : "Extra piece SAR {$extraPrice}" }}</span>
             @endif
           </div>

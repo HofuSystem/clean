@@ -19,6 +19,7 @@
     var language = document.documentElement.lang === 'en' ? 'en' : 'ar';
     var page = window.location.pathname.split('/').filter(Boolean);
     if (page[0] === 'ar' || page[0] === 'en') page.shift();
+    if (page[0] === 'contact-us') page[0] = 'contact';
     var knownPages = ['gifts', 'pricing', 'riyadh', 'services', 'faq', 'why-us', 'b2b', 'contact', 'blogs'];
     var pageType = !page.length ? 'home' : (knownPages.indexOf(page[0]) >= 0 ? page[0] : 'other');
     function track(name, details) {

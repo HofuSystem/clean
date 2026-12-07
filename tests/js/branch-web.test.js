@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync('public/assets/js/branch-web.js', 'utf8');
 
-function setup(key) {
+function setup(key, pathname = '/ar/contact') {
     const handlers = {};
     const inserted = [];
     let now = 0;
@@ -18,7 +18,7 @@ function setup(key) {
         getElementsByTagName: () => [{ parentNode: { insertBefore: element => inserted.push(element) } }],
         addEventListener: (type, fn) => { handlers[type] = fn; },
     };
-    const window = { location: { pathname: '/ar/contact', href: 'https://cleanstation.app/ar/contact' }, setInterval: fn => { timer = fn; } };
+    const window = { location: { pathname, href: 'https://cleanstation.app' + pathname }, setInterval: fn => { timer = fn; } };
     vm.runInNewContext(source, { window, document, URL, Date: { now: () => now }, Object });
     return { window, document, handlers, inserted, advance: ms => { now += ms; timer(); } };
 }
@@ -28,6 +28,14 @@ test('does not load without a valid public Branch key', () => {
         const state = setup(key);
         assert.equal(state.inserted.length, 0);
         assert.equal(state.window.branch, undefined);
+    }
+});
+
+test('classifies the actual localized contact page as contact', () => {
+    for (const path of ['/ar/contact-us', '/en/contact-us']) {
+        const state = setup('key_test_1234', path);
+        state.handlers.submit({ target: { getAttribute: () => 'contact' } });
+        assert.equal(state.window.branch._q[1][1][1].page_type, 'contact');
     }
 });
 

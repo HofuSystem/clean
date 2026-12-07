@@ -76,12 +76,7 @@ class PageController extends Controller
         }
 
         // 3.1 Extra piece prices from database products
-        $extraPrices = [
-            22 => (int) (Product::where('id', 310)->value('price') ?: 5),
-            23 => (int) (Product::where('id', 323)->value('price') ?: 4),
-            221 => (int) (Product::where('id', 329)->value('price') ?: 4),
-            318 => (int) (Product::where('id', 409)->value('price') ?: 19),
-        ];
+        $extraPrices = \App\Support\WebsiteBagPrices::extraPrices();
 
         // 4. Dynamic Products Sample (randomized on visit, limited to 5 as requested)
         $sampleProducts = $this->getDynamicSampleProducts(5);
@@ -595,7 +590,7 @@ class PageController extends Controller
         $settings = Setting::get()->keyBy('key')->map(function($item){
             return $item->value;
         });
-        $extraBagPrices = Product::whereIn('id', [310, 323])->pluck('price', 'id');
+        $extraBagPrices = \App\Support\WebsiteBagPrices::extraPrices();
 
         // Load active categories and their active products
         $categories = Category::with(['products' => function($q) {
