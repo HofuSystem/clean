@@ -38,7 +38,7 @@
                     <div class="bg-green-100 text-green-700 p-4 rounded-xl mb-4 text-center font-bold">
                         {{ session('contact_success') }}</div>
                 @endif
-                <form action="{{ route('contact') }}" method="POST" class="space-y-4">
+                <form action="{{ route('contact') }}" method="POST" class="space-y-4" data-branch-form="contact">
                     @csrf
                     <input type="text" name="name" placeholder="{{ trans('name') }}"
                         class="w-full p-4 rounded-xl border-none ring-1 ring-gray-200 focus:ring-2 focus:ring-brand-500 outline-none"

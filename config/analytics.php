@@ -12,6 +12,7 @@ return [
         ],
     ],
     'branch' => [
+        'web_key' => env('BRANCH_WEB_KEY'),
         'ios_key' => env('BRANCH_KEY_IOS'),
         'android_key' => env('BRANCH_KEY_ANDROID'),
     ],

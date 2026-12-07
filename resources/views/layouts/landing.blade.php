@@ -3,6 +3,7 @@
     class="scroll-smooth">
 
 <head>
+    @include('layouts.partials.branch-web')
     <meta charset="UTF-8">
     @stack('preloads')
     {{-- ============================================================ --}}

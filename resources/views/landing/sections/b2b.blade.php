@@ -385,7 +385,7 @@
                     </div>
                 @endif
 
-                <form action="{{ route('client.register.store') }}" method="POST" class="space-y-4 sm:space-y-5">
+                <form action="{{ route('client.register.store') }}" method="POST" class="space-y-4 sm:space-y-5" data-branch-form="b2b">
                     @csrf
 
                     <div class="grid md:grid-cols-2 gap-4 sm:gap-5">
