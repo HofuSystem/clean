@@ -1230,7 +1230,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <!-- Prices Section (Economy Bags + Per Piece) -->
   <section class="pricing-section" id="pricing">
     <div class="wrap">
-      <span class="kicker">{{ $isRtl ? 'الأسعار' : 'Pricing' }}</span>
+      <span class="kicker">{{ $homeCopy('home-pricing-copy')?->title ?: ($isRtl ? 'الأسعار' : 'Pricing') }}</span>
       <h2>{{ $homeCopy('pricing')?->title ?: ($isRtl ? 'الحقائب الاقتصادية' : 'Value laundry bags') }}</h2>
       <p class="sub">{!! $homeCopy('pricing')?->description ?: ($isRtl ? 'عبّ الحقيبة بملابسك وادفع سعر ثابت يوفّر عليك، والقطع الزايدة بسعر رمزي' : 'Fill the bag and pay one fixed price that saves you more, with extra items at a small fee') !!}</p>
 
@@ -1292,8 +1292,8 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       <!-- Dynamic Per-Piece Table from Backend (5 Sample Items) -->
       <div class="ptbl">
         <div class="cap">
-          <span>{{ $isRtl ? 'أو بالقطعة، حسب الخدمة' : 'Or per item, by service' }}</span>
-          <a href="{{ route('pricing') }}">{{ $isRtl ? 'قائمة الأسعار كاملة ←' : 'Full price list →' }}</a>
+          <span>{{ $homeCopy('home-pricing-copy')?->small_title ?: ($isRtl ? 'أو بالقطعة، حسب الخدمة' : 'Or per item, by service') }}</span>
+          <a href="{{ route('pricing') }}">{{ $homeCopy('home-pricing-copy')?->description ?: ($isRtl ? 'قائمة الأسعار كاملة ←' : 'Full price list →') }}</a>
         </div>
         <table aria-label="{{ $isRtl ? 'جدول عينات أسعار القطع' : 'Sample per-item pricing table' }}">
           <thead>

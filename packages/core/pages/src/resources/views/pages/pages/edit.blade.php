@@ -213,7 +213,7 @@
                                             'home' => [
                                                 'intro' => ['المقدمة', 'Introduction', ['hero', 'home-hero-stat', 'home-hero-fact']],
                                                 'orders' => ['طرق الطلب', 'Ordering methods', ['order-modes', 'home-order-item'], 'order-modes'],
-                                                'pricing' => ['الحقائب الاقتصادية', 'Laundry bags', ['pricing']],
+                                                'pricing' => ['الحقائب الاقتصادية', 'Laundry bags', ['pricing', 'home-pricing-copy']],
                                                 'why' => ['لماذا كلين ستيشن', 'Why Clean Station', ['why-us', 'home-why-item'], 'why-us'],
                                                 'journey' => ['رحلة العناية', 'Care journey', ['services', 'home-journey-item'], 'services'],
                                                 'stats' => ['الإحصائيات', 'Statistics', ['home-stat-item', 'home-duration-stat']],
@@ -763,6 +763,9 @@
                                                 </div>
                                             @endif
                                             @if (($item?->slug ?? '') === 'home')
+                                                <div class="col-12 home-pricing-copy d-none">
+                                                    @include('pages::pages.pages.partials.home-pricing-copy')
+                                                </div>
                                                 <div class="col-12 home-hero-items d-none">
                                                     <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل النقاط والأرقام هنا. يُحفظ كل عنصر بزر الحفظ الخاص به، وتُحفظ المقدمة بزر إرسال.' : 'Edit points and statistics here. Save each item with its own button and submit to save the introduction.' }}</p>
                                                     @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-fact'])
@@ -846,77 +849,7 @@
                                             </div>
 
                                             <div class="col-12" id="entities-div"></div>
-                                            <div class="col-12 mt-4 testimonial-manager-panel" id="testimonials-manager-panel" style="display:none">
-                                                <div class="testimonial-manager-header">
-                                                    <div>
-                                                        <h3>{{ app()->getLocale() === 'ar' ? 'بطاقات آراء العملاء' : 'Customer review cards' }}</h3>
-                                                        <p>{{ app()->getLocale() === 'ar' ? 'عدّل عنوان ووصف القسم أعلاه، وأدِر بطاقات آراء العملاء من هذا الجدول.' : 'Edit the section heading and description above, and manage the customer review cards in this table.' }}</p>
-                                                    </div>
-                                                    <a href="{{ route('dashboard.testimonials.create') }}" class="btn btn-primary" target="_blank" rel="noopener">
-                                                        <i class="fas fa-plus"></i> {{ app()->getLocale() === 'ar' ? 'إضافة بطاقة' : 'Add a card' }}
-                                                    </a>
-                                                </div>
-                                                <div class="table-responsive testimonial-manager-table-wrap">
-                                                    <table class="table align-middle table-hover testimonial-manager-table">
-                                                        <thead>
-                                                            <tr>
-                                                                <th>#</th>
-                                                                <th>{{ app()->getLocale() === 'ar' ? 'الاسم' : 'Name' }}</th>
-                                                                <th>{{ app()->getLocale() === 'ar' ? 'التصنيف' : 'Category' }}</th>
-                                                                <th>{{ app()->getLocale() === 'ar' ? 'محتوى البطاقة' : 'Review' }}</th>
-                                                                <th>{{ app()->getLocale() === 'ar' ? 'الحالة' : 'Status' }}</th>
-                                                                <th>{{ app()->getLocale() === 'ar' ? 'الإجراء' : 'Action' }}</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            @forelse($testimonials as $testimonial)
-                                                                @php
-                                                                    $testimonialAr = $testimonial->translate('ar');
-                                                                    $testimonialEn = $testimonial->translate('en');
-                                                                @endphp
-                                                                <tr>
-                                                                    <td>{{ $loop->iteration }}</td>
-                                                                    <td>
-                                                                        <div class="testimonial-manager-person">
-                                                                            @if(filled($testimonial->avatar))
-                                                                                <img src="{{ $testimonial->image_url }}" alt="{{ $testimonialAr?->name ?: $testimonialEn?->name }}" loading="lazy">
-                                                                            @endif
-                                                                            <div>
-                                                                                <strong>{{ $testimonialAr?->name ?: $testimonialEn?->name }}</strong>
-                                                                                @if($testimonialEn?->name && $testimonialAr?->name)<small>{{ $testimonialEn->name }}</small>@endif
-                                                                            </div>
-                                                                        </div>
-                                                                    </td>
-                                                                    <td>
-                                                                        {{ $testimonialAr?->title ?: $testimonialAr?->location ?: $testimonialEn?->title ?: $testimonialEn?->location }}
-                                                                    </td>
-                                                                    <td class="testimonial-manager-review">
-                                                                        <span>{{ $testimonialAr?->body ?: $testimonialEn?->body }}</span>
-                                                                        @if(filled($testimonialEn?->body))<small>{{ $testimonialEn->body }}</small>@endif
-                                                                    </td>
-                                                                    <td>
-                                                                        <span class="badge {{ $testimonial->is_active ? 'badge-light-success' : 'badge-light-secondary' }}">
-                                                                            {{ app()->getLocale() === 'ar' ? ($testimonial->is_active ? 'نشط' : 'متوقف') : ($testimonial->is_active ? 'Active' : 'Inactive') }}
-                                                                        </span>
-                                                                    </td>
-                                                                    <td>
-                                                                        <a href="{{ route('dashboard.testimonials.edit', $testimonial->id) }}" class="btn btn-sm btn-light-primary" target="_blank" rel="noopener">
-                                                                            {{ app()->getLocale() === 'ar' ? 'تعديل' : 'Edit' }}
-                                                                        </a>
-                                                                        <button type="button" class="btn btn-sm btn-light-danger testimonial-delete-button" data-url="{{ route('dashboard.testimonials.delete', $testimonial->id) }}">
-                                                                            {{ app()->getLocale() === 'ar' ? 'حذف' : 'Delete' }}
-                                                                        </button>
-                                                                    </td>
-                                                                </tr>
-                                                            @empty
-                                                                <tr>
-                                                                    <td colspan="6" class="text-center text-muted py-5">{{ app()->getLocale() === 'ar' ? 'لا توجد بطاقات آراء بعد.' : 'There are no review cards yet.' }}</td>
-                                                                </tr>
-                                                            @endforelse
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
+
                                         </div>
                                     </form>
                                 </div>
@@ -1006,20 +939,7 @@
         #page-sections-table .section-drag-handle:active { cursor: grabbing; }
         #page-sections-table .section-drag-handle:focus-visible { outline: 2px solid #3f6fae; outline-offset: 2px; }
         #page-sections-table .section-drag-placeholder > td { background: #eaf2fc !important; }
-        .testimonial-manager-panel { border: 1px solid #e7ebf2; border-radius: 14px; background: #f8faff; padding: 18px; }
-        .testimonial-manager-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
-        .testimonial-manager-header h3 { margin: 0 0 4px; color: #1f3364; font-size: 18px; font-weight: 700; }
-        .testimonial-manager-header p { margin: 0; color: #727b8c; font-size: 13px; }
-        .testimonial-manager-table-wrap { max-height: 360px; overflow: auto; border: 1px solid #e7ebf2; border-radius: 10px; background: #fff; }
-        .testimonial-manager-table { min-width: 850px; margin: 0; }
-        .testimonial-manager-table thead th { position: sticky; top: 0; z-index: 1; background: #f0f4fa; color: #4c5870; white-space: nowrap; }
-        .testimonial-manager-table td { max-width: 210px; color: #4f596d; font-size: 13px; }
-        .testimonial-manager-table td small { display: block; margin-top: 4px; color: #8891a1; font-weight: 400; }
-        .testimonial-manager-person { display: flex; align-items: center; gap: 10px; min-width: 150px; }
-        .testimonial-manager-person img { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; object-fit: cover; border: 1px solid #e7ebf2; background: #f0f4fa; }
-        .testimonial-manager-review span, .testimonial-manager-review small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
         @media (max-width: 767px) { .page-editor-form .card-body { padding: 14px; } .page-editor-form .nav-tabs .nav-link { padding: 8px 12px; } }
-        @media (max-width: 767px) { .testimonial-manager-header { align-items: flex-start; flex-direction: column; } }
     </style>
 @endpush
 @push('js')
@@ -1090,9 +1010,11 @@
                 const enabled = ['home-why-item', 'home-app-item'].includes($('#page_id-template').val());
                 $('.home-card-icon').toggleClass('d-none', !enabled).find('select').prop('disabled', !enabled);
                 $('.home-order-fields').toggleClass('d-none', $('#page_id-template').val() !== 'home-order-item');
+                $('.home-order-fields').attr('data-cms-omit', $('#page_id-template').val() === 'home-order-item' ? 'false' : 'true');
                 $('.home-stat-note').toggleClass('d-none', !['home-stat-item', 'home-duration-stat', 'home-hero-stat'].includes($('#page_id-template').val()));
                 $('.home-hero-fact-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-hero-fact');
                 $('.home-hero-items').toggleClass('d-none', $('#page_id-template').val() !== 'hero');
+                $('.home-pricing-copy').toggleClass('d-none', $('#page_id-template').val() !== 'pricing');
                 $('.home-faq-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-faq-item');
             };
             $(document).on('change', '#page_id-template', updateHomeCardIcon);
@@ -1154,6 +1076,7 @@
                 sectionTableBody.querySelectorAll('tr').forEach(row => {
                     const template = sectionTemplate(row);
                     if (hasHomeHero && ['home-hero-fact', 'home-hero-stat'].includes(template)) { row.hidden = true; return; }
+                    if (@json(($item?->slug ?? '') === 'home') && template === 'home-pricing-copy' && [...sectionTableBody.querySelectorAll('tr')].some(candidate => sectionTemplate(candidate) === 'pricing')) { row.hidden = true; return; }
                     const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';
                     const isHeading = giftHeadingTemplates[group] === template;
                     if (isHeading && group === selectedGiftGroup) giftHeadingRow = row;
@@ -1390,25 +1313,6 @@
                 englishPane.removeClass('show active');
             });
 
-            $(document).on('click', '.testimonial-delete-button', function() {
-                var button = $(this);
-                var confirmMessage = @json(app()->getLocale() === 'ar' ? 'هل أنت متأكد من حذف بطاقة الرأي؟' : 'Delete this review card?');
-
-                if (!window.confirm(confirmMessage)) return;
-
-                button.prop('disabled', true);
-                $.ajax({
-                    url: button.data('url'),
-                    type: 'DELETE',
-                    data: { _token: $('meta[name="csrf-token"]').attr('content') },
-                    success: function() { window.location.reload(); },
-                    error: function() {
-                        button.prop('disabled', false);
-                        window.alert(@json(app()->getLocale() === 'ar' ? 'تعذر حذف بطاقة الرأي. حاول مرة أخرى.' : 'Could not delete this review card. Please try again.'));
-                    }
-                });
-            });
-
             $('#page_id-template').change(function() {
                 var template = $(this).val();
                 var fields = ['title', 'small_title', 'description', 'image', 'video'];
@@ -1422,7 +1326,6 @@
                 $('#image-div').hide();
                 $('#video-div').hide();
                 $('#entities-div').empty();
-                $('#testimonials-manager-panel').toggle(template === 'testimonials');
                 if (!sectionsData[template]) return;
                 let has = sectionsData[template].has;
                 has.forEach(element => {
