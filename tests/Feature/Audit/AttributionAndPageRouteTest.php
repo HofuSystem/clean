@@ -13,6 +13,27 @@ use Tests\Support\IsolatedAuditTestCase;
 
 class AttributionAndPageRouteTest extends IsolatedAuditTestCase
 {
+    public function test_first_attribution_is_preserved_on_repeat_updates(): void
+    {
+        Schema::create('users', fn (Blueprint $table) => $table->id());
+        DB::table('users')->insert(['id' => 1]);
+        (require base_path('packages/core/users/src/database/migrations/2026_09_17_150000_create_user_attributions_table.php'))->up();
+        Auth::shouldReceive('id')->times(3)->andReturn(1);
+        $controller = new UserAttributionController();
+        $base = ['install_uuid' => '32857b9e-59ac-4777-8204-c72a61a9e670'];
+        foreach ([
+            ['is_attributed' => false, 'platform' => 'ios'],
+            ['is_attributed' => true, 'campaign_name' => 'first-campaign'],
+            ['is_attributed' => true, 'campaign_name' => 'later-campaign', 'app_version' => '2.0'],
+        ] as $payload) {
+            $response = $controller->store(Request::create('/api/attribution', 'POST', $base + $payload));
+            $this->assertSame(200, $response->getStatusCode());
+        }
+        $this->assertSame(1, DB::table('user_attributions')->count());
+        $this->assertSame('first-campaign', DB::table('user_attributions')->value('campaign_name'));
+        $this->assertSame('2.0', DB::table('user_attributions')->value('app_version'));
+    }
+
     public function test_attribution_retains_long_referring_links(): void
     {
         Schema::create('users', fn (Blueprint $table) => $table->id());

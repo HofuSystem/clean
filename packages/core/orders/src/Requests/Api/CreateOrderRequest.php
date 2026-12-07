@@ -54,7 +54,12 @@ class CreateOrderRequest extends FormRequest
           }
         }
       }
-      $merge['analytics_context'] = $analyticsContext;
+    }
+    if ($this->exists('analytics_context')) {
+      $analyticsRules = array_filter($this->rules(), static fn (string $key): bool => str_starts_with($key, 'analytics_context'), ARRAY_FILTER_USE_KEY);
+      // Attribution is optional: discard invalid metadata without rejecting an order.
+      $merge['analytics_context'] = validator(['analytics_context' => $analyticsContext], $analyticsRules)->fails()
+        ? null : $analyticsContext;
     }
 
     if ($this->has('starch_level')) {

@@ -143,14 +143,9 @@ class OrdersController extends Controller
             $freeDelivery = SettingsService::getDataBaseSetting('free_delivery');
             $deliveryCharge = SettingsService::getDataBaseSetting('delivery_charge');
 
-            $deliveryPrice = app(DeliveryPriceResolver::class)->find($request->category_id, $address->city_id, $address->district_id);
-            if ($deliveryPrice) {
-                $freeDelivery = $deliveryPrice->free_delivery;
-                $deliveryCharge = $deliveryPrice->price;
-            }
-            if ($request->order_total >= $freeDelivery) {
-                $deliveryCharge = 0;
-            }
+            $resolver = app(DeliveryPriceResolver::class);
+            $deliveryPrice = $resolver->find($request->category_id, $address->city_id, $address->district_id);
+            $deliveryCharge = $resolver->charge($deliveryPrice, $request->order_total, $freeDelivery, $deliveryCharge);
 
             $dateTimes = CategoryDateTimesService::getDateTimes(OrderHelper::getOrderType($request->type), request('category_id'), $address);
             $dateTimes = CategoryDateTimesService::getDateTimesFormatted('all', $dateTimes);
@@ -266,14 +261,9 @@ class OrdersController extends Controller
             $deliveryCharge = SettingsService::getDataBaseSetting('delivery_charge');
             $category = Category::where('slug', 'gifts-and-flowers')->first();
 
-            $deliveryPrice = app(DeliveryPriceResolver::class)->find($category->id, $address->city_id, $address->district_id);
-            if ($deliveryPrice) {
-                $freeDelivery = $deliveryPrice->free_delivery;
-                $deliveryCharge = $deliveryPrice->price;
-            }
-            if ($request->order_total >= $freeDelivery) {
-                $deliveryCharge = 0;
-            }
+            $resolver = app(DeliveryPriceResolver::class);
+            $deliveryPrice = $resolver->find($category->id, $address->city_id, $address->district_id);
+            $deliveryCharge = $resolver->charge($deliveryPrice, $request->order_total, $freeDelivery, $deliveryCharge);
 
             $deliveryDates = CategoryDateTimesService::getDateTimes('sales', $category->id, $address);
             $deliveryDates = CategoryDateTimesService::getDateTimesFormatted('delivery', $deliveryDates);

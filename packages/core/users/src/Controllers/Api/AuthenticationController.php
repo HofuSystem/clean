@@ -25,6 +25,7 @@ use Core\Users\Requests\Api\ResendCodeRequest;
 use Core\Users\Requests\Api\UpdateLocationRequest;
 use Core\Users\Requests\Api\UpdateQrCodeRequest;
 use Core\Users\Services\LegacyDeviceRegistrationService;
+use Core\Users\Services\VerificationCode;
 use Google\Service\CloudBuild\EmptyDirVolumeSource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -135,7 +136,7 @@ class AuthenticationController extends Controller
         if (!$user) {
             return $this->returnErrorMessage(trans('the phone number is incorrect'), [], [], 422);
         }
-        if (!($request->code == $user->verified_code || $request->code == "9090")) {
+        if (! VerificationCode::matches($user->verified_code, $request->code)) {
             return $this->returnErrorMessage(trans('the code is incorrect'), [], [], 422);
         }
 

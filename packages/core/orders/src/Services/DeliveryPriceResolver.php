@@ -24,4 +24,16 @@ class DeliveryPriceResolver
 
         return $query->orderBy('price', 'desc')->first();
     }
+
+    /** Use the area's threshold when set, otherwise the configured global threshold. */
+    public function charge(?DeliveryPrice $rule, mixed $subtotal, mixed $globalThreshold, mixed $globalCharge): mixed
+    {
+        $threshold = $rule?->free_delivery ?? $globalThreshold;
+        $charge = $rule?->price ?? $globalCharge;
+        if (is_numeric($subtotal) && is_numeric($threshold) && (float) $subtotal >= (float) $threshold) {
+            return 0;
+        }
+
+        return $charge;
+    }
 }

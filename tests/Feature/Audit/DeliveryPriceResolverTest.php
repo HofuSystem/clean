@@ -48,4 +48,20 @@ class DeliveryPriceResolverTest extends IsolatedAuditTestCase
         $this->assertSame(1, $resolver->find(null, null, null)->id);
         $this->assertSame(1, $resolver->find('invalid', '3', '12')->id);
     }
+
+    public function test_area_threshold_falls_back_to_global_only_when_null(): void
+    {
+        $resolver = app(DeliveryPriceResolver::class);
+        $rule = $resolver->find(8, 3, 12);
+        $this->assertEquals(12, $resolver->charge($rule, 119, 80, 5));
+        $this->assertEquals(0, $resolver->charge($rule, 120, 80, 5));
+        $rule->free_delivery = null;
+        $this->assertEquals(12, $resolver->charge($rule, 79, 80, 5));
+        $this->assertEquals(0, $resolver->charge($rule, 80, 80, 5));
+        $this->assertEquals(12, $resolver->charge($rule, 80, null, 5));
+        $this->assertEquals(12, $resolver->charge($rule, null, 80, 5));
+        $rule->free_delivery = 0;
+        $this->assertEquals(0, $resolver->charge($rule, 0, 80, 5));
+        $this->assertEquals(5, $resolver->charge(null, 79, 80, 5));
+    }
 }

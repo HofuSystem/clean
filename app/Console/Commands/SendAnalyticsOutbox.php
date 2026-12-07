@@ -133,7 +133,10 @@ class SendAnalyticsOutbox extends Command
                 $row->update([
                     'status' => $deadLetter ? 'dead_letter' : 'pending', 'locked_at' => null, 'attempts' => $attempts,
                     'available_at' => $deadLetter ? null : now()->addMinutes(min(60, 2 ** min($attempts, 6))),
-                    'last_error' => mb_substr($exception->getMessage(), 0, 2000),
+                    // Transport exceptions can include request URLs and API secrets.
+                    'last_error' => preg_match('/^(GA4|Branch) returned HTTP [0-9]{3}$/', $exception->getMessage())
+                        ? $exception->getMessage()
+                        : 'Analytics transport or processing error.',
                 ]);
                 if ($deadLetter) {
                     report(new \RuntimeException("Analytics outbox dead-letter event {$row->id} ({$row->destination}/{$eventName})"));
