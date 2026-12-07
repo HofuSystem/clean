@@ -1,0 +1,32 @@
+@php $arabic = app()->getLocale() === 'ar'; @endphp
+<div class="border rounded p-4 my-3">
+    <h4>{{ $settingsGroup === 'carpets' ? ($arabic ? 'إعدادات حاسبة السجاد' : 'Carpet calculator settings') : ($arabic ? 'أوقات التوصيل المعروضة' : 'Displayed delivery hours') }}</h4>
+    @if ($canEditWebsitePageSettings ?? false)
+        <p class="text-muted">{{ $arabic ? 'محفوظة في إعدادات الموقع. عدّلها هنا ثم اضغط إرسال أسفل الصفحة.' : 'Stored in website settings. Edit here, then submit the page.' }}</p>
+        <div class="row g-3">
+            @if ($settingsGroup === 'carpets')
+                <div class="col-md-6 website-page-settings-fields" data-cms-omit="true">
+                    <label for="page-carpet-price" class="form-label">{{ $arabic ? 'سعر المتر المربع للحاسبة' : 'Calculator price per square meter' }}</label>
+                    <input id="page-carpet-price" type="number" min="0" max="999999" step="0.01" class="form-control" name="website_page_settings[website_carpet_price_per_meter]" value="{{ $websitePageSettings['website_carpet_price_per_meter'] ?? '' }}">
+                    <small class="text-muted">{{ $arabic ? 'للحاسبة في الموقع فقط؛ لا يغيّر تسعير التطبيق. تختفي الحاسبة إذا تُرك السعر فارغًا.' : 'For the website calculator only; does not change app pricing. The calculator is hidden if the price is empty.' }}</small>
+                </div>
+                @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                    <div class="col-md-6 website-page-settings-fields" data-cms-omit="true">
+                        <label for="page-carpet-duration-{{ $locale }}" class="form-label">{{ $arabic ? 'مدة السجاد المعروضة' : 'Displayed carpet duration' }} ({{ $language }})</label>
+                        <input id="page-carpet-duration-{{ $locale }}" class="form-control" maxlength="100" name="website_page_settings[website_carpet_duration_{{ $locale }}]" value="{{ $websitePageSettings['website_carpet_duration_'.$locale] ?? '' }}">
+                    </div>
+                @endforeach
+            @else
+                @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                    <div class="col-md-6 website-page-settings-fields" data-cms-omit="true">
+                        <label for="page-pickup-window-{{ $locale }}" class="form-label">{{ $arabic ? 'نطاق أوقات التوصيل' : 'Delivery hours' }} ({{ $language }})</label>
+                        <input id="page-pickup-window-{{ $locale }}" class="form-control" maxlength="100" name="website_page_settings[website_pickup_window_{{ $locale }}]" value="{{ $websitePageSettings['website_pickup_window_'.$locale] ?? '' }}">
+                    </div>
+                @endforeach
+                <small class="text-muted">{{ $arabic ? 'للعرض في صفحة التغطية فقط؛ لا يغيّر أوقات الحجز في التطبيق.' : 'Displayed on the coverage page only; does not change app booking times.' }}</small>
+            @endif
+        </div>
+    @else
+        <p class="text-muted mb-0">{{ $arabic ? 'تعديل هذه الإعدادات يتطلب صلاحية الإعدادات العامة.' : 'Editing these settings requires general settings permission.' }}</p>
+    @endif
+</div>

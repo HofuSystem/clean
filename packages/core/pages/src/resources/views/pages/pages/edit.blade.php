@@ -285,8 +285,13 @@
                                         @elseif (($item?->slug ?? '') === 'pricing')
                                             <div class="page-group-resource" data-group="intro" hidden>{{ app()->getLocale() === 'ar' ? 'قائمة القطع والخدمات وأسعارها تأتي من بيانات المنتجات والأسعار في النظام.' : 'The item and service prices come from the system’s product and pricing data.' }}</div>
                                             <div class="page-group-resource" data-group="bags" hidden>{{ app()->getLocale() === 'ar' ? 'الحقائب وأسعارها تُعرض من بيانات المنتجات والأسعار في النظام.' : 'Bags and prices come from the system’s product and pricing data.' }}</div>
-                                            <div class="page-group-resource" data-group="carpets" hidden>{{ app()->getLocale() === 'ar' ? 'سعر المتر المستخدم في الحاسبة يأتي من بيانات الأسعار في النظام.' : 'The calculator price per meter comes from the system’s pricing data.' }}</div>
+                                            <div class="page-group-resource" data-group="carpets" hidden>
+                                                @include('pages::pages.pages.partials.website-page-settings', ['settingsGroup' => 'carpets'])
+                                            </div>
                                         @elseif (in_array($item?->slug ?? '', ['coverage', 'riyadh'], true))
+                                            <div class="page-group-resource" data-group="intro" hidden>
+                                                @include('pages::pages.pages.partials.website-page-settings', ['settingsGroup' => 'coverage'])
+                                            </div>
                                             <div class="page-group-resource" data-group="areas" hidden>{{ app()->getLocale() === 'ar' ? 'المدن والأحياء المعروضة تأتي من بيانات التغطية في النظام.' : 'Cities and districts come from the system’s coverage data.' }}</div>
                                         @elseif (($item?->slug ?? '') === 'faq')
                                             @can('dashboard.faqs.index')
@@ -1030,6 +1035,10 @@
             $(document).on('change', '#page_id-template', updatePricingSlotNote);
             $('#sectionsModal').on('shown.bs.modal', updatePricingSlotNote);
             const updatePricingCarpetNote = () => $('.pricing-carpet-note').toggleClass('d-none', $('#page_id-template').val() !== 'pricing-carpet-copy');
+            document.querySelectorAll('.website-page-settings-fields').forEach(group => {
+                group.addEventListener('input', () => { group.dataset.cmsOmit = 'false'; });
+                group.addEventListener('change', () => { group.dataset.cmsOmit = 'false'; });
+            });
             $(document).on('change', '#page_id-template', updatePricingCarpetNote);
             $('#sectionsModal').on('shown.bs.modal', updatePricingCarpetNote);
             const updatePricingHighlight = () => {

@@ -167,47 +167,26 @@
                             <div class="tab-content" id="pills-tabContent">
                                 <div class="tab-pane fade" id="pills-website-text" role="tabpanel" aria-labelledby="pills-website-text-tab" tabindex="0">
                                     <div class="row g-3 mt-2">
-                                        @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'مدة تسليم الملابس في الموقع' : 'Website clothing delivery time' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="100" name="website_clothes_duration_{{ $locale }}" value="{{ $settings['website_clothes_duration_' . $locale] ?? '' }}" placeholder="{{ $locale === 'ar' ? 'من 21 إلى 24 ساعة' : '21 to 24 hours' }}">
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'مدة السجاد المعروضة في الموقع' : 'Website carpet delivery time' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="100" name="website_carpet_duration_{{ $locale }}" value="{{ $settings['website_carpet_duration_' . $locale] ?? '' }}" placeholder="{{ $locale === 'ar' ? 'من 4 إلى 7 أيام' : '4 to 7 days' }}">
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'نطاق أوقات التوصيل في صفحة التغطية' : 'Coverage page delivery hours' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="100" name="website_pickup_window_{{ $locale }}" value="{{ $settings['website_pickup_window_' . $locale] ?? '' }}" placeholder="{{ $locale === 'ar' ? 'من 10 صباحاً إلى 11:59 ليلاً' : 'From 10:00 AM to 11:59 PM' }}">
-                                                <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'للعرض فقط؛ لا يغير أوقات الحجز في التطبيق.' : 'Display only; does not change booking times in the app.' }}</small>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'نص زر التواصل' : 'Contact button label' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="100" name="website_header_label_{{ $locale }}" value="{{ $settings['website_header_label_' . $locale] ?? '' }}">
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'رسالة واتساب الجاهزة' : 'WhatsApp message' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="500" name="website_header_message_{{ $locale }}" value="{{ $settings['website_header_message_' . $locale] ?? '' }}">
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'نص الحقوق في التذييل' : 'Footer copyright text' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="255" name="website_copyright_{{ $locale }}" value="{{ $settings['website_copyright_' . $locale] ?? '' }}">
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'عنوان الروابط السريعة' : 'Quick links heading' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="100" name="website_footer_quick_title_{{ $locale }}" value="{{ $settings['website_footer_quick_title_' . $locale] ?? '' }}">
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label">{{ app()->getLocale() === 'ar' ? 'عنوان روابط الدعم' : 'Support links heading' }} ({{ $language }})</label>
-                                                <input class="form-control" type="text" maxlength="100" name="website_footer_support_title_{{ $locale }}" value="{{ $settings['website_footer_support_title_' . $locale] ?? '' }}">
-                                            </div>
+                                        <div class="col-12"><h3>{{ app()->getLocale() === 'ar' ? 'المحتوى المشترك للموقع' : 'Shared website content' }}</h3><p class="text-muted">{{ app()->getLocale() === 'ar' ? 'تظهر هذه الإعدادات في أكثر من صفحة. أوقات التغطية وسعر ومدة حاسبة السجاد تُدار من الصفحة التابعة لها في صفحات الموقع.' : 'These settings appear across pages. Edit coverage hours and carpet calculator settings within their website pages.' }}</p></div>
+                                        @php
+                                            $sharedWebsiteFields = [
+                                                ['مدة الملابس المشتركة', 'Shared clothing duration', [['website_clothes_duration', 'مدة تسليم الملابس المعروضة', 'Displayed clothing delivery time', 100]]],
+                                                ['رأس الموقع والتواصل', 'Header and contact', [['website_header_label', 'نص زر التواصل', 'Contact button label', 100], ['website_header_message', 'رسالة واتساب الجاهزة', 'WhatsApp message', 500]]],
+                                                ['تذييل الموقع', 'Website footer', [['website_copyright', 'نص الحقوق', 'Copyright text', 255], ['website_footer_quick_title', 'عنوان الروابط السريعة', 'Quick links heading', 100], ['website_footer_support_title', 'عنوان روابط الدعم', 'Support links heading', 100]]],
+                                            ];
+                                        @endphp
+                                        @foreach ($sharedWebsiteFields as [$headingAr, $headingEn, $fields])
+                                            <div class="col-12 mt-4"><h4>{{ app()->getLocale() === 'ar' ? $headingAr : $headingEn }}</h4></div>
+                                            @foreach ($fields as [$key, $labelAr, $labelEn, $max])
+                                                @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                                                    <div class="col-md-6">
+                                                        <label class="form-label" for="{{ $key }}_{{ $locale }}">{{ app()->getLocale() === 'ar' ? $labelAr : $labelEn }} ({{ $language }})</label>
+                                                        <input id="{{ $key }}_{{ $locale }}" class="form-control" type="text" maxlength="{{ $max }}" name="{{ $key }}_{{ $locale }}" value="{{ $settings[$key . '_' . $locale] ?? '' }}">
+                                                    </div>
+                                                @endforeach
+                                            @endforeach
                                         @endforeach
-                                        <div class="col-md-6">
-                                            <label class="form-label">{{ app()->getLocale() === 'ar' ? 'سعر المتر في حاسبة السجاد بالموقع' : 'Website carpet calculator price per square meter' }}</label>
-                                            <input class="form-control" type="number" min="0" max="999999" step="0.01" name="website_carpet_price_per_meter" value="{{ $settings['website_carpet_price_per_meter'] ?? '' }}" placeholder="18">
-                                            <small class="text-muted">{{ app()->getLocale() === 'ar' ? 'يؤثر في حاسبة الموقع فقط؛ راجع أسعار الخدمة في التطبيق عند التعديل.' : 'Applies only to the website calculator; review the app service price when changing it.' }}</small>
-                                        </div>
-                                        <div class="col-12 text-muted">{{ app()->getLocale() === 'ar' ? 'يُستخدم رقم واتساب المحفوظ في الإعدادات العامة، وتظهر النصوص الافتراضية عند ترك الحقول فارغة.' : 'The general WhatsApp number is used; empty text fields use the defaults.' }}</div>
+                                        <div class="col-12 text-muted">{{ app()->getLocale() === 'ar' ? 'المدة للعرض في الموقع، ورقم واتساب يأتي من الإعدادات العامة. تظهر النصوص الافتراضية عند ترك الحقول فارغة.' : 'Duration is displayed on the website; WhatsApp uses the general number. Blank text fields use defaults.' }}</div>
                                         @php
                                             $footerLinks = json_decode($settings['website_footer_links'] ?? 'null', true);
                                             if (!is_array($footerLinks)) $footerLinks = \App\Support\WebsiteFooter::defaults();

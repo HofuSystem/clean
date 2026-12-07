@@ -66,7 +66,7 @@ class SettingsController extends Controller
             $this->settingsService->saveSettings($data);
             return $this->returnSuccessMessage(trans('settings saved'));
         } catch (\Throwable $th) {
-            dd($th);
+            report($th);
             return $this->returnErrorMessage(trans('settings save error'),[],[],422);
         }
       

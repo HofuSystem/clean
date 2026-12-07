@@ -27,12 +27,24 @@ assert.equal(Object.hasOwn(result.translations.ar, 'small_title'), false);
 assert.equal(Object.hasOwn(result.translations, 'en'), false);
 assert.equal(Object.hasOwn(result, 'images'), false);
 
+const settingEvents = {};
+const settingsGroup = { dataset: { cmsOmit: 'true' }, addEventListener: (name, handler) => { settingEvents[name] = handler; } };
+
 const blade = fs.readFileSync('packages/core/pages/src/resources/views/pages/pages/edit.blade.php', 'utf8');
+const listenersStart = blade.indexOf("document.querySelectorAll('.website-page-settings-fields').forEach(group => {");
+const listenersEnd = blade.indexOf('\n            });', listenersStart);
+assert(listenersStart >= 0 && listenersEnd > listenersStart);
+vm.runInNewContext(blade.slice(listenersStart, listenersEnd + '\n            });'.length), { document: { querySelectorAll: () => [settingsGroup] } });
+assert.equal(settingsGroup.dataset.cmsOmit, 'true');
+settingEvents.input();
+assert.equal(settingsGroup.dataset.cmsOmit, 'false');
 const scriptStart = blade.indexOf('        $(document).ready(function() {');
 const scriptEnd = blade.indexOf('    </script>', scriptStart);
 assert(scriptStart >= 0 && scriptEnd > scriptStart);
 const browserScript = blade.slice(scriptStart, scriptEnd)
   .replace(/\{!!\s*json_encode\(\$sectionsData\)\s*!!\}/g, '{}')
+  .replace(/@json\(\$editorGroups\)/g, '{}')
+  .replace(/@json\(\(\$item\?->slug \?\? ''\) === 'home'\)/g, 'false')
   .replace(/@json\(auth\(\)->user\(\)\?->can\('[^']+'\) \?\? false\)/g, 'true')
   .replace(/@json\(app\(\)->getLocale\(\) === 'ar' \? '[^']*' : '[^']*'\)/g, '"test"');
 new vm.Script(browserScript);
@@ -52,7 +64,8 @@ assert.equal(handle.hidden, true);
 const groupStart = blade.indexOf('const refreshGiftGroups = () => {');
 const groupEnd = blade.indexOf('\n            };', groupStart);
 assert(groupStart >= 0 && groupEnd > groupStart);
-const groupExpression = blade.slice(blade.indexOf('() =>', groupStart), groupEnd + '\n            }'.length);
+const groupExpression = blade.slice(blade.indexOf('() =>', groupStart), groupEnd + '\n            }'.length)
+  .replace(/@json\(\(\$item\?->slug \?\? ''\) === 'home'\)/g, 'false');
 const deliveryRow = { hidden: false, dataset: { sectionTemplate: 'gift-delivery-item' } };
 const slotRow = { hidden: false, dataset: { sectionTemplate: 'gift-slot-item' } };
 let groupRows = [deliveryRow, slotRow];
@@ -63,7 +76,7 @@ const groupContext = {
   giftHeadingTemplates: {}, giftHeadingRow: null, giftHeading: null,
   selectedGiftGroup: 'benefits',
   sectionTemplate: row => row.dataset.sectionTemplate,
-  document: { querySelector: () => ({ classList: { toggle: () => {} } }) },
+  document: { querySelector: () => ({ classList: { toggle: () => {} } }), querySelectorAll: () => [] },
   updateOrderControls: () => {},
 };
 const refresh = vm.runInNewContext(`(${groupExpression})`, groupContext);

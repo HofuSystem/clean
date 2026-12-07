@@ -15,6 +15,8 @@ use Core\Pages\Requests\PagesRequest;
 use Core\Pages\Requests\ImportPagesRequest;
 use Core\Pages\Exports\PagesExport;
 use Core\Pages\Services\PagesService;
+use Core\Pages\Services\WebsitePageSettings;
+use Core\Settings\Services\SettingsService;
 use Core\Pages\Models\Testimonial;
 use Core\Pages\Models\Faq;
 use Core\Pages\Models\Comparison;
@@ -63,14 +65,31 @@ class PagesController extends Controller
             ? ContactRequest::latest('id')->paginate(20, ['*'], 'contact_page')->withQueryString()
             : null;
 
+        $canEditWebsitePageSettings = WebsitePageSettings::canEdit($request->user());
+        $websitePageSettings = [];
+        if ($item && $canEditWebsitePageSettings) {
+            foreach (WebsitePageSettings::keys($item->slug) as $key) {
+                $websitePageSettings[$key] = SettingsService::getDataBaseSetting($key);
+            }
+        }
 
-        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests') );
+
+        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests','canEditWebsitePageSettings','websitePageSettings') );
     }
 
     public function storeOrUpdate(PagesRequest $request, $id = null){
+        if ($request->exists('website_page_settings')) {
+            abort_unless(WebsitePageSettings::canEdit($request->user()), 403);
+        }
         try {
             DB::beginTransaction();
+            $websiteSettings = null;
+            if ($request->exists('website_page_settings')) {
+                $existingPage = $id ? $this->pagesService->get((int) $id) : null;
+                $websiteSettings = WebsitePageSettings::allowedValues($existingPage?->slug ?? '', $request->input('website_page_settings', []));
+            }
             $record             = $this->pagesService->storeOrUpdate($request->all(),$id);
+            if ($websiteSettings !== null) app(SettingsService::class)->saveSettings($websiteSettings);
             $record->deleteUrl  = route('dashboard.pages.delete',$record->id);
             $record->updateUrl  = route('dashboard.pages.edit',$record->id);
             DB::commit();
