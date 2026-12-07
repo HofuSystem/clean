@@ -31,10 +31,10 @@ class TestimonialsRequest extends FormRequest
       return [
 			 "translations.en.name"      =>  ['required','string'],
 			 "translations.ar.name"      =>  ['required','string'],
-			 "translations.en.title"     =>  ['required','string'],
-			 "translations.ar.title"     =>  ['required','string'],
-			 "translations.en.location"  =>  ['required','string'],
-			 "translations.ar.location"  =>  ['required','string'],
+			 "translations.en.title"     =>  ['nullable','string'],
+			 "translations.ar.title"     =>  ['nullable','string'],
+			 "translations.en.location"  =>  ['nullable','string'],
+			 "translations.ar.location"  =>  ['nullable','string'],
 			];
 
     }

@@ -220,6 +220,7 @@
                                                 'app' => ['التطبيق', 'App', ['app-features', 'home-app-item'], 'app-features'],
                                                 'reviews' => ['آراء العملاء', 'Testimonials', ['testimonials']],
                                                 'faq' => ['الأسئلة الشائعة', 'FAQs', ['faq', 'home-faq-item'], 'faq'],
+                                                'closing' => ['البطاقة الختامية', 'Closing banner', ['home-closing-cta']],
                                                 'cta' => ['رسالة الجوال', 'Mobile message', ['home-mobile-cta']],
                                             ],
                                             'b2b' => [
@@ -265,6 +266,9 @@
                                             <button type="button" class="btn btn-outline-primary gift-group-heading-edit">{{ app()->getLocale() === 'ar' ? 'تعديل العنوان والوصف' : 'Edit heading and description' }}</button>
                                         </div>
                                         @if (($item?->slug ?? '') === 'home')
+                                            <div class="page-group-resource" data-group="closing" hidden>
+                                                @include('pages::pages.pages.partials.home-closing-editor')
+                                            </div>
                                             @can('dashboard.testimonials.index')
                                                 <div class="page-group-resource" data-group="reviews" hidden>
                                                     <p>{{ app()->getLocale() === 'ar' ? 'هذه الآراء محفوظة في قاعدة البيانات وتظهر هنا من سجل آراء العملاء.' : 'These reviews come from the customer reviews database.' }}</p>
@@ -944,7 +948,7 @@
 @endpush
 @push('js')
     @if (in_array($item?->slug ?? '', ['home', 'faq', 'why-us', 'b2b', 'contact', 'app'], true))
-        <script src="{{ asset('control/js/custom/page-faq-editor.js') }}?v=20261206-hero-1" defer></script>
+        <script src="{{ asset('control/js/custom/page-faq-editor.js') }}?v=20261207-closing-1" defer></script>
     @endif
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
@@ -1075,6 +1079,7 @@
                 const hasHomeHero = @json(($item?->slug ?? '') === 'home') && [...sectionTableBody.querySelectorAll('tr')].some(row => sectionTemplate(row) === 'hero');
                 sectionTableBody.querySelectorAll('tr').forEach(row => {
                     const template = sectionTemplate(row);
+                    if (@json(($item?->slug ?? '') === 'home') && template === 'home-closing-cta') { row.hidden = true; return; }
                     if (hasHomeHero && ['home-hero-fact', 'home-hero-stat'].includes(template)) { row.hidden = true; return; }
                     if (@json(($item?->slug ?? '') === 'home') && template === 'home-pricing-copy' && [...sectionTableBody.querySelectorAll('tr')].some(candidate => sectionTemplate(candidate) === 'pricing')) { row.hidden = true; return; }
                     const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';

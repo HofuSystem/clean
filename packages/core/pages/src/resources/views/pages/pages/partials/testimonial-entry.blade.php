@@ -7,7 +7,7 @@
     <div class="row g-3 mt-1">
         @foreach (['ar' => $arReview, 'en' => $enReview] as $locale => $translation)
             <div class="col-md-6" lang="{{ $locale }}" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}">
-                @foreach (['name' => ['الاسم', 'Name'], 'title' => ['العنوان', 'Title'], 'location' => ['الموقع', 'Location'], 'body' => ['الرأي', 'Review']] as $field => $labels)
+                @foreach (['name' => ['الاسم', 'Name'], 'title' => ['العنوان (اختياري)', 'Title (optional)'], 'body' => ['الرأي', 'Review']] as $field => $labels)
                     <label class="form-label mt-2">{{ $labels[app()->getLocale() === 'ar' ? 0 : 1] }} ({{ $locale === 'ar' ? 'العربية' : 'English' }})</label>
                     @if ($field === 'body')
                         <textarea class="form-control" data-field="{{ $field }}" data-locale="{{ $locale }}" rows="3">{{ $translation?->{$field} }}</textarea>

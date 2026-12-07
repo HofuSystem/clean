@@ -31,6 +31,14 @@ document.querySelectorAll('.page-faq-editor').forEach(editor => {
         if (deleting) {
             data.append('_method', 'DELETE');
         } else {
+            if (editor.dataset.staticTemplate === 'home-closing-cta') {
+                for (const locale of ['ar', 'en']) {
+                    const prompt = entry.querySelector(`[data-closing-contact="prompt"][data-locale="${locale}"]`).value.trim();
+                    const link = entry.querySelector(`[data-closing-contact="link"][data-locale="${locale}"]`).value.trim();
+                    if (!prompt || !link) { status.textContent = labels.missing; return; }
+                    entry.querySelector(`[data-field="steps_text"][data-locale="${locale}"]`).value = JSON.stringify({ prompt, link });
+                }
+            }
             for (const locale of ['ar', 'en']) {
                 for (const field of (editor.dataset.fields || '').split(',').filter(Boolean)) {
                     const value = entry.querySelector(`[data-field="${field}"][data-locale="${locale}"]`).value.trim();

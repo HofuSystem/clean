@@ -1569,7 +1569,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             $testimonialName = $testimonial->translate($lang)?->name ?: $testimonial->translate('en')?->name ?: $testimonial->translate('ar')?->name;
             $testimonialBody = $testimonial->translate($lang)?->body ?: $testimonial->translate('en')?->body ?: $testimonial->translate('ar')?->body;
             $testimonialTranslation = $testimonial->translate($lang) ?: $testimonial->translate('en') ?: $testimonial->translate('ar');
-            $testimonialLabel = $testimonialTranslation?->title ?: $testimonialTranslation?->location;
+            $testimonialLabel = $testimonialTranslation?->title;
           ?>
           <?php if (filled($testimonialBody)) { ?>
             <article class="r">
@@ -1664,12 +1664,15 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       </div>
 
       <!-- Final Banner -->
+      @php($closingCopy = $homeCopy('home-closing-cta'))
+      @php($closingContact = json_decode($closingCopy?->steps_text ?? '', true))
+      @php($closingContact = is_array($closingContact) ? $closingContact : [])
       <div class="final">
-        <h2>{{ $isRtl ? 'سلّمنا غسيلك… ويرجع لك في وقتك' : 'Hand us your laundry, get it back on your time' }}</h2>
+        <h2>{{ $closingCopy?->title ?: ($isRtl ? 'سلّمنا غسيلك… ويرجع لك في وقتك' : 'Hand us your laundry, get it back on your time') }}</h2>
         <div class="pts">
-          <span>{{ $isRtl ? 'تختار وقت الاستلام والتسليم' : 'You choose pickup and delivery times' }}</span>
-          <span>{{ $isRtl ? 'طلب كل عميل يُغسل لحاله' : "Every customer's order washed separately" }}</span>
-          <span>{{ $isRtl ? "توصيل مجاني للطلبات بـ{$freeDeliveryMin} ريال وما فوق" : "Free delivery on orders of SAR {$freeDeliveryMin} and above" }}</span>
+          <span>{{ $closingCopy?->small_title ?: ($isRtl ? 'تختار وقت الاستلام والتسليم' : 'You choose pickup and delivery times') }}</span>
+          <span>{{ $closingCopy?->description ?: ($isRtl ? 'طلب كل عميل يُغسل لحاله' : "Every customer's order washed separately") }}</span>
+          <span>{{ str_replace(':free_delivery', (string) $freeDeliveryMin, $closingCopy?->link_text ?: ($isRtl ? 'توصيل مجاني للطلبات بـ:free_delivery ريال وما فوق' : 'Free delivery on orders of SAR :free_delivery and above')) }}</span>
         </div>
         <div class="stores" style="justify-content:center">
           <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
@@ -1680,9 +1683,9 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
           </a>
         </div>
         <p class="contact-line">
-          {{ $isRtl ? 'للاستفسارات والملاحظات:' : 'Questions or feedback?' }}
+          {{ $closingContact['prompt'] ?? ($isRtl ? 'للاستفسارات والملاحظات:' : 'Questions or feedback?') }}
           <a href="https://wa.me/{{ $whatsappPhone }}?text={{ urlencode($isRtl ? 'استفسار عن خدمة كلين ستيشن' : 'Enquiry about Clean Station services') }}" target="_blank" rel="noopener">
-            {{ $isRtl ? 'تواصل مع خدمة العملاء عبر واتساب' : 'Contact customer service on WhatsApp' }}
+            {{ $closingContact['link'] ?? ($isRtl ? 'تواصل مع خدمة العملاء عبر واتساب' : 'Contact customer service on WhatsApp') }}
           </a>
         </p>
       </div>

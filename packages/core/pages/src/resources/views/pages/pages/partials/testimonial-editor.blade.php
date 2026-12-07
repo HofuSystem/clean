@@ -1,4 +1,4 @@
-<section class="page-faq-editor" data-fields="name,title,location,body" data-optional-fields="body" data-summary-field="name" data-order-key=""
+<section class="page-faq-editor" data-fields="name,title,body" data-optional-fields="title,body" data-summary-field="name" data-order-key=""
          data-create-url="{{ route('dashboard.testimonials.create') }}" data-edit-url="{{ route('dashboard.testimonials.edit', ['id' => '__ID__']) }}"
          data-delete-url="{{ route('dashboard.testimonials.delete', ['id' => '__ID__']) }}" data-csrf="{{ csrf_token() }}"
          data-locale="{{ app()->getLocale() }}" data-can-edit="{{ auth()->user()?->can('dashboard.testimonials.edit') ? '1' : '0' }}">
