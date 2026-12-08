@@ -24,26 +24,7 @@
     $heroResponsive = !empty($heroImageUrl) ? \App\Support\WebsiteImages::attributes($heroImageUrl) : [];
 
     if (!isset($bags)) {
-        $bagRelations = ['products' => function ($q) {
-            $q->where('status', 'active')->where('is_package', 1);
-        }, 'products.translations'];
-        if (\Illuminate\Support\Facades\Schema::hasTable('product_variants')) {
-            $bagRelations['products.variants'] = fn ($query) => $query->where('status', 'active');
-        }
-        $bagCat = \Core\Categories\Models\Category::with($bagRelations)->where('slug', 'economic-bags')->first();
-        $bags = $bagCat ? $bagCat->products->sortBy('price')->values() : collect();
-    }
-
-    if (!isset($extraPrices)) {
-        $extraPrices = \App\Support\WebsiteBagPrices::extraPrices();
-    }
-
-    if (!isset($mostOrderedBagId) && isset($bags) && $bags->isNotEmpty()) {
-        $mostOrderedBagId = \Illuminate\Support\Facades\DB::table('order_items')
-            ->whereIn('product_id', $bags->pluck('id'))
-            ->groupBy('product_id')
-            ->orderByDesc(\Illuminate\Support\Facades\DB::raw('SUM(quantity)'))
-            ->value('product_id');
+        ['bags' => $bags, 'extraPrices' => $extraPrices, 'mostOrderedBagId' => $mostOrderedBagId] = \App\Support\WebsiteBagPrices::catalog();
     }
 
     if (!isset($sampleProducts)) {
@@ -150,6 +131,7 @@
 <!doctype html>
 <html lang="{{ $lang }}" dir="{{ $dir }}" class="scroll-smooth">
 <head>
+@include('landing.partials.bag-option-assets')
 @include('layouts.partials.branch-web')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1241,59 +1223,21 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
 
       <!-- Dynamic Bags from Backend -->
       <div class="bags">
-        <?php if (count($bags)): ?>
-        <?php foreach ($bags as $bag): ?>
-        <?php foreach (\App\Support\WebsiteBagPrices::options($bag, $extraPrices) as $bagOption): ?>
+        @forelse($bags as $bag)
           <?php
-            $bagName = $bag->translate($lang) ? $bag->translate($lang)->name : $bag->name;
-            $cleanTitle = trim(preg_replace('/[-–]\s*\d+\s*(قطعة|قطع|pieces?|items?)/iu', '', $bagName));
-            $isMostPopular = ($bag->id == ($mostOrderedBagId ?? null));
-            $extraPrice = $bagOption['extra_piece_price'];
-            $bagPrice = rtrim(rtrim(number_format((float) $bagOption['price'], 2, '.', ''), '0'), '.');
-
-            // Subtitle: Piece count + service type as in Image 2
-            if ($bagOption['is_variant']) {
-              $pieces = $bagOption['pieces_count'];
-              $subText = $pieces !== null ? ($isRtl ? "{$pieces} قطعة" : "{$pieces} pieces") : '';
-            } elseif ($bag->id == 23 || str_contains($bagName, 'الكوي فقط') || (str_contains($bagName, 'الكوي') && !str_contains($bagName, 'الغسيل'))) {
-              $subText = $isRtl ? '25 قطعة · كوي فقط' : '25 Pieces · Iron only';
-            } elseif ($bag->id == 221 || str_contains($bagName, 'الطي') || str_contains($bagName, 'Fold')) {
-              $subText = $isRtl ? '25 قطعة · بدون كوي' : '25 Pieces · No iron';
-            } elseif ($bag->id == 22 || (str_contains($bagName, 'الغسيل') && str_contains($bagName, 'الكوي'))) {
-              $subText = $isRtl ? '25 قطعة · غسيل وكوي' : '25 Pieces · Wash & iron';
-            } elseif ($bag->id == 318 || str_contains($bagName, 'جاف') || str_contains($bagName, 'Dry')) {
-              $subText = $isRtl ? '10 قطع · غسيل جاف' : '10 Pieces · Dry clean';
-            } else {
-              $subText = '';
-              if (preg_match('/(\d+)\s*(قطعة|قطع|piece|pieces|items)/iu', $bagName, $m)) {
-                $subText = $m[0];
-              }
-            }
+            [$bagTitle, $legacyCapacity] = \App\Support\WebsiteBagPrices::titleAndCapacity($bag->translate($lang)?->name ?? $bag->name);
+            $bagOptions = \App\Support\WebsiteBagPrices::options($bag, $extraPrices);
           ?>
           <div class="bag">
-            @if($isMostPopular)
+            @if($bag->id == ($mostOrderedBagId ?? null))
               <span class="tag">{{ $isRtl ? 'الأكثر طلباً' : 'Most popular' }}</span>
             @endif
-            <h3>{{ $cleanTitle }}</h3>
-            @if($subText)
-              <span class="qty">{{ $subText }}</span>
-            @endif
-            <div class="price">
-              @if($isRtl)
-                {{ $bagPrice }} <small>ريال</small>
-              @else
-                <small>SAR</small> {{ $bagPrice }}
-              @endif
-            </div>
-            @if($extraPrice !== null)
-              <span class="ex">{{ $isRtl ? "القطعة الإضافية {$extraPrice} ريال" : "Extra piece SAR {$extraPrice}" }}</span>
-            @endif
+            <h3>{{ $bagTitle }}</h3>
+            @include('landing.partials.bag-options', ['bagLayout' => 'home'])
           </div>
-        <?php endforeach; ?>
-        <?php endforeach; ?>
-        <?php else: ?>
+        @empty
           <p class="desc">{{ $isRtl ? 'لا توجد حقائب متاحة حالياً' : 'No bags available at the moment' }}</p>
-        <?php endif; ?>
+        @endforelse
       </div>
 
       <!-- Dynamic Per-Piece Table from Backend (5 Sample Items) -->

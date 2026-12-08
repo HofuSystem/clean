@@ -1,0 +1,44 @@
+.bag-option-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-block: 8px 10px;
+}
+
+.bag-option-tab {
+    border: 1px solid #cfdae7;
+    border-radius: 999px;
+    background: #f5f8fc;
+    color: #1f3364;
+    cursor: pointer;
+    font: inherit;
+    font-size: .78rem;
+    font-weight: 600;
+    min-height: 36px;
+    padding: 4px 10px;
+}
+
+.bag-option-tab:hover {
+    border-color: #00659f;
+}
+
+.bag-option-tab[aria-selected="true"] {
+    background: #00659f;
+    border-color: #00659f;
+    color: #fff;
+}
+
+[data-bag-options] :is([role="tab"], [role="tabpanel"]):focus-visible {
+    outline: 2px solid #00659f;
+    outline-offset: 2px;
+}
+
+[data-bag-options] [hidden] {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .bag-option-tab {
+        min-height: 44px;
+    }
+}

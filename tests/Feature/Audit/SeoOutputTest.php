@@ -31,6 +31,7 @@ class SeoOutputTest extends IsolatedAuditTestCase
             'sampleProducts' => [], 'testimonials' => collect(), 'freeDeliveryMin' => null,
         ];
         $html = view('landing.land', $data)->render();
+        $this->assertStringContainsString('assets/js/bag-options.js', $html);
         $this->assertStringNotContainsString('توصيل مجاني للطلبات بـ100', $html);
         $this->assertStringNotContainsString('Free delivery on orders of SAR 100', $html);
         $this->assertStringNotContainsString('للطلبات بـ ريال', $html);
@@ -70,10 +71,13 @@ class SeoOutputTest extends IsolatedAuditTestCase
         });
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
         app()->setLocale('ar');
-        $html = view('landing.sections.pricing', [
+        $this->withoutVite();
+        $html = view('pages.pricing', [
             'page' => null, 'categories' => collect(), 'settings' => collect(),
-            'extraBagPrices' => [], 'freeDeliveryMin' => null,
+            'bags' => collect(), 'extraPrices' => [], 'freeDeliveryMin' => null,
+            'errors' => new \Illuminate\Support\ViewErrorBag,
         ])->render();
+        $this->assertStringContainsString('assets/js/bag-options.js', $html);
         $this->assertStringNotContainsString('توصيل مجاني من', $html);
         $this->assertStringNotContainsString('التوصيل مجاني للطلبات', $html);
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);

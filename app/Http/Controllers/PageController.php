@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Support\WebsiteBagPrices;
 use Carbon\Carbon;
 use Core\Admin\Models\NewsLetter;
 use Core\Blog\Models\Blog;
@@ -58,30 +59,6 @@ class PageController extends Controller
             ->orderBy('id')
             ->get();
 
-        // 2. Economic Bags (الحقائب الاقتصادية)
-        $bagRelations = ['products' => function ($q) {
-            $q->where('status', 'active')->where('is_package', 1);
-        }, 'products.translations'];
-        if (\Illuminate\Support\Facades\Schema::hasTable('product_variants')) {
-            $bagRelations['products.variants'] = fn ($query) => $query->where('status', 'active');
-        }
-        $bagCategory = Category::with($bagRelations)->where('slug', 'economic-bags')->first();
-
-        $bags = $bagCategory ? $bagCategory->products->sortBy('price')->values() : collect();
-
-        // 3. Determine most ordered bag for badge from order_items
-        $mostOrderedBagId = null;
-        if ($bags->isNotEmpty()) {
-            $mostOrderedBagId = DB::table('order_items')
-                ->whereIn('product_id', $bags->pluck('id'))
-                ->groupBy('product_id')
-                ->orderByDesc(DB::raw('SUM(quantity)'))
-                ->value('product_id');
-        }
-
-        // 3.1 Extra piece prices from database products
-        $extraPrices = \App\Support\WebsiteBagPrices::extraPrices();
-
         // 4. Dynamic Products Sample (randomized on visit, limited to 5 as requested)
         $sampleProducts = $this->getDynamicSampleProducts(5);
 
@@ -97,9 +74,7 @@ class PageController extends Controller
             'heroImageUrl'     => $heroImageUrl,
             'heroSection'      => $heroSection,
             'testimonials'     => $testimonials,
-            'bags'             => $bags,
-            'extraPrices'      => $extraPrices,
-            'mostOrderedBagId' => $mostOrderedBagId,
+            ...WebsiteBagPrices::catalog(),
             'sampleProducts'   => $sampleProducts,
             'freeDeliveryMin'  => $freeDeliveryMin,
             'settings'         => $settings,
@@ -598,20 +573,15 @@ class PageController extends Controller
         $settings = Setting::get()->keyBy('key')->map(function($item){
             return $item->value;
         });
-        $extraBagPrices = \App\Support\WebsiteBagPrices::extraPrices();
-
-        // Load active categories and their active products
+        // The economic-bag panel uses the same catalog as the homepage.
         $productRelations = ['products' => function($q) {
             $q->where('status', 'active');
         }, 'translations', 'products.translations', 'products.subCategory'];
-        if (\Illuminate\Support\Facades\Schema::hasTable('product_variants')) {
-            $productRelations['products.variants'] = fn ($query) => $query->where('status', 'active');
-        }
         $categories = Category::with($productRelations)
         ->where('status', 'active')
         ->where(function($q) {
             $q->whereIn('type', ['clothes'])
-              ->orWhere('slug', 'carpets-furnishings');
+              ->orWhereIn('slug', ['carpets-furnishings', WebsiteBagPrices::CATEGORY_SLUG]);
         })
         ->whereNull('parent_id')
         ->get();
@@ -642,7 +612,7 @@ class PageController extends Controller
             'page' => $pageData,
             'categories' => $categories,
             'settings' => $settings,
-            'extraBagPrices' => $extraBagPrices,
+            ...WebsiteBagPrices::catalog(),
             'freeDeliveryMin' => $hasFreeDeliveryThreshold ? (float) $configuredFreeDelivery : null,
             'title' => $title,
             'metaTitle' => $title,

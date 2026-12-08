@@ -39,6 +39,10 @@
     }
 @endphp
 
+@push('preloads')
+    @include('landing.partials.bag-option-assets')
+@endpush
+
 <div class="bg-slate-50 font-['Tajawal']">
     <!-- Hero Section -->
     <section class="bg-gradient-to-b from-sky-50 to-white py-10 md:py-14 text-center">
@@ -265,16 +269,18 @@
                             @php
                                 $hasExtraPiecePrice = false;
                             @endphp
-                            @foreach($category->products->filter(fn($p) => $p->is_package) as $bag)
+                            @forelse($bags as $bag)
                                 @php
+                                    [$bagTitle, $legacyCapacity] = \App\Support\WebsiteBagPrices::titleAndCapacity($bag->name);
+                                    $bagOptions = \App\Support\WebsiteBagPrices::options($bag, $extraPrices);
+                                    $hasExtraPiecePrice = $hasExtraPiecePrice || collect($bagOptions)->contains(fn ($option) => $option['extra_piece_price'] !== null);
                                     $bagName = mb_strtolower($bag->name);
                                     $enName = $bag->translate('en') ? mb_strtolower($bag->translate('en')->name) : '';
+                                    $bagDescription = \App\Support\WebsiteBagPrices::description($bag->desc);
                                     $icon = 'fa-suitcase';
                                     $color = 'text-blue-600';
                                     $bg = 'bg-blue-50';
-                                    $borderColor = 'border border-gray-200';
-                                    $badge = null;
-                                    
+
                                     if (str_contains($bagName, 'دراي') || str_contains($enName, 'dry')) {
                                         $icon = 'fa-crown';
                                         $color = 'text-violet-600';
@@ -283,50 +289,30 @@
                                         $icon = 'fa-shirt';
                                         $color = 'text-indigo-600';
                                         $bg = 'bg-indigo-50';
-                                        $badge = $isRtl ? 'الأكثر طلباً' : 'Most Popular';
                                     } elseif (str_contains($bagName, 'كوي') || str_contains($bagName, 'كي') || str_contains($enName, 'iron')) {
                                         $icon = 'fa-wand-magic-sparkles';
                                         $color = 'text-emerald-600';
                                         $bg = 'bg-emerald-50';
                                     }
                                 @endphp
-                                @foreach(\App\Support\WebsiteBagPrices::options($bag, $extraBagPrices) as $bagOption)
-                                <div class="bg-white rounded-3xl p-6 {{ $borderColor }} shadow-sm relative flex flex-col justify-between {{ $isRtl ? 'text-right' : 'text-left' }}">
-                                    @if($badge)
-                                    <span class="absolute top-4 {{ $isRtl ? 'left-4' : 'right-4' }} bg-sky-100 text-sky-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">{{ $badge }}</span>
+                                <div class="bg-white rounded-3xl p-6 border border-gray-200 shadow-sm relative flex flex-col justify-between {{ $isRtl ? 'text-right' : 'text-left' }}">
+                                    @if($bag->id == ($mostOrderedBagId ?? null))
+                                    <span class="absolute top-4 {{ $isRtl ? 'left-4' : 'right-4' }} bg-sky-100 text-sky-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">{{ $isRtl ? 'الأكثر طلباً' : 'Most popular' }}</span>
                                     @endif
                                     <div>
                                         <div class="w-12 h-12 rounded-2xl {{ $bg }} {{ $color }} flex items-center justify-center mb-4 text-xl">
                                             <i class="fa-solid {{ $icon }}"></i>
                                         </div>
-                                        <h3 class="font-bold text-slate-900 text-base mb-1">{{ $bag->name }}</h3>
-                                        <p class="text-xs text-gray-500 mb-4">{{ $bag->desc }}</p>
+                                        <h3 class="font-bold text-slate-900 text-base mb-1">{{ $bagTitle }}</h3>
+                                        @if(filled($bagDescription))
+                                            <p class="text-xs text-gray-500 mb-4">{{ $bagDescription }}</p>
+                                        @endif
                                     </div>
-                                    <div class="border-t pt-4 flex items-baseline justify-between">
-                                        <span class="text-xs text-gray-500">
-                                            @if($bagOption['is_variant'] && $bagOption['pieces_count'] !== null)
-                                                {{ $isRtl ? $bagOption['pieces_count'].' قطعة' : $bagOption['pieces_count'].' pieces' }}
-                                            @elseif($bagOption['is_variant'])
-                                                {{ $isRtl ? 'حقيبة واحدة' : '1 Bag' }}
-                                            @elseif(str_contains($bag->name, '25') || str_contains($bagName, '25'))
-                                                {{ $isRtl ? '25 قطعة' : '25 Items' }}
-                                            @elseif(str_contains($bag->name, '10') || str_contains($bagName, '10'))
-                                                {{ $isRtl ? '10 قطع' : '10 Items' }}
-                                            @else
-                                                {{ $isRtl ? 'حقيبة واحدة' : '1 Bag' }}
-                                            @endif
-                                        </span>
-                                        <span class="text-2xl font-black {{ $color }}">{{ $formatAmount($bagOption['price']) }} <span class="text-xs font-normal text-gray-500">{{ $isRtl ? 'ر.س' : 'SAR' }}</span></span>
-                                    </div>
-                                    @if($bagOption['extra_piece_price'] !== null)
-                                        @php
-                                            $hasExtraPiecePrice = true;
-                                        @endphp
-                                        <p class="text-xs text-gray-500 mt-2">{{ $isRtl ? 'القطعة الإضافية' : 'Extra piece' }}: {{ $formatAmount($bagOption['extra_piece_price']) }} {{ $isRtl ? 'ر.س' : 'SAR' }}</p>
-                                    @endif
+                                    @include('landing.partials.bag-options', ['bagLayout' => 'pricing'])
                                 </div>
-                                @endforeach
-                            @endforeach
+                            @empty
+                                <p class="text-sm text-gray-500">{{ $isRtl ? 'لا توجد حقائب متاحة حالياً' : 'No bags available at the moment' }}</p>
+                            @endforelse
 
                             <!-- Extra items add-on -->
                             @if($hasExtraPiecePrice)
