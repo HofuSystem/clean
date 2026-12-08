@@ -198,11 +198,6 @@
         $seoContentImage = isset($blog) ? $blog->image : null;
         $pageSeoTranslation = $cmsPage?->translate($seoLocale);
         $actualDesc = trim((string) ($pageSeoTranslation?->meta_description ?: ($metaDescription ?? '')));
-        if (LaravelLocalization::getCurrentLocale() === 'ar') {
-            $actualKeywords = "مغسلة ملابس قريبة مني, مغسلة ملابس بالرياض, غسيل ملابس بالرياض, مغاسل الرياض, دراي كلين الرياض, غسيل ملابس منفصل, استلام وتوصيل ملابس, غسيل سجاد بالرياض, مغسلة سجاد بالرياض, غسيل مفروشات بالرياض, غسيل كنب بالرياض, غسيل أحذية بالرياض, توصيل هدايا بالرياض, توصيل باقات ورد الرياض, محلات ورد بالرياض, تطبيق غسيل ملابس, مغسلة ملابس استلام وتوصيل, أفضل مغسلة بالرياض, غسيل بطانيات الرياض, تنظيف أحذية الرياض";
-        } else {
-            $actualKeywords = "laundry near me, laundry app Riyadh, dry cleaning Riyadh, separate washing Riyadh, free laundry pickup, carpet cleaning Riyadh, shoe cleaning Riyadh, gift delivery Riyadh, flower delivery Riyadh, online laundry Riyadh, best laundry Riyadh, premium flower boutique Riyadh, express laundry Riyadh, door to door laundry Riyadh, dry cleaner near me Riyadh";
-        }
         
         $pathSuffix = preg_replace('/^\/(ar|en)\b/', '', request()->getPathInfo());
         if (request()->routeIs('blog') && (int) request()->query('page') > 1) {
@@ -242,15 +237,17 @@
     <meta name="description" content="{{ $actualDesc }}">
     <meta name="image" content="{{ $seoImageUrl }}">
     @if(preg_match('#^/(ar|en)/login/?$#', request()->getPathInfo()))<meta name="robots" content="noindex, follow">@endif
-    <meta name="keywords" content="{{ $actualKeywords }}">
+    <meta name="apple-itunes-app" content="app-id=1670950492">
     <link rel="canonical" href="{{ $resolvedCanonicalUrl }}">
 
     {{-- ============================================================ --}}
     {{-- Hreflang – bilingual site (AR default, EN alternate)        --}}
     {{-- ============================================================ --}}
+    <link rel="alternate" hreflang="ar" href="https://cleanstation.app/ar{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
     <link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
+    <link rel="alternate" hreflang="en" href="https://cleanstation.app/en{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
     <link rel="alternate" hreflang="en-SA" href="https://cleanstation.app/en{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
-    <link rel="alternate" hreflang="x-default" href="https://cleanstation.app{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
+    <link rel="alternate" hreflang="x-default" href="https://cleanstation.app/ar{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
 
     {{-- ============================================================ --}}
     {{-- Open Graph & Twitter Card (Social Sharing Meta)             --}}
@@ -269,7 +266,7 @@
     <meta property="og:image:alt" content="{{ $socialShareTitle ?: $resolvedMetaTitle }}">
 
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@CleanStationSA">
+    <meta name="twitter:site" content="@Clean_station">
     <meta name="twitter:title" content="{{ $socialShareTitle ?: $resolvedMetaTitle }}">
     <meta name="twitter:description" content="{{ $socialShareDescription ?: ($actualDesc ?: 'غسيل منفصل 100%، استلام وتسليم عند الباب خلال 24 ساعة. حمل التطبيق الآن!') }}">
     <meta name="twitter:image" content="{{ $socialShareImageUrl }}">

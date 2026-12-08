@@ -12,10 +12,10 @@
 @endphp
 
 <div class="bg-gray-50 font-['Tajawal'] pb-16 min-h-screen">
-    <main class="max-w-4xl mx-auto px-4 py-8 md:py-12">
+    <div class="max-w-4xl mx-auto px-4 py-8 md:py-12">
         <!-- Breadcrumbs -->
-        <nav class="text-sm text-gray-500 mb-6 flex items-center gap-2 {{ $isRtl ? 'text-right' : 'text-left' }}" aria-label="Breadcrumb">
-            <a href="{{ url('/') }}" class="hover:text-sky-600 transition">{{ $isRtl ? 'الرئيسية' : 'Home' }}</a> 
+        <nav class="text-sm text-gray-500 mb-6 flex items-center gap-2 {{ $isRtl ? 'text-right' : 'text-left' }}" aria-label="{{ $isRtl ? 'مسار الصفحة' : 'Breadcrumb' }}">
+            <a href="{{ route('home') }}" class="hover:text-sky-600 transition">{{ $isRtl ? 'الرئيسية' : 'Home' }}</a>
             <span class="text-gray-300">/</span>
             <a href="{{ route('services') }}" class="hover:text-sky-600 transition">{{ $isRtl ? 'الخدمات' : 'Services' }}</a> 
             <span class="text-gray-300">/</span>
@@ -42,6 +42,19 @@
                     {{ $mainDescription }}
                 </p>
             </header>
+
+            @if (($slug ?? null) === 'economy-bags')
+                <section class="space-y-4">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $isRtl ? 'الحقائب المتاحة' : 'Available Laundry Bags' }}</h2>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        @forelse ($bags as $bag)
+                            @include('landing.partials.pricing-bag-card', ['bagOptions' => \App\Support\WebsiteBagPrices::options($bag, $extraPrices)])
+                        @empty
+                            <p class="text-sm text-gray-600">{{ $isRtl ? 'لا توجد حقائب متاحة حاليًا' : 'No bags are currently available.' }}</p>
+                        @endforelse
+                    </div>
+                </section>
+            @endif
 
             <!-- Suitable Items Checklist -->
             @if(!empty($suitableItems))
@@ -144,5 +157,5 @@
                 </div>
             </div>
         </div>
-    </main>
+    </div>
 </div>

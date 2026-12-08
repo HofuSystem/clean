@@ -198,6 +198,17 @@
             @endforeach
         </div>
 
+        @if (!empty($districtLinks))
+            <nav class="mt-8 rounded-2xl border border-gray-200 bg-white p-5" aria-label="{{ $isRtl ? 'أدلة الأحياء' : 'District Guides' }}">
+                <h3 class="mb-3 font-bold text-slate-900">{{ $isRtl ? 'أدلة الاستلام والتوصيل في الرياض' : 'Riyadh Pickup and Delivery Guides' }}</h3>
+                <ul class="flex flex-wrap gap-4">
+                    @foreach ($districtLinks as $slug => $labels)
+                        <li><a class="text-sky-700 underline" href="{{ route('coverage.district', ['slug' => $slug]) }}">{{ $labels[$isRtl ? 0 : 1] }}</a></li>
+                    @endforeach
+                </ul>
+            </nav>
+        @endif
+
         <!-- Didn't find your district CTA -->
         <div class="mt-8 bg-sky-50 border border-sky-200 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div class="flex items-center gap-4 {{ $isRtl ? 'text-right' : 'text-left' }}">

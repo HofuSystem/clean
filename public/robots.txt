@@ -31,6 +31,3 @@ Disallow: /*.tmp$
 
 # Sitemap location
 Sitemap: https://cleanstation.app/sitemap.xml
-
-# Crawl delay (optional - be respectful to server)
-Crawl-delay: 1

@@ -2,30 +2,16 @@
 @section('title', $title ?? (app()->getLocale() == 'ar' ? 'تغطية الأحياء والمدن | كلين ستيشن' : 'Coverage & Active Districts | Clean Station'))
 
 @section('schema')
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  "name": "{{ $title }}",
-  "description": "{{ $description }}"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [{
-    "@type": "ListItem",
-    "position": 1,
-    "name": "{{ app()->getLocale() == 'ar' ? 'الرئيسية' : 'Home' }}",
-    "item": "{{ url('/') }}"
-  },{
-    "@type": "ListItem",
-    "position": 2,
-    "name": "{{ app()->getLocale() == 'ar' ? 'تغطية الأحياء والمدن' : 'Coverage' }}"
-  }]
-}
-</script>
+@php
+    $coverageSchema = ['@context' => 'https://schema.org', '@type' => 'WebPage', 'name' => $title, 'description' => $description];
+    $rtl = app()->getLocale() === 'ar';
+    $coverageBreadcrumbs = ['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => [
+        ['@type' => 'ListItem', 'position' => 1, 'name' => $rtl ? 'الرئيسية' : 'Home', 'item' => route('home')],
+        ['@type' => 'ListItem', 'position' => 2, 'name' => $rtl ? 'تغطية الأحياء والمدن' : 'Coverage'],
+    ]];
+@endphp
+<script type="application/ld+json">{!! \Illuminate\Support\Js::encode($coverageSchema) !!}</script>
+<script type="application/ld+json">{!! \Illuminate\Support\Js::encode($coverageBreadcrumbs) !!}</script>
 @endsection
 
 @section('content')

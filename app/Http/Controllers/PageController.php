@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Support\WebsiteBagPrices;
+use App\Support\WebsiteServicePages;
+use App\Support\WebsiteRiyadhDistricts;
 use App\Support\WebsiteTiming;
 use Carbon\Carbon;
 use Core\Admin\Models\NewsLetter;
@@ -248,8 +250,19 @@ class PageController extends Controller
             'description'     => $pageData->description,
             'metaTitle' => $pageData->meta_title,
             'metaDescription' => $pageData->meta_description,
+            'additionalServices' => self::availableAdditionalServices(),
         ]);
     }
+
+    private static function availableAdditionalServices(): array
+    {
+        $pages = WebsiteServicePages::additional();
+        $active = Page::where('is_active', true)->whereIn('slug', array_keys($pages))
+            ->pluck('slug');
+
+        return array_intersect_key($pages, array_flip($active->all()));
+    }
+
     public static function serviceDefaults(): array
     {
         return [
@@ -497,14 +510,12 @@ class PageController extends Controller
                     ]
                 ]
             ]
-        ];
+        ] + WebsiteServicePages::additional();
     }
 
     public function servicePost(Request $request, $slug)
     {
         $lang = app()->getLocale();
-        $isRtl = $lang === 'ar';
-
         $allServicesData = self::serviceDefaults();
 
         $serviceConfig = $allServicesData[$slug][$lang] ?? null;
@@ -519,9 +530,11 @@ class PageController extends Controller
         $title = $serviceConfig['title'] ?? ($category ? $category->name : 'Service');
         $metaDescription = $serviceConfig['meta_description'] ?? ($category ? $category->description : '');
 
+        $isAdditional = isset(WebsiteServicePages::additional()[$slug]);
         $pageData = Page::with(['translations', 'sections.translations'])
             ->where('slug', $slug)->where('is_active', true)
             ->first();
+        abort_if($isAdditional && !$pageData, 404);
 
         if ($pageData && $serviceConfig) {
             $translation = $pageData->translate($lang);
@@ -529,7 +542,7 @@ class PageController extends Controller
                 $serviceConfig['headline'] = $translation->title;
             }
             if (filled($translation?->description)) {
-                $serviceConfig['description'] = strip_tags($translation->description);
+                $serviceConfig['description'] = trim(strip_tags(html_entity_decode($translation->description, ENT_QUOTES | ENT_HTML5, 'UTF-8')));
             }
             $title = filled($translation?->meta_title) ? $translation->meta_title : $title;
             $metaDescription = filled($translation?->meta_description) ? $translation->meta_description : $metaDescription;
@@ -540,7 +553,7 @@ class PageController extends Controller
                     $serviceConfig[$key] = $sections->map(function ($section) use ($lang, $template) {
                         $content = $section->translate($lang);
                         $heading = trim(strip_tags($content?->title ?? ''));
-                        $description = trim(strip_tags($content?->description ?? ''));
+                        $description = trim(strip_tags(html_entity_decode($content?->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                         return match ($template) {
                             'service-item' => $heading,
                             'service-faq' => ['q' => $heading, 'a' => $description],
@@ -578,6 +591,7 @@ class PageController extends Controller
             'metaTitle' => $title,
             'metaDescription' => $metaDescription,
             'icon' => $allServicesData[$slug]['icon'] ?? 'fa-solid fa-shirt',
+            ...($slug === 'economy-bags' ? WebsiteBagPrices::catalog() : []),
         ]);
     }
 
@@ -689,6 +703,7 @@ class PageController extends Controller
         return view('pages.riyadh', [
             'page' => $pageData,
             'cities' => $cities,
+            'districtLinks' => WebsiteRiyadhDistricts::available(),
             'freeDeliveryMin' => $freeDeliveryMin,
             'title' => $title,
             'metaTitle' => $title,
@@ -696,6 +711,28 @@ class PageController extends Controller
             'description' => $metaDescription,
         ]);
     }
+    public function district(string $slug)
+    {
+        $available = WebsiteRiyadhDistricts::available();
+        abort_unless(isset($available[$slug]), 404);
+
+        $locale = app()->getLocale();
+        $copy = WebsiteRiyadhDistricts::localizedCopy($available[$slug], $locale);
+        $page = Page::with('translations')->where('slug', 'riyadh/'.$slug)->where('is_active', true)->firstOrFail();
+        $translation = $page->translate($locale, false);
+
+        return view('pages.district', [
+            'page' => $page,
+            'title' => $translation?->title ?: $copy['title'],
+            'description' => filled($translation?->description)
+                ? trim(strip_tags(html_entity_decode($translation->description, ENT_QUOTES | ENT_HTML5, 'UTF-8')))
+                : $copy['description'],
+            'metaTitle' => $translation?->meta_title ?: $copy['meta_title'],
+            'metaDescription' => $translation?->meta_description ?: $copy['meta_description'],
+            'districtLinks' => $slug === 'north-riyadh' ? array_intersect_key($available, array_flip(WebsiteRiyadhDistricts::NORTH_SLUGS)) : [],
+        ]);
+    }
+
     public function blog()
     {
         $pageData = Page::with(['translations', 'sections.translations'])
@@ -746,16 +783,61 @@ class PageController extends Controller
             'metaDescription' => $blog->meta_description,
         ]);
     }
-    public function siteMap(){
-         $content = view('sitemap', [
-            'blogs' => Blog::published()->select(['id', 'slug', 'updated_at'])->get(),
-            'activePageSlugs' => Page::query()->where('is_active', true)
-                ->whereIn('slug', ['services', 'b2b', 'why-us', 'faq', 'app', 'contact', 'blogs', 'terms', 'privacy'])
-                ->pluck('slug'),
-        ])->render();
+    public function siteMap()
+    {
+        $maps = ['sitemap-pages.xml'];
+        if (Blog::published()->exists() || Page::where('slug', 'blogs')->where('is_active', true)->exists()) {
+            $maps[] = 'sitemap-blog.xml';
+        }
+        if (WebsiteRiyadhDistricts::available()) {
+            $maps[] = 'sitemap-districts.xml';
+        }
 
-        return response($content, 200)
-            ->header('Content-Type', 'text/xml');
+        return response()->view('sitemap-index', compact('maps'))->header('Content-Type', 'application/xml');
+    }
+
+    public function siteMapPages()
+    {
+        $cmsPaths = [
+            'services' => '/services', 'b2b' => '/b2b', 'why-us' => '/why-us', 'faq' => '/faq',
+            'app' => '/app-features', 'contact' => '/contact-us', 'terms' => '/terms', 'privacy' => '/privacy',
+        ];
+        $active = Page::where('is_active', true)->whereIn('slug', array_keys($cmsPaths))->pluck('slug')->all();
+        $services = array_diff(WebsiteServicePages::SLUGS, array_keys(WebsiteServicePages::additional()));
+        $paths = ['', '/pricing', '/riyadh', '/gifts', ...array_values(array_intersect_key($cmsPaths, array_flip($active)))];
+        foreach ([...$services, ...array_keys(self::availableAdditionalServices())] as $slug) {
+            $paths[] = '/services/'.$slug;
+        }
+
+        return $this->siteMapUrls(array_fill_keys($paths, null));
+    }
+
+    public function siteMapBlog()
+    {
+        return $this->siteMapUrls($this->siteMapBlogEntries());
+    }
+
+    private function siteMapBlogEntries()
+    {
+        $entries = Blog::published()->orderBy('id')->get(['id', 'slug', 'updated_at'])
+            ->mapWithKeys(fn (Blog $post) => ['/blogs/'.$post->slug => $post->updated_at?->toISOString()]);
+        if (Page::where('slug', 'blogs')->where('is_active', true)->exists()) {
+            $entries->prepend(null, '/blogs');
+        }
+
+        return $entries;
+    }
+
+    public function siteMapDistricts()
+    {
+        $paths = array_map(fn (string $slug) => '/riyadh/'.$slug, array_keys(WebsiteRiyadhDistricts::available()));
+
+        return $this->siteMapUrls(array_fill_keys($paths, null));
+    }
+
+    private function siteMapUrls(iterable $entries)
+    {
+        return response()->view('sitemap', compact('entries'))->header('Content-Type', 'application/xml');
     }
 
     public function terms()

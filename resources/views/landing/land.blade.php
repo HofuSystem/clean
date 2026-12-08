@@ -98,11 +98,6 @@
             : 'Clean Station | Fastest Laundry & Upholstery App - Pickup & Delivery KSA';
     }
 
-    if ($lang === 'ar') {
-        $actualKeywords = "مغسلة ملابس قريبة مني, مغسلة ملابس بالرياض, غسيل ملابس بالرياض, مغاسل الرياض, دراي كلين الرياض, غسيل ملابس منفصل, استلام وتوصيل ملابس, غسيل سجاد بالرياض, مغسلة سجاد بالرياض, غسيل مفروشات بالرياض, غسيل كنب بالرياض, غسيل أحذية بالرياض, توصيل هدايا بالرياض, توصيل باقات ورد الرياض, محلات ورد بالرياض, تطبيق غسيل ملابس, مغسلة ملابس استلام وتوصيل, أفضل مغسلة بالرياض, غسيل بطانيات الرياض, تنظيف أحذية الرياض";
-    } else {
-        $actualKeywords = "laundry near me, laundry app Riyadh, dry cleaning Riyadh, separate washing Riyadh, free laundry pickup, carpet cleaning Riyadh, shoe cleaning Riyadh, gift delivery Riyadh, flower delivery Riyadh, online laundry Riyadh, best laundry Riyadh, premium flower boutique Riyadh, express laundry Riyadh, door to door laundry Riyadh, dry cleaner near me Riyadh";
-    }
 
     $pathSuffix = preg_replace('/^\/(ar|en)\b/', '', request()->getPathInfo());
     if ($pathSuffix === '') {
@@ -141,7 +136,7 @@
 <title>{{ $seoTitle }}</title>
 <meta name="description" content="{{ $actualDesc }}">
 <meta name="image" content="{{ $seoImageUrl }}">
-<meta name="keywords" content="{{ $actualKeywords }}">
+<meta name="apple-itunes-app" content="app-id=1670950492">
 <link rel="canonical" href="{{ $resolvedCanonicalUrl }}">
 
 {{-- Hreflang – bilingual site (AR default, EN alternate) --}}
@@ -176,7 +171,7 @@
 
 <!-- Twitter -->
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:site" content="@CleanStationSA">
+<meta name="twitter:site" content="@Clean_station">
 <meta name="twitter:title" content="{{ $socialShareTitle ?: $seoTitle }}">
 <meta name="twitter:description" content="{{ $socialShareDescription ?: $actualDesc }}">
 <meta name="twitter:image" content="{{ $socialShareImageUrl }}">

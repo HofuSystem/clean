@@ -16,17 +16,12 @@ class RedirectLegacyUrls
      */
     public function handle(Request $request, Closure $next)
     {
-        if (in_array($request->getPathInfo(), ['/ar/', '/en/'], true)) {
-            $targetUrl = url(trim($request->getPathInfo(), '/'));
-            $queryString = $request->getQueryString();
-
-            return redirect()->to($targetUrl . ($queryString ? '?' . $queryString : ''), 301);
-        }
-
         $path = $request->path(); // e.g. "ar/about-us" or "public/ar/services"
         
         $newPath = $path;
-        $modified = false;
+        $modified = ($request->isMethod('GET') || $request->isMethod('HEAD'))
+            && str_ends_with($request->getPathInfo(), '/')
+            && preg_match('#^(ar|en)(?:$|/(?:services|pricing|riyadh|blogs|b2b|why-us|faq|app-features|contact-us|gifts|privacy|terms)(?:/|$))#', $path);
         
         // 1. Remove .html
         if (str_ends_with($newPath, '.html')) {

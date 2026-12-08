@@ -244,16 +244,15 @@
                                             'services' => [
                                                 'intro' => ['المقدمة والخدمات', 'Introduction and services', ['services', 'service-card'], 'services'],
                                             ],
-                                            'wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care' => [
-                                                'content' => ['محتوى الخدمة', 'Service content', ['service-item', 'service-section', 'service-faq']],
-                                            ],
                                             'faq' => [
                                                 'intro' => ['الأسئلة الشائعة', 'FAQs', ['faq'], 'faq'],
                                             ],
                                             'why-us' => [
                                                 'intro' => ['لماذا تختارنا والمقارنة', 'Why choose us and comparison', ['why-us'], 'why-us'],
                                             ],
-                                            default => [],
+                                            default => in_array($item?->slug ?? '', \App\Support\WebsiteServicePages::SLUGS, true)
+                                                ? ['content' => ['محتوى الخدمة', 'Service content', ['service-item', 'service-section', 'service-faq']]]
+                                                : [],
                                         };
                                         if ($editorGroups) $editorGroups['other'] = ['أقسام أخرى', 'Other sections', []];
                                     @endphp
@@ -709,7 +708,7 @@
                                                         <option value="pricing-extra-bag-copy">{{ app()->getLocale() === 'ar' ? 'وصف القطع الإضافية للحقائب' : 'Extra bag items copy' }}</option>
                                                     @endif
                                                     <option value="faq">{{ trans('faq') }}</option>
-                                                    @if (in_array($item?->slug ?? '', ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care'], true))
+                                                    @if (in_array($item?->slug ?? '', \App\Support\WebsiteServicePages::SLUGS, true))
                                                         <option value="service-item">{{ app()->getLocale() === 'ar' ? 'قطعة مناسبة للخدمة' : 'Suitable item' }}</option>
                                                         <option value="service-section">{{ app()->getLocale() === 'ar' ? 'فقرة عن الخدمة' : 'Service paragraph' }}</option>
                                                         <option value="service-faq">{{ app()->getLocale() === 'ar' ? 'سؤال وجواب عن الخدمة' : 'Service question and answer' }}</option>

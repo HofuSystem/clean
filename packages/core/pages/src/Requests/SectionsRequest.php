@@ -2,6 +2,7 @@
 
 namespace Core\Pages\Requests;
 
+use App\Support\WebsiteServicePages;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -55,7 +56,7 @@ class SectionsRequest extends FormRequest
                  str_starts_with($value, 'b2b-') => ['b2b'],
                  str_starts_with($value, 'pricing-') => ['pricing'],
                  $value === 'service-card' => ['services'],
-                 default => ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care'],
+                 default => WebsiteServicePages::SLUGS,
              };
              if (!$pageId || !Page::whereKey($pageId)->whereIn('slug', $slugs)->exists()) {
                  $fail(trans('Invalid section for this page'));

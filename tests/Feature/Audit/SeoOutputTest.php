@@ -3,6 +3,7 @@
 namespace Tests\Feature\Audit;
 
 use App\Http\Controllers\PageController;
+use App\Support\WebsiteServicePages;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
@@ -12,11 +13,17 @@ use Tests\Support\IsolatedAuditTestCase;
 
 class SeoOutputTest extends IsolatedAuditTestCase
 {
-    public function test_homepage_template_compiles_as_valid_php(): void
+    public function test_website_and_page_editor_templates_compile_as_valid_php(): void
     {
-        $template = file_get_contents(resource_path('views/landing/land.blade.php'));
-        $compiled = app('blade.compiler')->compileString($template);
-        $this->assertNotEmpty(token_get_all($compiled, TOKEN_PARSE));
+        foreach ([
+            'resources/views/landing/land.blade.php',
+            'resources/views/pages/services.blade.php',
+            'resources/views/pages/district.blade.php',
+            'packages/core/pages/src/resources/views/pages/pages/edit.blade.php',
+        ] as $path) {
+            $compiled = app('blade.compiler')->compileString(file_get_contents(base_path($path)));
+            $this->assertNotEmpty(token_get_all($compiled, TOKEN_PARSE), $path);
+        }
     }
 
     public function test_homepage_does_not_invent_a_missing_delivery_threshold(): void
@@ -32,6 +39,8 @@ class SeoOutputTest extends IsolatedAuditTestCase
         ];
         $html = view('landing.land', $data)->render();
         $this->assertStringContainsString('assets/js/bag-options.js', $html);
+        $this->assertStringContainsString('name="apple-itunes-app" content="app-id=1670950492"', $html);
+        $this->assertStringNotContainsString('name="keywords"', $html);
         $this->assertStringNotContainsString('توصيل مجاني للطلبات بـ100', $html);
         $this->assertStringNotContainsString('Free delivery on orders of SAR 100', $html);
         $this->assertStringNotContainsString('للطلبات بـ ريال', $html);
@@ -120,6 +129,60 @@ class SeoOutputTest extends IsolatedAuditTestCase
         }
     }
 
+    public function test_additional_service_migration_preserves_edits_and_loads_each_translation(): void
+    {
+        Schema::create('users', fn (Blueprint $t) => $t->id());
+        $migrations = base_path('packages/core/pages/src/database/migrations/');
+        foreach ([
+            '2025_08_09_164635_create_pages_table',
+            '2025_08_09_164915_create_sections_table',
+            '2026_01_29_215026_add_order_to_sections_table',
+            '2026_12_01_000002_add_service_content_managed_to_pages',
+        ] as $file) {
+            (require $migrations.$file.'.php')->up();
+        }
+        Schema::table('page_translations', function (Blueprint $t) {
+            $t->string('meta_title')->nullable(); $t->text('meta_description')->nullable();
+        });
+        Schema::create('categories', function (Blueprint $t) {
+            $t->id(); $t->string('slug'); $t->softDeletes();
+        });
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        $migration = require database_path('migrations/2026_12_08_000010_seed_additional_website_service_pages.php');
+        $migration->up();
+        $pageId = DB::table('pages')->where('slug', 'abayas')->value('id');
+        DB::table('page_translations')->where('page_id', $pageId)->where('locale', 'en')->update([
+            'title' => 'Edited Abaya Care', 'description' => '&lt;p&gt;Edited service description&lt;/p&gt;',
+        ]);
+        $migration->up();
+        $this->assertDatabaseCount('pages', 4);
+        $this->assertDatabaseCount('page_translations', 8);
+        $this->assertDatabaseCount('sections', 8);
+        $this->assertDatabaseCount('section_translations', 16);
+        $controller = app(PageController::class);
+        foreach (['ar', 'en'] as $locale) {
+            app()->setLocale($locale);
+            foreach (['abayas', 'bedding-blankets', 'curtains'] as $slug) {
+                $data = $controller->servicePost(Request::create('/'.$locale.'/services/'.$slug), $slug)->getData();
+                $body = view('landing.sections.single-service', $data)->render();
+                $this->assertSame(1, substr_count($body, '<h1'));
+                $this->assertStringNotContainsString('<main', $body);
+                $this->assertStringContainsString(e($data['serviceConfig']['headline']), $body);
+                $this->assertNotEmpty($data['serviceConfig']['faqs']);
+                if ($slug === 'abayas' && $locale === 'en') {
+                    $this->assertStringContainsString('Edited Abaya Care', $body);
+                    $this->assertStringContainsString('Edited service description', $body);
+                    $this->assertStringNotContainsString('&lt;p&gt;', $body);
+                }
+            }
+        }
+        DB::table('pages')->where('id', $pageId)->update(['is_active' => false]);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
+        $controller->servicePost(Request::create('/en/services/abayas'), 'abayas');
+    }
+
     public function test_coverage_page_does_not_invent_a_delivery_threshold(): void
     {
         Schema::create('settings', function (Blueprint $t) {
@@ -134,17 +197,23 @@ class SeoOutputTest extends IsolatedAuditTestCase
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
     }
 
-    public function test_sitemap_contains_four_bilingual_services_without_categories_or_fake_dates(): void
+    public function test_sitemap_contains_bilingual_services_without_categories_or_fake_dates(): void
     {
-        $xml = view('sitemap', ['blogs' => collect()])->render();
+        Schema::create('pages', function (Blueprint $t) {
+            $t->id(); $t->string('slug'); $t->boolean('is_active'); $t->softDeletes();
+        });
+        foreach (array_keys(WebsiteServicePages::additional()) as $slug) {
+            DB::table('pages')->insert(['slug' => $slug, 'is_active' => $slug !== 'curtains']);
+        }
+        $xml = app(PageController::class)->siteMapPages()->getContent();
         $dom = new \DOMDocument;
         $this->assertTrue($dom->loadXML($xml));
         $xpath = new \DOMXPath($dom);
         $xpath->registerNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
-        foreach (['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care'] as $slug) {
+        foreach (WebsiteServicePages::SLUGS as $slug) {
             foreach (['ar', 'en'] as $locale) {
                 $url = 'https://cleanstation.app/'.$locale.'/services/'.$slug;
-                $this->assertSame(1, $xpath->query('//s:url[s:loc="'.$url.'"]')->length);
+                $this->assertSame($slug === 'curtains' ? 0 : 1, $xpath->query('//s:url[s:loc="'.$url.'"]')->length);
             }
         }
         $this->assertSame(0, $xpath->query('//s:lastmod')->length);
@@ -170,27 +239,94 @@ class SeoOutputTest extends IsolatedAuditTestCase
         foreach ([['public-post', 'publish', null], ['draft-post', 'pending', '2000-01-01'], ['future-post', 'publish', '2999-01-01']] as [$slug, $status, $date]) {
             DB::table('blogs')->insert(['slug' => $slug, 'status' => $status, 'published_at' => $date, 'updated_at' => '2025-01-02 03:04:05']);
         }
-        // siteMap does not use the controller's contact-form dependency.
-        $controller = (new \ReflectionClass(PageController::class))->newInstanceWithoutConstructor();
+        $controller = app(PageController::class);
         DB::enableQueryLog(); DB::flushQueryLog();
-        $response = $controller->siteMap();
+        $response = $controller->siteMapBlog();
         $this->assertCount(2, DB::getQueryLog());
         $xml = $response->getContent();
         $this->assertStringContainsString('/ar/blogs/public-post', $xml);
         $this->assertStringNotContainsString('draft-post', $xml);
         $this->assertStringNotContainsString('future-post', $xml);
         $this->assertStringContainsString(Carbon::parse('2025-01-02 03:04:05')->toISOString(), $xml);
-        $this->assertStringContainsString('/ar/services</loc>', $xml);
-        $this->assertStringContainsString('/ar/privacy</loc>', $xml);
-        $this->assertStringNotContainsString('/ar/faq</loc>', $xml);
-        $this->assertStringNotContainsString('/ar/contact-us</loc>', $xml);
+        $pages = $controller->siteMapPages()->getContent();
+        $this->assertStringContainsString('/ar/services</loc>', $pages);
+        $this->assertStringContainsString('/ar/privacy</loc>', $pages);
+        $this->assertStringNotContainsString('/ar/faq</loc>', $pages);
+        $this->assertStringNotContainsString('/ar/contact-us</loc>', $pages);
+        $this->createDistrictSchema();
         config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
         foreach (['en', 'ar'] as $language) {
             $this->get('/sitemap.xml', ['Accept-Language' => $language])->assertOk()
-                ->assertHeader('Content-Type', 'text/xml; charset=utf-8')
-                ->assertSee('/ar/services</loc>', false)
-                ->assertSee('/en/services</loc>', false);
+                ->assertHeader('Content-Type', 'application/xml')
+                ->assertSee('<sitemapindex', false)
+                ->assertSee('/sitemap-pages.xml</loc>', false)
+                ->assertSee('/sitemap-blog.xml</loc>', false)
+                ->assertDontSee('/sitemap-districts.xml</loc>', false);
+            $this->get('/sitemap-pages.xml', ['Accept-Language' => $language])->assertOk()
+                ->assertSee('/ar/services</loc>', false)->assertSee('/en/services</loc>', false)
+                ->assertSee('hreflang="x-default" href="https://cleanstation.app/ar/services"', false);
         }
+        $this->get('/ar/sitemap.xml')->assertStatus(301)->assertRedirect('/sitemap.xml');
+        $this->get('/en/sitemap.xml')->assertStatus(301)->assertRedirect('/sitemap.xml');
+    }
+
+    public function test_district_urls_only_include_covered_bilingual_districts(): void
+    {
+        $this->createDistrictSchema();
+        Schema::create('pages', function (Blueprint $t) {
+            $t->id(); $t->string('slug'); $t->string('image'); $t->boolean('is_active'); $t->timestamps(); $t->softDeletes();
+        });
+        Schema::create('page_translations', function (Blueprint $t) {
+            $t->id(); $t->foreignId('page_id'); $t->string('locale'); $t->string('title'); $t->text('description');
+            $t->string('meta_title'); $t->string('meta_description');
+        });
+        (require database_path('migrations/2026_12_08_000012_seed_riyadh_district_pages.php'))->up();
+        DB::table('cities')->insert([['id' => 2, 'status' => 'active'], ['id' => 13, 'status' => 'active']]);
+        foreach ([
+            [1, 2, 'active', 'حي الياسمين', 'Al Yasmin'],
+            [2, 2, 'inactive', 'الملقا', 'Al Malqa'],
+            [3, 13, 'active', 'النرجس', 'Al Narjis'],
+            [4, 2, 'active', 'حطين', null],
+        ] as [$id, $city, $status, $ar, $en]) {
+            DB::table('districts')->insert(['id' => $id, 'city_id' => $city, 'status' => $status]);
+            DB::table('district_translations')->insert(['district_id' => $id, 'locale' => 'ar', 'name' => $ar]);
+            if ($en) {
+                DB::table('district_translations')->insert(['district_id' => $id, 'locale' => 'en', 'name' => $en]);
+            }
+        }
+
+        $controller = app(PageController::class);
+        $xml = $controller->siteMapDistricts()->getContent();
+        $this->assertStringContainsString('/ar/riyadh/al-yasmin</loc>', $xml);
+        $this->assertStringContainsString('/en/riyadh/north-riyadh</loc>', $xml);
+        foreach (['al-malqa', 'al-narjis', 'hittin'] as $slug) {
+            $this->assertStringNotContainsString('/riyadh/'.$slug, $xml);
+        }
+        $this->assertArrayHasKey('al-yasmin', $controller->district('north-riyadh')->getData()['districtLinks']);
+        app()->setLocale('en');
+        $id = DB::table('pages')->where('slug', 'riyadh/al-yasmin')->value('id');
+        DB::table('page_translations')->where('page_id', $id)->where('locale', 'en')->update(['title' => 'Edited district title']);
+        $this->assertSame('Edited district title', $controller->district('al-yasmin')->getData()['title']);
+        DB::table('pages')->where('id', $id)->update(['is_active' => false]);
+        $this->assertStringNotContainsString('/riyadh/', $controller->siteMapDistricts()->getContent());
+        DB::table('pages')->where('id', $id)->update(['is_active' => true]);
+        DB::table('cities')->where('id', 2)->update(['status' => 'inactive']);
+        $this->assertStringNotContainsString('/riyadh/', $controller->siteMapDistricts()->getContent());
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\NotFoundHttpException::class);
+        $controller->district('al-yasmin');
+    }
+
+    private function createDistrictSchema(): void
+    {
+        Schema::create('cities', function (Blueprint $t) {
+            $t->id(); $t->string('status'); $t->softDeletes();
+        });
+        Schema::create('districts', function (Blueprint $t) {
+            $t->id(); $t->foreignId('city_id'); $t->string('status'); $t->softDeletes();
+        });
+        Schema::create('district_translations', function (Blueprint $t) {
+            $t->id(); $t->foreignId('district_id'); $t->string('locale'); $t->string('name');
+        });
     }
 
     public function test_article_json_is_valid_and_cannot_close_its_script_element(): void

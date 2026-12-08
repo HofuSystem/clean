@@ -1,12 +1,17 @@
 @extends('layouts.landing')
 @section('title', $title)
+@if ($slug === 'economy-bags')
+    @push('preloads')
+        @include('landing.partials.bag-option-assets')
+    @endpush
+@endif
 @section('schema')
 @php
     $locale = app()->getLocale();
     $serviceSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Service',
-        'name' => $title,
+        'name' => $serviceConfig['headline'] ?? $title,
         'provider' => ['@type' => 'Organization', 'name' => 'Clean Station'],
         'areaServed' => ['@type' => 'City', 'name' => 'Riyadh'],
         'description' => $description,
@@ -17,7 +22,7 @@
         'itemListElement' => [
             ['@type' => 'ListItem', 'position' => 1, 'name' => $locale === 'ar' ? 'الرئيسية' : 'Home', 'item' => url($locale)],
             ['@type' => 'ListItem', 'position' => 2, 'name' => $locale === 'ar' ? 'الخدمات' : 'Services', 'item' => url($locale.'/services')],
-            ['@type' => 'ListItem', 'position' => 3, 'name' => $title],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $serviceConfig['name'] ?? $title],
         ],
     ];
 @endphp

@@ -18,6 +18,8 @@ class SeoLegacyRedirectTest extends IsolatedAuditTestCase
             '/ar/about-us' => '/ar/why-us',
             '/en/about-us' => '/en/why-us',
             '/public/en/services/carpets-furnishings.html' => '/en/services/carpet-upholstery-cleaning',
+            '/en/pricing/' => '/en/pricing',
+            '/ar/services/mens-laundry/' => '/ar/services/wash-and-iron',
         ] as $source => $target) {
             $request = Request::create('https://cleanstation.app'.$source.'?utm_source=test');
             $response = $middleware->handle($request, fn () => response('no redirect'));

@@ -4,12 +4,15 @@ namespace Database\Seeders;
 
 use App\Http\Controllers\PageController;
 use App\Support\ServiceCardDefaults;
+use App\Support\WebsiteRiyadhDistricts;
+use App\Support\WebsiteServicePages;
 use App\Support\GiftContentDefaults;
 use App\Support\HomeCardDefaults;
 use App\Support\B2BSectorDefaults;
 use Core\Pages\Models\Page;
 use Core\Pages\Models\Section;
 use Illuminate\Database\Seeder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -50,6 +53,9 @@ class WebsitePageCmsSeeder extends Seeder
                 }
             });
         }
+
+        $this->seedAdditionalServicePages();
+        $this->seedDistrictPages();
 
         $this->sections($pricing, [
             'pricing' => ['Pricing List', 'قائمة الأسعار', 'Browse current laundry, ironing, dry cleaning and carpet care prices.', 'تعرّف على أسعار الغسيل والكي والتنظيف الجاف والعناية بالسجاد.'],
@@ -452,6 +458,49 @@ class WebsitePageCmsSeeder extends Seeder
         }
     }
 
+    public function seedAdditionalServicePages(): void
+    {
+        foreach (WebsiteServicePages::additional() as $slug => $defaults) {
+            DB::transaction(fn () => Model::withoutEvents(function () use ($slug, $defaults): void {
+                if (Page::withTrashed()->where('slug', $slug)->exists()) {
+                    return;
+                }
+
+                $page = Page::create(['slug' => $slug, 'image' => 'newWeb/logo.svg', 'is_active' => true]);
+                foreach (['ar', 'en'] as $locale) {
+                    $content = $defaults[$locale];
+                    $page->translations()->forceCreate([
+                        'locale' => $locale,
+                        'title' => $content['headline'],
+                        'description' => $content['description'],
+                        'meta_title' => $content['title'],
+                        'meta_description' => $content['meta_description'],
+                    ]);
+                }
+                $this->serviceSections($page, $defaults);
+                $page->service_content_managed = true;
+                $page->save();
+            }));
+        }
+    }
+
+    public function seedDistrictPages(): void
+    {
+        foreach (WebsiteRiyadhDistricts::content() as $district => $content) {
+            $slug = 'riyadh/'.$district;
+            DB::transaction(fn () => Model::withoutEvents(function () use ($slug, $content): void {
+                if (Page::withTrashed()->where('slug', $slug)->exists()) {
+                    return;
+                }
+
+                $page = Page::create(['slug' => $slug, 'image' => 'newWeb/logo.svg', 'is_active' => true]);
+                foreach (['ar', 'en'] as $locale) {
+                    $page->translations()->forceCreate(['locale' => $locale] + WebsiteRiyadhDistricts::localizedCopy($content, $locale));
+                }
+            }));
+        }
+    }
+
     private function serviceSections(Page $page, array $defaults): void
     {
         foreach (['service-item' => 'suitable_items', 'service-section' => 'sections', 'service-faq' => 'faqs'] as $template => $key) {
@@ -469,7 +518,7 @@ class WebsitePageCmsSeeder extends Seeder
                     'order' => ($page->sections()->max('order') ?? 0) + 1,
                 ]);
                 foreach (['ar' => $arItem, 'en' => $enItems[$index]] as $locale => $item) {
-                    $section->translations()->create([
+                    $section->translations()->forceCreate([
                         'locale' => $locale,
                         'title' => is_array($item) ? ($item['q'] ?? $item['title']) : $item,
                         'description' => is_array($item) ? ($item['a'] ?? $item['description']) : null,

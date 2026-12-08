@@ -11,6 +11,30 @@ use Tests\Support\IsolatedAuditTestCase;
 
 class BlogRedirectsTest extends IsolatedAuditTestCase
 {
+    public function test_the_digital_laundry_rename_keeps_the_article_and_campaign_query(): void
+    {
+        Schema::create('blogs', function (Blueprint $t): void {
+            $t->id(); $t->string('slug')->unique(); $t->string('status');
+            $t->timestamp('published_at')->nullable(); $t->timestamps(); $t->softDeletes();
+        });
+        Schema::create('blog_slug_redirects', function (Blueprint $t): void {
+            $t->id(); $t->string('old_slug')->unique(); $t->string('new_slug')->nullable(); $t->timestamps();
+        });
+        $id = DB::table('blogs')->insertGetId(['slug' => 'home-services-platform-saudi-arabia', 'status' => 'publish']);
+        $migration = require database_path('migrations/2026_12_08_000011_rename_digital_laundry_article.php');
+        $migration->up();
+        $migration->up();
+        $this->assertDatabaseCount('blogs', 1);
+        $this->assertDatabaseCount('blog_slug_redirects', 1);
+        $this->assertDatabaseHas('blogs', ['id' => $id, 'slug' => 'digital-laundry-platform-riyadh']);
+        $response = app(PageController::class)->blogPost(
+            Request::create('/en/blogs/home-services-platform-saudi-arabia?utm_campaign=wash'),
+            'home-services-platform-saudi-arabia'
+        );
+        $this->assertSame(301, $response->getStatusCode());
+        $this->assertStringEndsWith('/blogs/digital-laundry-platform-riyadh?utm_campaign=wash', $response->getTargetUrl());
+    }
+
     /**
      * Test the 301 redirects for modified blog slugs.
      */

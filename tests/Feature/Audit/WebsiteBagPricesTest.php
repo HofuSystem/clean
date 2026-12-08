@@ -79,7 +79,11 @@ class WebsiteBagPricesTest extends IsolatedAuditTestCase
         $this->assertIsInt($start);
         $this->assertIsInt($end);
         $pricing = Blade::render(substr($source, $start, $end - $start), $catalog + ['isRtl' => true]);
-        foreach ([$home, $pricing] as $html) {
+        $service = view('landing.sections.single-service', $catalog + [
+            'slug' => 'economy-bags', 'category' => null, 'freeDeliveryMin' => null,
+            'serviceConfig' => \App\Support\WebsiteServicePages::additional()['economy-bags']['ar'],
+        ])->render();
+        foreach ([$home, $pricing, $service] as $html) {
             $this->assertSame(1, preg_match('/<h3[^>]*>حقيبة الغسيل<\/h3>/u', $html));
             $this->assertSame(1, substr_count($html, 'الأكثر طلباً'));
             $this->assertSame(1, substr_count($html, 'role="tablist"'));

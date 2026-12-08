@@ -22,8 +22,6 @@ Route::group(
     ],
     function () {
 
-        Route::get('/sitemap.xml', [PageController::class, 'siteMap'])->name('sitemap.localized');
-
         Route::get('', [PageController::class, 'home'])->name('home');
         Route::get('/b2b', [PageController::class, 'b2b'])->name('b2b');
         Route::get('/blogs', [PageController::class, 'blog'])->name('blog');
@@ -36,6 +34,7 @@ Route::group(
         Route::get('/services/{slug}', [PageController::class, 'servicePost'])->name('services.single');
         Route::get('/pricing', [PageController::class, 'pricing'])->name('pricing');
         Route::get('/riyadh', [PageController::class, 'coverage'])->name('coverage');
+        Route::get('/riyadh/{slug}', [PageController::class, 'district'])->name('coverage.district');
         Route::get('/contact-us', [PageController::class, 'contactUs'])->name('contact');
         Route::post('/contact-us', [PageController::class, 'contactUsRequest'])->name('contact.submit');
         Route::get('/faq', [PageController::class, 'faq'])->name('faq');
@@ -64,7 +63,12 @@ Route::group(
 );
 
 // A bilingual sitemap does not depend on the browser's language or session.
+Route::get('/{locale}/sitemap.xml', fn () => redirect('/sitemap.xml', 301))
+    ->whereIn('locale', ['ar', 'en'])->name('sitemap.localized');
 Route::get('/sitemap.xml', [PageController::class, 'siteMap'])->name('sitemap');
+Route::get('/sitemap-pages.xml', [PageController::class, 'siteMapPages'])->name('sitemap.pages');
+Route::get('/sitemap-blog.xml', [PageController::class, 'siteMapBlog'])->name('sitemap.blog');
+Route::get('/sitemap-districts.xml', [PageController::class, 'siteMapDistricts'])->name('sitemap.districts');
 
 // ============================================================
 // API documentation

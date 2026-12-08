@@ -42,6 +42,7 @@
 <head>
     @include('layouts.partials.branch-web')
     <meta charset="utf-8">
+    <meta name="apple-itunes-app" content="app-id=1670950492">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $seoTitle }}</title>
     <meta name="description" content="{{ $seoDescription }}">
@@ -53,9 +54,11 @@
         $giftsPath = $giftsPath === '/' ? '' : $giftsPath;
     @endphp
     <link rel="canonical" href="{{ $giftsCanonicalUrl }}">
+    <link rel="alternate" hreflang="ar" href="https://cleanstation.app/ar{{ $giftsPath }}">
     <link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar{{ $giftsPath }}">
+    <link rel="alternate" hreflang="en" href="https://cleanstation.app/en{{ $giftsPath }}">
     <link rel="alternate" hreflang="en-SA" href="https://cleanstation.app/en{{ $giftsPath }}">
-    <link rel="alternate" hreflang="x-default" href="https://cleanstation.app{{ $giftsPath }}">
+    <link rel="alternate" hreflang="x-default" href="https://cleanstation.app/ar{{ $giftsPath }}">
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ $shareTitle }}">
     <meta property="og:description" content="{{ $shareDescription }}">

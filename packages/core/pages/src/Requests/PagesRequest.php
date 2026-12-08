@@ -2,6 +2,7 @@
 
 namespace Core\Pages\Requests;
 
+use App\Support\WebsiteServicePages;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -28,7 +29,7 @@ class PagesRequest extends FormRequest
      */
     public function rules()
     {
-      $serviceTemplates = in_array($this->input('slug'), ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care'], true)
+      $serviceTemplates = in_array($this->input('slug'), WebsiteServicePages::SLUGS, true)
           ? ',service-item,service-section,service-faq' : '';
       if ($this->input('slug') === 'services') $serviceTemplates = ',service-card';
       if ($this->input('slug') === 'gifts') $serviceTemplates = ',gift-occasion-item,gift-step-item,gift-faq-item,gift-benefit-item,gift-delivery-item,gift-slot-item,gift-collection-item,gifts-collection-bouquet,gifts-collection-vase';
