@@ -29,6 +29,17 @@
     }
     window.cleanBranchWeb = { track: track };
 
+    var leadEventId = script.getAttribute('data-b2b-lead-event-id');
+    if (leadEventId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(leadEventId)) {
+        var storageKey = 'b2b-lead:' + leadEventId;
+        var alreadySeen = false;
+        try {
+            alreadySeen = window.sessionStorage.getItem(storageKey) === '1';
+            if (!alreadySeen) window.sessionStorage.setItem(storageKey, '1');
+        } catch (_) { /* The server flash still restricts normal navigation to one render. */ }
+        if (!alreadySeen) track('b2b_lead_submit', { event_id: leadEventId, form_page: 'b2b' });
+    }
+
     document.addEventListener('click', function (event) {
         var anchor = event.target.closest && event.target.closest('a[href]');
         if (!anchor) return;

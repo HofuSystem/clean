@@ -1,6 +1,13 @@
-@php $arabic = app()->getLocale() === 'ar'; @endphp
+@php
+    $arabic = app()->getLocale() === 'ar';
+    $heading = match ($settingsGroup) {
+        'carpets' => $arabic ? 'إعدادات حاسبة السجاد' : 'Carpet calculator settings',
+        'clothes' => $arabic ? 'مدة تسليم الملابس المعروضة' : 'Displayed clothing turnaround',
+        default => $arabic ? 'أوقات التوصيل المعروضة' : 'Displayed delivery hours',
+    };
+@endphp
 <div class="border rounded p-4 my-3">
-    <h4>{{ $settingsGroup === 'carpets' ? ($arabic ? 'إعدادات حاسبة السجاد' : 'Carpet calculator settings') : ($arabic ? 'أوقات التوصيل المعروضة' : 'Displayed delivery hours') }}</h4>
+    <h4>{{ $heading }}</h4>
     @if ($canEditWebsitePageSettings ?? false)
         <p class="text-muted">{{ $arabic ? 'محفوظة في إعدادات الموقع. عدّلها هنا ثم اضغط إرسال أسفل الصفحة.' : 'Stored in website settings. Edit here, then submit the page.' }}</p>
         <div class="row g-3">
@@ -16,6 +23,14 @@
                         <input id="page-carpet-duration-{{ $locale }}" class="form-control" maxlength="100" name="website_page_settings[website_carpet_duration_{{ $locale }}]" value="{{ $websitePageSettings['website_carpet_duration_'.$locale] ?? '' }}">
                     </div>
                 @endforeach
+            @elseif ($settingsGroup === 'clothes')
+                @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
+                    <div class="col-md-6 website-page-settings-fields" data-cms-omit="true">
+                        <label for="page-clothes-duration-{{ $locale }}" class="form-label">{{ $heading }} ({{ $language }})</label>
+                        <input id="page-clothes-duration-{{ $locale }}" class="form-control" maxlength="100" name="website_page_settings[website_clothes_duration_{{ $locale }}]" value="{{ $websitePageSettings['website_clothes_duration_'.$locale] ?? '' }}">
+                    </div>
+                @endforeach
+                <small class="text-muted">{{ $arabic ? 'تُعرض هذه المدة في صفحات الموقع التي تذكر مدة تسليم الملابس.' : 'This duration is displayed on website pages that mention clothing turnaround.' }}</small>
             @else
                 @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
                     <div class="col-md-6 website-page-settings-fields" data-cms-omit="true">

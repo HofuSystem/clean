@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Support\WebsiteBagPrices;
+use App\Support\WebsiteTiming;
 use Carbon\Carbon;
 use Core\Admin\Models\NewsLetter;
 use Core\Blog\Models\Blog;
@@ -285,7 +286,7 @@ class PageController extends Controller
                         ],
                         [
                             'q' => 'كم يستغرق وقت تسليم الطلب؟',
-                            'a' => 'تستغرق خدمة الغسيل والكي العادية عادة من 21 إلى 24 ساعة حسب مواعيد الاستلام المحددة في التطبيق.'
+                            'a' => 'مدة خدمة الغسيل والكي المعتادة :service_duration حسب مواعيد الاستلام المحددة في التطبيق.'
                         ]
                     ]
                 ],
@@ -320,7 +321,7 @@ class PageController extends Controller
                         ],
                         [
                             'q' => 'What is the standard turnaround time?',
-                            'a' => 'Standard Wash & Iron service typically takes 21 to 24 hours depending on your selected pickup window in the app.'
+                            'a' => 'Standard Wash & Iron turnaround is typically :service_duration, depending on your selected pickup window in the app.'
                         ]
                     ]
                 ]
@@ -407,7 +408,7 @@ class PageController extends Controller
                     'faqs' => [
                         [
                             'q' => 'كم يستغرق غسيل وتجفيف السجاد؟',
-                            'a' => 'يستغرق غسيل وتجفيف السجاد عادة من 4 إلى 7 أيام لضمان الجفاف التام في غرف تجفيف مخصصة.'
+                            'a' => 'المدة المعتادة لغسيل وتجفيف السجاد :service_duration لضمان الجفاف التام في غرف تجفيف مخصصة.'
                         ]
                     ]
                 ],
@@ -434,7 +435,7 @@ class PageController extends Controller
                     'faqs' => [
                         [
                             'q' => 'How long does carpet cleaning take?',
-                            'a' => 'Carpet washing and thorough climate-controlled drying typically take 4 to 7 days.'
+                            'a' => 'Carpet washing and thorough climate-controlled drying typically take :service_duration.'
                         ]
                     ]
                 ]
@@ -554,10 +555,22 @@ class PageController extends Controller
         $freeDeliveryMin = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0
             ? (float) $configuredFreeDelivery : null;
 
+        $serviceDuration = match ($slug) {
+            'wash-and-iron', 'dry-cleaning' => WebsiteTiming::clothes($lang),
+            'carpet-upholstery-cleaning' => WebsiteTiming::carpet($lang),
+            default => null,
+        };
+        if ($serviceDuration !== null) {
+            foreach ($serviceConfig['faqs'] ?? [] as $index => $faq) {
+                $serviceConfig['faqs'][$index]['a'] = str_replace(':service_duration', $serviceDuration, $faq['a']);
+            }
+        }
+
         return view('pages.single-service', [
             'page' => $pageData,
             'slug' => $slug,
             'serviceConfig' => $serviceConfig,
+            'serviceDuration' => $serviceDuration,
             'category' => $category,
             'title' => $title,
             'description' => $metaDescription,
@@ -716,7 +729,10 @@ class PageController extends Controller
             }
 
             if ($redirect && Blog::published()->where('slug', $redirect->new_slug)->exists()) {
-                return redirect()->route('blogs-single', ['slug' => $redirect->new_slug], 301);
+                $target = route('blogs-single', ['slug' => $redirect->new_slug]);
+                $query = $request->getQueryString();
+
+                return redirect()->to($target . ($query ? '?' . $query : ''), 301);
             }
 
             return response()->view('errors.404', [], 404)

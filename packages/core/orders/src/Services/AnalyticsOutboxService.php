@@ -8,6 +8,49 @@ use Throwable;
 
 class AnalyticsOutboxService
 {
+    /** Report confirmed returns using the original destination's purchase and attribution. */
+    public function recordCancellationRefund(Order $order, float $refunded): void
+    {
+        if ($refunded <= 0) {
+            return;
+        }
+
+        try {
+            $purchases = AnalyticsOutbox::query()->where('order_id', $order->id)
+                ->where('event_name', 'purchase')->whereIn('destination', ['ga4', 'branch'])
+                ->whereIn('status', ['pending', 'sending', 'sent'])->get()->unique('destination');
+
+            foreach ($purchases as $purchase) {
+                $original = $purchase->payload;
+                $full = isset($original['value'], $original['tax'], $original['shipping'], $original['items'], $original['transaction_id'])
+                    && abs(round($original['value'] + $original['tax'] + $original['shipping'], 2) - $refunded) < 0.005;
+                $eventId = 'refund:' . $order->id . ':cancellation';
+                $payload = array_intersect_key($original, array_flip([
+                    'transaction_id', 'currency', 'user_id', 'developer_identity', 'app_instance_id', 'platform',
+                ])) + [
+                    'schema_version' => 2, 'event_source' => 'backend',
+                    'event_name' => 'refund', 'event_id' => $eventId, 'refund_total_amount' => $refunded,
+                    'purchase_event_key' => $purchase->event_key,
+                ];
+                if ($full) {
+                    $payload += array_intersect_key($original, array_flip(['value', 'tax', 'shipping', 'items']));
+                }
+
+                AnalyticsOutbox::query()->firstOrCreate(
+                    ['event_key' => $purchase->destination . ':' . $eventId],
+                    [
+                        'order_id' => $order->id, 'destination' => $purchase->destination, 'event_name' => 'refund',
+                        'payload' => $payload, 'available_at' => now(),
+                        'status' => $full ? 'pending' : 'blocked_financial_snapshot',
+                        'last_error' => $full ? null : 'Cancellation amount does not reconcile with the full purchase. A partial refund requires an item allocation.',
+                    ]
+                );
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+        }
+    }
+
     /**
      * Store one event per destination. The unique key makes callbacks and status
      * retries idempotent while allowing GA4 and Branch to be delivered separately.

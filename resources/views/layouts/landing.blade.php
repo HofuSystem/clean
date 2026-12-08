@@ -706,10 +706,6 @@
             if (typeof ttq !== 'undefined') {
                 ttq.track('ClickButton', { description: 'app_download_' + platform });
             }
-            // Mirror to Snap Pixel
-            if (typeof snaptr !== 'undefined') {
-                snaptr('track', 'APP_INSTALL');
-            }
         },
 
         /**

@@ -56,6 +56,7 @@ class B2bRegistrationTest extends IsolatedAuditTestCase
         $this->assertSame(1, DB::table('users')->count());
         $this->assertSame(1, DB::table('roles')->where('name', 'company')->count());
         $this->assertSame(1, DB::table('model_has_roles')->count());
+        $this->assertTrue(\Illuminate\Support\Str::isUuid(session('b2b_lead_event_id')));
     }
 
     public function test_failure_to_attach_role_rolls_back_user_and_role(): void
@@ -64,6 +65,7 @@ class B2bRegistrationTest extends IsolatedAuditTestCase
         app(AuthController::class)->registerStore($this->request());
         $this->assertSame(0, DB::table('users')->count());
         $this->assertSame(0, DB::table('roles')->count());
+        $this->assertFalse(session()->has('b2b_lead_event_id'));
     }
 
     public function test_restores_the_existing_soft_deleted_company_role(): void

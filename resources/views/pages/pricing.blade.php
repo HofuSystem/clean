@@ -2,14 +2,15 @@
 @section('title', $title ?? (app()->getLocale() == 'ar' ? 'قائمة الأسعار | كلين ستيشن' : 'Pricing List | Clean Station'))
 
 @section('schema')
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebPage",
-  "name": "{{ $title ?? (app()->getLocale() == 'ar' ? 'قائمة الأسعار | كلين ستيشن' : 'Pricing List | Clean Station') }}",
-  "description": "{{ $description ?? '' }}"
-}
-</script>
+@php
+    $pricingSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebPage',
+        'name' => $title ?? (app()->getLocale() === 'ar' ? 'قائمة الأسعار | كلين ستيشن' : 'Pricing List | Clean Station'),
+        'description' => $description ?? '',
+    ];
+@endphp
+<script type="application/ld+json">{!! \Illuminate\Support\Js::encode($pricingSchema) !!}</script>
 @endsection
 
 @section('content')

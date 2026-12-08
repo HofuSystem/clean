@@ -7,7 +7,7 @@
     $firstOrderMin = is_numeric($settings['first_order_min_price'] ?? null) ? $formatAmount($settings['first_order_min_price']) : null;
     $deliveryCharge = is_numeric($settings['delivery_charge'] ?? null) ? $formatAmount($settings['delivery_charge']) : null;
     $carpetPrice = is_numeric($settings['website_carpet_price_per_meter'] ?? null) && (float) $settings['website_carpet_price_per_meter'] >= 0 ? (float) $settings['website_carpet_price_per_meter'] : null;
-    $carpetDuration = trim((string) ($settings['website_carpet_duration_' . ($isRtl ? 'ar' : 'en')] ?? '')) ?: ($isRtl ? 'من 4 إلى 7 أيام' : '4 to 7 days');
+    $carpetDuration = \App\Support\WebsiteTiming::carpet(app()->getLocale());
     $pricingPage = isset($page) && $page->slug === 'pricing' ? $page : null;
     $policyCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-policy-copy')?->translate(app()->getLocale());
     $slotsCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-slots-copy')?->translate(app()->getLocale());

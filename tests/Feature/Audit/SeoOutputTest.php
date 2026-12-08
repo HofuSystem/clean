@@ -72,15 +72,52 @@ class SeoOutputTest extends IsolatedAuditTestCase
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
         app()->setLocale('ar');
         $this->withoutVite();
+        $title = 'Prices " & </script>';
         $html = view('pages.pricing', [
             'page' => null, 'categories' => collect(), 'settings' => collect(),
             'bags' => collect(), 'extraPrices' => [], 'freeDeliveryMin' => null,
-            'errors' => new \Illuminate\Support\ViewErrorBag,
+            'errors' => new \Illuminate\Support\ViewErrorBag, 'title' => $title,
         ])->render();
         $this->assertStringContainsString('assets/js/bag-options.js', $html);
+        preg_match('/<script type="application\/ld\+json">(\{[^<]+\})<\/script>/s', $html, $matches);
+        $this->assertSame($title, json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR)['name']);
         $this->assertStringNotContainsString('توصيل مجاني من', $html);
         $this->assertStringNotContainsString('التوصيل مجاني للطلبات', $html);
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
+    public function test_service_duration_uses_the_configured_language_and_service(): void
+    {
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        Schema::create('pages', function (Blueprint $t) {
+            $t->id(); $t->string('slug'); $t->boolean('is_active'); $t->softDeletes();
+        });
+        Schema::create('categories', function (Blueprint $t) {
+            $t->id(); $t->string('slug'); $t->softDeletes();
+        });
+        DB::table('settings')->insert([
+            ['key' => 'website_clothes_duration_ar', 'value' => 'من 20 إلى 24 ساعة'],
+            ['key' => 'website_carpet_duration_en', 'value' => '5 to 8 days'],
+        ]);
+        $settingsCache = new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings');
+        $settingsCache->setValue(null, null);
+        try {
+            $controller = new PageController(app(\Core\Pages\Services\ContactRequestsService::class));
+            foreach ([
+                ['ar', 'wash-and-iron', 'من 20 إلى 24 ساعة'],
+                ['en', 'carpet-upholstery-cleaning', '5 to 8 days'],
+            ] as [$language, $slug, $duration]) {
+                app()->setLocale($language);
+                $view = $controller->servicePost(Request::create('/'.$language.'/services/'.$slug), $slug)->getData();
+                $this->assertSame($duration, $view['serviceDuration']);
+                $this->assertStringContainsString($duration, $view['serviceConfig']['faqs'][array_key_last($view['serviceConfig']['faqs'])]['a']);
+            }
+            $this->assertNull($controller->servicePost(Request::create('/en/services/shoe-care'), 'shoe-care')->getData()['serviceDuration']);
+        } finally {
+            $settingsCache->setValue(null, null);
+        }
     }
 
     public function test_coverage_page_does_not_invent_a_delivery_threshold(): void
@@ -147,6 +184,13 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $this->assertStringContainsString('/ar/privacy</loc>', $xml);
         $this->assertStringNotContainsString('/ar/faq</loc>', $xml);
         $this->assertStringNotContainsString('/ar/contact-us</loc>', $xml);
+        config(['app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
+        foreach (['en', 'ar'] as $language) {
+            $this->get('/sitemap.xml', ['Accept-Language' => $language])->assertOk()
+                ->assertHeader('Content-Type', 'text/xml; charset=utf-8')
+                ->assertSee('/ar/services</loc>', false)
+                ->assertSee('/en/services</loc>', false);
+        }
     }
 
     public function test_article_json_is_valid_and_cannot_close_its_script_element(): void

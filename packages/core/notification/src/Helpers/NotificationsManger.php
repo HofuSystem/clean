@@ -319,7 +319,9 @@ class NotificationsManger
         }
 
         // Dispatch Non-Apps channels (WhatsApp, SMS, Email)
-        $this->dispatchNonAppChannels();
+        $isSingleAuthentication = $resolvedPurpose === NotificationChannelResolver::PURPOSE_AUTHENTICATION
+            && $targetedCount === 1;
+        $this->dispatchNonAppChannels($isSingleAuthentication);
 
         // Dispatch Apps channel (FCM Push)
         if (in_array('apps', $this->sendTypes)) {
@@ -333,8 +335,6 @@ class NotificationsManger
             }
         } else {
             // Keep the synchronous OTP channel result instead of assuming delivery.
-            $isSingleAuthentication = $resolvedPurpose === NotificationChannelResolver::PURPOSE_AUTHENTICATION
-                && $targetedCount === 1;
             $deliveryStatus = $isSingleAuthentication
                 ? DB::table('users_notifications')
                     ->where('notifications_type', Notification::class)
@@ -669,15 +669,17 @@ class NotificationsManger
         ]);
     }
 
-    protected function dispatchNonAppChannels(): void
+    protected function dispatchNonAppChannels(bool $isSingleAuthentication = false): void
     {
         $this->phonesList = $this->phonesList->unique('phone');
         $this->emailsList = $this->emailsList->unique('email');
 
-        if (in_array('whats_app', $this->sendTypes)) {
+        $whatsApp = in_array('whats_app', $this->sendTypes, true);
+        if ($whatsApp) {
             $this->sendWhatsApp();
         }
-        if (in_array('sms', $this->sendTypes)) {
+        // The WhatsApp sender already falls back to SMS on provider failure.
+        if (in_array('sms', $this->sendTypes, true) && ! ($isSingleAuthentication && $whatsApp)) {
             $this->sendSms();
         }
         if (in_array('email', $this->sendTypes)) {

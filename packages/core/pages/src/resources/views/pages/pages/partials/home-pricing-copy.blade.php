@@ -11,7 +11,7 @@
          data-delete-url="{{ route('dashboard.sections.delete', ['id' => '__ID__']) }}" data-csrf="{{ csrf_token() }}"
          data-locale="{{ app()->getLocale() }}" data-can-edit="{{ auth()->user()?->can('dashboard.sections.edit') ? '1' : '0' }}">
     <h5>{{ app()->getLocale() === 'ar' ? 'نصوص جدول الأسعار' : 'Pricing table text' }}</h5>
-    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'أسعار الحقائب والقطع من منتجات النظام، وشارة الأكثر طلباً من الطلبات. أوصاف عدد القطع ونوع الخدمة لبعض الحقائب ما زالت ثابتة.' : 'Bag and item prices come from system products; the popular badge comes from orders. Some bag quantity and service descriptions are still fixed.' }}</p>
+    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'تُعرض أسماء الحقائب وسعاتها وأسعارها من الكتالوج، وتُحسب شارة الأكثر طلبًا من الطلبات.' : 'The catalog supplies bag names, capacities and prices. Orders determine the most popular bag.' }}</p>
     <div class="page-faq-list">
         <details class="page-faq-entry border rounded p-3 mb-2" data-id="{{ $pricingCopy?->id }}" open>
             <summary class="fw-bold page-faq-summary">{{ app()->getLocale() === 'ar' ? 'نصوص قسم الأسعار' : 'Pricing section text' }}</summary>

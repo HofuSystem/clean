@@ -170,7 +170,6 @@
                                         <div class="col-12"><h3>{{ app()->getLocale() === 'ar' ? 'المحتوى المشترك للموقع' : 'Shared website content' }}</h3><p class="text-muted">{{ app()->getLocale() === 'ar' ? 'تظهر هذه الإعدادات في أكثر من صفحة. أوقات التغطية وسعر ومدة حاسبة السجاد تُدار من الصفحة التابعة لها في صفحات الموقع.' : 'These settings appear across pages. Edit coverage hours and carpet calculator settings within their website pages.' }}</p></div>
                                         @php
                                             $sharedWebsiteFields = [
-                                                ['مدة الملابس المشتركة', 'Shared clothing duration', [['website_clothes_duration', 'مدة تسليم الملابس المعروضة', 'Displayed clothing delivery time', 100]]],
                                                 ['رأس الموقع والتواصل', 'Header and contact', [['website_header_label', 'نص زر التواصل', 'Contact button label', 100], ['website_header_message', 'رسالة واتساب الجاهزة', 'WhatsApp message', 500]]],
                                                 ['تذييل الموقع', 'Website footer', [['website_copyright', 'نص الحقوق', 'Copyright text', 255], ['website_footer_quick_title', 'عنوان الروابط السريعة', 'Quick links heading', 100], ['website_footer_support_title', 'عنوان روابط الدعم', 'Support links heading', 100]]],
                                             ];

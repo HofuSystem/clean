@@ -43,8 +43,8 @@ class SendAnalyticsOutbox extends Command
                 $this->block($row, 'blocked_invalid_event', 'Event name is missing.');
                 continue;
             }
-            if ($row->destination === 'branch' && ! in_array($eventName, ['order_created', 'purchase'], true)) {
-                $this->block($row, 'blocked_branch_event_not_allowed', 'Branch receives only order_created and purchase.');
+            if ($row->destination === 'branch' && ! in_array($eventName, ['order_created', 'purchase', 'refund'], true)) {
+                $this->block($row, 'blocked_branch_event_not_allowed', 'Branch receives only order_created, purchase and refund.');
                 continue;
             }
             if ($eventName === 'purchase' && (! isset($payload['value'], $payload['tax'], $payload['shipping'], $payload['items'])
@@ -56,6 +56,22 @@ class SendAnalyticsOutbox extends Command
                 || ! array_key_exists('loyalty_value_used', $payload))) {
                 $this->block($row, 'blocked_financial_snapshot', 'Purchase requires a complete backend financial snapshot.');
                 continue;
+            }
+
+            if ($eventName === 'refund') {
+                $purchaseStatus = AnalyticsOutbox::query()
+                    ->where('event_key', $payload['purchase_event_key'] ?? '')
+                    ->where('destination', $row->destination)->where('order_id', $row->order_id)
+                    ->where('event_name', 'purchase')->value('status');
+                if (in_array($purchaseStatus, ['pending', 'sending'], true)) {
+                    $row->update(['status' => 'pending', 'locked_at' => null, 'available_at' => now()->addMinutes(5)]);
+                    continue;
+                }
+                if ($purchaseStatus !== 'sent' || ! isset($payload['transaction_id'], $payload['value'], $payload['items'])) {
+                    $this->block($row, 'blocked_financial_snapshot', 'Refund requires a sent purchase and reconciled refund amount.');
+                    continue;
+                }
+                unset($payload['purchase_event_key']);
             }
 
             try {
@@ -95,16 +111,20 @@ class SendAnalyticsOutbox extends Command
                     $standardPurchase = $eventName === 'purchase';
                     $customData = $payload;
                     unset($customData['schema_version'], $customData['event_name'], $customData['event_id'], $customData['developer_identity'], $customData['app_instance_id'], $customData['platform'], $customData['branch_first'], $customData['branch_latest'], $customData['user_id']);
-                    if ($standardPurchase) {
+                    if ($standardPurchase || $eventName === 'refund') {
                         unset($customData['items']);
                     }
                     $branchPayload = [
                         'branch_key' => $branchKey,
-                        'name' => $standardPurchase ? 'PURCHASE' : 'ORDER_CREATED',
+                        'name' => match ($eventName) {
+                            'purchase' => 'PURCHASE',
+                            'refund' => 'ORDER_REFUND',
+                            default => 'ORDER_CREATED',
+                        },
                         'user_data' => ['developer_identity' => $payload['developer_identity'], 'os' => $platform === 'ios' ? 'iOS' : 'Android'],
                         'custom_data' => ['schema_version' => 2, 'event_source' => 'backend', 'event_id' => $payload['event_id'] ?? $row->event_key, ...$customData],
                     ];
-                    if (isset($payload['value'])) {
+                    if (isset($payload['value']) && $eventName !== 'refund') {
                         $branchPayload['event_data'] = array_filter([
                             'transaction_id' => $payload['transaction_id'] ?? null, 'revenue' => $payload['value'],
                             'currency' => $payload['currency'] ?? 'SAR', 'shipping' => $payload['shipping'] ?? null,

@@ -2,15 +2,26 @@
 
 namespace Tests\Feature\Audit;
 
-use Tests\TestCase;
+use App\Http\Controllers\PageController;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\Support\IsolatedAuditTestCase;
 
-class BlogRedirectsTest extends TestCase
+class BlogRedirectsTest extends IsolatedAuditTestCase
 {
     /**
      * Test the 301 redirects for modified blog slugs.
      */
     public function test_blog_legacy_urls_redirect_correctly_with_301(): void
     {
+        Schema::create('blogs', function (Blueprint $t): void {
+            $t->id(); $t->string('slug'); $t->string('status'); $t->timestamp('published_at')->nullable(); $t->softDeletes();
+        });
+        Schema::create('blog_slug_redirects', function (Blueprint $t): void {
+            $t->id(); $t->string('old_slug'); $t->string('new_slug')->nullable();
+        });
         $redirects = [
             // Blog 1
             '/ar/blogs/the-sparkle-you-deserve-why-a-professional-cleaning-service-is-a-game-changer' 
@@ -31,11 +42,15 @@ class BlogRedirectsTest extends TestCase
                 => '/ar/blogs/laundry-fabric-care-prices-riyadh',
         ];
 
+        foreach (array_unique(array_values($redirects)) as $target) {
+            DB::table('blogs')->insert(['slug' => basename($target), 'status' => 'publish']);
+        }
+        $controller = app(PageController::class);
         foreach ($redirects as $source => $target) {
-            $response = $this->get($source);
-
-            $response->assertStatus(301);
-            $this->assertStringEndsWith($target, $response->headers->get('Location'));
+            DB::table('blog_slug_redirects')->insert(['old_slug' => basename($source), 'new_slug' => basename($target)]);
+            $response = $controller->blogPost(Request::create($source.'?utm_source=campaign'), basename($source));
+            $this->assertSame(301, $response->getStatusCode());
+            $this->assertStringEndsWith('/blogs/'.basename($target).'?utm_source=campaign', $response->getTargetUrl());
         }
     }
 }

@@ -22,7 +22,7 @@ Route::group(
     ],
     function () {
 
-        Route::get('/sitemap.xml', [PageController::class, 'siteMap'])->name('sitemap');
+        Route::get('/sitemap.xml', [PageController::class, 'siteMap'])->name('sitemap.localized');
 
         Route::get('', [PageController::class, 'home'])->name('home');
         Route::get('/b2b', [PageController::class, 'b2b'])->name('b2b');
@@ -62,6 +62,9 @@ Route::group(
         Route::get('/gifts', [PageController::class, 'gifts'])->name('gifts');
     }
 );
+
+// A bilingual sitemap does not depend on the browser's language or session.
+Route::get('/sitemap.xml', [PageController::class, 'siteMap'])->name('sitemap');
 
 // ============================================================
 // API documentation

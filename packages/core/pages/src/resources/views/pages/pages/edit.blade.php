@@ -244,6 +244,9 @@
                                             'services' => [
                                                 'intro' => ['المقدمة والخدمات', 'Introduction and services', ['services', 'service-card'], 'services'],
                                             ],
+                                            'wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care' => [
+                                                'content' => ['محتوى الخدمة', 'Service content', ['service-item', 'service-section', 'service-faq']],
+                                            ],
                                             'faq' => [
                                                 'intro' => ['الأسئلة الشائعة', 'FAQs', ['faq'], 'faq'],
                                             ],
@@ -266,6 +269,11 @@
                                             <button type="button" class="btn btn-outline-primary gift-group-heading-edit">{{ app()->getLocale() === 'ar' ? 'تعديل العنوان والوصف' : 'Edit heading and description' }}</button>
                                         </div>
                                         @if (($item?->slug ?? '') === 'home')
+                                            @if(isset($bagCatalog))
+                                                <div class="page-group-resource" data-group="pricing" hidden>
+                                                    @include('pages::pages.pages.partials.bag-catalog')
+                                                </div>
+                                            @endif
                                             <div class="page-group-resource" data-group="closing" hidden>
                                                 @include('pages::pages.pages.partials.home-closing-editor')
                                             </div>
@@ -283,8 +291,14 @@
                                                 </div>
                                             @endcan
                                         @elseif (($item?->slug ?? '') === 'pricing')
-                                            <div class="page-group-resource" data-group="intro" hidden>{{ app()->getLocale() === 'ar' ? 'قائمة القطع والخدمات وأسعارها تأتي من بيانات المنتجات والأسعار في النظام.' : 'The item and service prices come from the system’s product and pricing data.' }}</div>
-                                            <div class="page-group-resource" data-group="bags" hidden>{{ app()->getLocale() === 'ar' ? 'الحقائب وأسعارها تُعرض من بيانات المنتجات والأسعار في النظام.' : 'Bags and prices come from the system’s product and pricing data.' }}</div>
+                                            <div class="page-group-resource" data-group="intro" hidden>
+                                                @include('pages::pages.pages.partials.website-page-settings', ['settingsGroup' => 'clothes'])
+                                            </div>
+                                            @if(isset($bagCatalog))
+                                                <div class="page-group-resource" data-group="bags" hidden>
+                                                    @include('pages::pages.pages.partials.bag-catalog')
+                                                </div>
+                                            @endif
                                             <div class="page-group-resource" data-group="carpets" hidden>
                                                 @include('pages::pages.pages.partials.website-page-settings', ['settingsGroup' => 'carpets'])
                                             </div>

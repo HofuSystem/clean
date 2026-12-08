@@ -1,43 +1,28 @@
 @extends('layouts.landing')
 @section('title', $title)
 @section('schema')
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "Service",
-  "name": "{{ $title }}",
-  "provider": {
-    "@type": "Organization",
-    "name": "Clean Station"
-  },
-  "areaServed": {
-    "@type": "City",
-    "name": "Riyadh"
-  },
-  "description": "{{ $description }}"
-}
-</script>
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  "itemListElement": [{
-    "@type": "ListItem",
-    "position": 1,
-    "name": "{{ app()->getLocale() == 'ar' ? 'الرئيسية' : 'Home' }}",
-    "item": "{{ url('/') }}"
-  },{
-    "@type": "ListItem",
-    "position": 2,
-    "name": "{{ app()->getLocale() == 'ar' ? 'الخدمات' : 'Services' }}",
-    "item": "{{ route('services') }}"
-  },{
-    "@type": "ListItem",
-    "position": 3,
-    "name": "{{ $title }}"
-  }]
-}
-</script>
+@php
+    $locale = app()->getLocale();
+    $serviceSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Service',
+        'name' => $title,
+        'provider' => ['@type' => 'Organization', 'name' => 'Clean Station'],
+        'areaServed' => ['@type' => 'City', 'name' => 'Riyadh'],
+        'description' => $description,
+    ];
+    $breadcrumbSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'BreadcrumbList',
+        'itemListElement' => [
+            ['@type' => 'ListItem', 'position' => 1, 'name' => $locale === 'ar' ? 'الرئيسية' : 'Home', 'item' => url($locale)],
+            ['@type' => 'ListItem', 'position' => 2, 'name' => $locale === 'ar' ? 'الخدمات' : 'Services', 'item' => url($locale.'/services')],
+            ['@type' => 'ListItem', 'position' => 3, 'name' => $title],
+        ],
+    ];
+@endphp
+<script type="application/ld+json">{!! \Illuminate\Support\Js::encode($serviceSchema) !!}</script>
+<script type="application/ld+json">{!! \Illuminate\Support\Js::encode($breadcrumbSchema) !!}</script>
 @endsection
 
 @section('content')

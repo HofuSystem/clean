@@ -57,6 +57,8 @@ class PagesRequest extends FormRequest
 			 "website_page_settings.website_carpet_price_per_meter" => ['nullable','numeric','min:0','max:999999'],
 			 "website_page_settings.website_carpet_duration_ar" => ['nullable','string','max:100'],
 			 "website_page_settings.website_carpet_duration_en" => ['nullable','string','max:100'],
+		 "website_page_settings.website_clothes_duration_ar" => ['nullable','string','max:100'],
+		 "website_page_settings.website_clothes_duration_en" => ['nullable','string','max:100'],
 			 "website_page_settings.website_pickup_window_ar" => ['nullable','string','max:100'],
 			 "website_page_settings.website_pickup_window_en" => ['nullable','string','max:100'],
 			 "sections"                                =>  ['nullable','array'],

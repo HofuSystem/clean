@@ -4,6 +4,7 @@ namespace Core\Users\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Core\Info\Models\MapPoint;
+use Core\Notification\Helpers\NotificationDataNormalizer;
 use Core\Notification\Models\Notification;
 use Core\Notification\Services\TelegramNotificationService;
 use Core\Settings\Helpers\ToolHelper;
@@ -29,7 +30,9 @@ use Core\Users\Services\VerificationCode;
 use Google\Service\CloudBuild\EmptyDirVolumeSource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 /**
  * @group 1. Client App
@@ -47,7 +50,7 @@ class AuthenticationController extends Controller
     {
         $loginMethod = SettingsService::getDataBaseSetting('login_using');
         $specialPhones = ['0598190263', '0512312330'];
-        $notifyTypes = $loginMethod !== 'password' ? SettingsService::getDataBaseSetting('notify_login_using') : null;
+        $notifyTypes = $loginMethod !== 'password' ? $this->verificationChannels() : [];
         if ($loginMethod !== 'password' && empty($notifyTypes) && ! in_array($request->phone, $specialPhones, true)) {
             return $this->returnErrorMessage(trans('the code is not sent'), [], [], 422);
         }
@@ -90,34 +93,7 @@ class AuthenticationController extends Controller
             }
         }
         if ($loginMethod != 'password') {
-
-            $otpRequestId = (string) \Illuminate\Support\Str::uuid();
-
-            if (in_array($request->phone, $specialPhones)) {
-                $code = 1234;
-            } else {
-                $code = random_int(1111, 9999); // more secure than mt_rand
-            }
-
-            if ($notifyTypes and !empty($notifyTypes)) {
-                $message = trans('verified_code_is : ') . $code;
-                $title = 'verify message';
-                $notification = \Core\Notification\Models\Notification::withoutEvents(function () use ($notifyTypes, $user, $title, $message, $otpRequestId) {
-                    return \Core\Notification\Models\Notification::create([
-                        'types' => json_encode($notifyTypes),
-                        'for' => 'users',
-                        'for_data' => json_encode([$user->id]),
-                        'payload' => json_encode(['otp_request_id' => $otpRequestId]),
-                        'title' => $title,
-                        'body' => $message,
-                        'sender_id' => null,
-                    ]);
-                });
-                $this->dispatchVerificationNotification($notification);
-            }
-            $user->update(['verified_code' => $code]);
-
-            return $this->returnData(trans('code sent'), ['code' => 8008, 'request_id' => $otpRequestId]);
+            return $this->issueVerificationCode($user, $notifyTypes, in_array($request->phone, $specialPhones, true));
         } else {
             if (!Hash::check($request->password, $user->password)) {
                 return $this->returnErrorMessage(trans('password is incorrect'));
@@ -196,37 +172,53 @@ class AuthenticationController extends Controller
             return $this->returnErrorMessage('the code is incorrect', [], [], 422);
         }
         try {
-            $otpRequestId = (string) \Illuminate\Support\Str::uuid();
-            if ($request->phone == '0598190263') {
-                $code = 1234;
-            } else {
-                $notifyTypes = SettingsService::getDataBaseSetting('notify_login_using');
-                if ($notifyTypes and !empty($notifyTypes)) {
-                    $code = random_int(1111, 9999);
-                    $message = trans('verified_code_is : ') . $code;
-                    $title = 'verify message';
-                    $notification = \Core\Notification\Models\Notification::withoutEvents(function () use ($notifyTypes, $user, $title, $message, $otpRequestId) {
-                        return \Core\Notification\Models\Notification::create([
-                            'types' => json_encode($notifyTypes),
-                            'for' => 'users',
-                            'for_data' => json_encode([$user->id]),
-                            'payload' => json_encode(['otp_request_id' => $otpRequestId]),
-                            'title' => $title,
-                            'body' => $message,
-                            'sender_id' => null,
-                        ]);
-                    });
-                    $this->dispatchVerificationNotification($notification);
-                } else {
-                    return $this->returnErrorMessage(trans('the code is not sent'), [], [], 422);
-                }
+            $testingAccount = $request->phone === '0598190263';
+            $channels = $testingAccount ? [] : $this->verificationChannels();
+            if (! $testingAccount && $channels === []) {
+                return $this->returnErrorMessage(trans('the code is not sent'), [], [], 422);
             }
-            $user->update(['verified_code' => $code]);
-            return $this->returnData(trans('code sent'), ['code' => 8008, 'request_id' => $otpRequestId]);
+
+            return $this->issueVerificationCode($user, $channels, $testingAccount);
         } catch (\Exception $e) {
             report($e);
             return $this->returnErrorMessage(trans('the code is not sent'), [], [], 422);
         }
+    }
+
+    private function verificationChannels(): array
+    {
+        $configured = NotificationDataNormalizer::toStringList(SettingsService::getDataBaseSetting('notify_login_using'));
+        $channels = array_map(static fn (string $channel): string => match (strtolower($channel)) {
+            'whatsapp' => 'whats_app',
+            default => strtolower($channel),
+        }, $configured);
+
+        return array_values(array_unique(array_intersect($channels, ['whats_app', 'sms', 'email', 'apps'])));
+    }
+
+    private function issueVerificationCode(User $user, array $channels, bool $testingAccount)
+    {
+        $requestId = (string) Str::uuid();
+        $notification = DB::transaction(function () use ($user, $channels, $testingAccount, $requestId): ?Notification {
+            $account = User::query()->lockForUpdate()->findOrFail($user->id);
+            $code = $testingAccount ? 1234 : random_int(1111, 9999);
+            $account->update(['verified_code' => $code]);
+
+            return $channels === [] ? null : Notification::withoutEvents(fn () => Notification::create([
+                'types' => json_encode($channels),
+                'for' => 'users',
+                'for_data' => json_encode([$user->id]),
+                'payload' => json_encode(['otp_request_id' => $requestId]),
+                'title' => 'verify message',
+                'body' => trans('verified_code_is : ') . $code,
+                'sender_id' => null,
+            ]));
+        });
+        if ($notification) {
+            $this->dispatchVerificationNotification($notification);
+        }
+
+        return $this->returnData(trans('code sent'), ['code' => 8008, 'request_id' => $requestId]);
     }
 
     protected function dispatchVerificationNotification(\Core\Notification\Models\Notification $notification): void

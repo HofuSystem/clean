@@ -66,6 +66,9 @@ class PagesController extends Controller
             : null;
 
         $canEditWebsitePageSettings = WebsitePageSettings::canEdit($request->user());
+        $bagCatalog = in_array($item?->slug, ['home', 'pricing'], true) && $request->user()?->can('dashboard.products.edit')
+            ? \App\Support\WebsiteBagPrices::catalog()
+            : null;
         $websitePageSettings = [];
         if ($item && $canEditWebsitePageSettings) {
             foreach (WebsitePageSettings::keys($item->slug) as $key) {
@@ -74,7 +77,7 @@ class PagesController extends Controller
         }
 
 
-        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests','canEditWebsitePageSettings','websitePageSettings') );
+        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests','canEditWebsitePageSettings','websitePageSettings','bagCatalog') );
     }
 
     public function storeOrUpdate(PagesRequest $request, $id = null){

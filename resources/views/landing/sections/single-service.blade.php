@@ -109,8 +109,7 @@
             </div>
         </article>
 
-        <!-- 3 Highlights Bar -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-8 {{ $isRtl ? 'text-right' : 'text-left' }}">
+        <div class="grid grid-cols-1 {{ filled($serviceDuration ?? null) ? 'sm:grid-cols-3' : 'sm:grid-cols-2' }} gap-4 mt-8 {{ $isRtl ? 'text-right' : 'text-left' }}">
             <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0">
                     <i class="fa-solid fa-truck-fast"></i>
@@ -124,15 +123,17 @@
                     @endif
                 </div>
             </div>
+            @if(filled($serviceDuration ?? null))
             <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0">
                     <i class="fa-solid fa-stopwatch-20"></i>
                 </div>
                 <div>
-                    <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'تسليم سريع' : 'Fast Turnaround' }}</div>
-                    <div class="text-[11px] text-gray-500">{{ \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en') }} {{ $isRtl ? 'للملابس' : 'for clothes' }}</div>
+                    <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'مدة الإنجاز' : 'Turnaround' }}</div>
+                    <div class="text-[11px] text-gray-500">{{ $serviceDuration }}</div>
                 </div>
             </div>
+            @endif
             <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-600 flex items-center justify-center flex-shrink-0">
                     <i class="fa-solid fa-shield-halved"></i>

@@ -54,6 +54,20 @@ class WebsitePageSettingsTest extends IsolatedAuditTestCase
         (new PagesController($service))->storeOrUpdate($request, 12);
     }
 
+    public function test_pricing_edits_the_existing_bilingual_clothing_duration(): void
+    {
+        $values = ['website_clothes_duration_ar' => 'من 20 إلى 24 ساعة', 'website_clothes_duration_en' => '20 to 24 hours'];
+        $this->assertSame($values, WebsitePageSettings::allowedValues('pricing', $values));
+        $html = view('pages::pages.pages.partials.website-page-settings', [
+            'settingsGroup' => 'clothes', 'canEditWebsitePageSettings' => true, 'websitePageSettings' => $values,
+        ])->render();
+        foreach ($values as $key => $value) {
+            $this->assertStringContainsString('website_page_settings['.$key.']', $html);
+            $this->assertStringContainsString($value, $html);
+        }
+        $this->assertStringNotContainsString('website_carpet_duration_ar', $html);
+    }
+
     public function test_shared_settings_render_in_clear_groups_and_keep_both_languages(): void
     {
         app()->setLocale('ar');

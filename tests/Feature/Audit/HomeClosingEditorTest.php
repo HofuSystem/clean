@@ -41,9 +41,12 @@ class HomeClosingEditorTest extends IsolatedAuditTestCase
     public function test_public_delivery_copy_uses_setting_and_escapes_text(): void
     {
         $view = file_get_contents(resource_path('views/landing/land.blade.php'));
-        $line = collect(explode("\n", $view))->first(fn ($line) => str_contains($line, "closingCopy?->link_text"));
-        $this->assertNotNull($line);
-        $html = Blade::render($line, ['closingCopy' => (object) ['link_text' => '<b>:free_delivery</b>'], 'freeDeliveryMin' => 70, 'isRtl' => true]);
+        $start = strpos($view, '@php($closingDeliveryText');
+        $this->assertIsInt($start);
+        $end = strpos($view, '@endif', $start) + strlen('@endif');
+        $html = Blade::render(substr($view, $start, $end - $start), [
+            'closingCopy' => (object) ['link_text' => '<b>:free_delivery</b>'], 'freeDeliveryMin' => 70, 'isRtl' => true,
+        ]);
         $this->assertStringContainsString('&lt;b&gt;70&lt;/b&gt;', $html);
     }
 }

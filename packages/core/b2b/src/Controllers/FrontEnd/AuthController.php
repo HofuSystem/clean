@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 
 class AuthController extends Controller
@@ -57,7 +58,10 @@ class AuthController extends Controller
                 $user->roles()->attach($role->id);
             });
             session()->flash('success_message', trans('auth.account_review_message'));
-            return redirect()->route('home')->with('success', trans('auth.account_review_message'));
+            return redirect()->route('home')->with([
+                'success' => trans('auth.account_review_message'),
+                'b2b_lead_event_id' => (string) Str::uuid(),
+            ]);
         }
         catch (\Exception $e) {
             report($e);

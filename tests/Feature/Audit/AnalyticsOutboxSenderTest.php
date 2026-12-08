@@ -3,6 +3,8 @@
 namespace Tests\Feature\Audit;
 
 use Core\Orders\Models\AnalyticsOutbox;
+use Core\Orders\Models\Order;
+use Core\Orders\Services\AnalyticsOutboxService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
@@ -74,5 +76,40 @@ class AnalyticsOutboxSenderTest extends IsolatedAuditTestCase
         $this->assertSame('dead_letter', $row->fresh()->status);
         $this->assertSame('Branch returned HTTP 503', $row->fresh()->last_error);
         $this->assertNull($row->fresh()->available_at);
+    }
+
+    public function test_only_reconciled_cancellation_is_sent_once_using_the_original_purchase(): void
+    {
+        Http::fake(['www.google-analytics.com/*' => Http::response('', 204), 'api2.branch.io/*' => Http::response([], 200)]);
+        $original = [
+            'platform' => 'ios', 'app_instance_id' => 'test-instance', 'developer_identity' => 'test-user',
+            'transaction_id' => 'original-91', 'currency' => 'SAR', 'value' => 100, 'tax' => 15, 'shipping' => 7,
+            'items' => [['item_id' => '1', 'price' => 100, 'quantity' => 1]],
+        ];
+        foreach (['ga4', 'branch'] as $destination) {
+            $this->event($destination, 'purchase', $original)->update(['order_id' => 91, 'status' => 'sent']);
+        }
+        AnalyticsOutbox::create([
+            'order_id' => 92, 'destination' => 'ga4', 'event_key' => 'ga4:purchase:92', 'event_name' => 'purchase',
+            'payload' => $original, 'status' => 'sent',
+        ]);
+        $outbox = app(AnalyticsOutboxService::class);
+        $order = (new Order)->forceFill(['id' => 91]);
+        $outbox->recordCancellationRefund($order, 122);
+        $outbox->recordCancellationRefund($order, 122);
+        $outbox->recordCancellationRefund((new Order)->forceFill(['id' => 92]), 20);
+        $this->assertSame(3, AnalyticsOutbox::where('event_name', 'refund')->count());
+        $this->assertSame('blocked_financial_snapshot', AnalyticsOutbox::where('event_name', 'refund')->where('order_id', 92)->value('status'));
+        $this->artisan('analytics:send-outbox')->assertSuccessful();
+        $this->artisan('analytics:send-outbox')->assertSuccessful();
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_contains($request->url(), '/mp/collect')
+            && $request['events'][0]['name'] === 'refund'
+            && $request['events'][0]['params']['transaction_id'] === 'original-91'
+            && $request['events'][0]['params']['value'] === 100);
+        Http::assertSent(fn ($request) => str_ends_with($request->url(), '/event/custom')
+            && $request['name'] === 'ORDER_REFUND'
+            && $request['custom_data']['refund_total_amount'] === 122
+            && ! isset($request['event_data']));
     }
 }

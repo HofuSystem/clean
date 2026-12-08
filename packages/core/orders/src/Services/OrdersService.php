@@ -247,6 +247,7 @@ class OrdersService
         
  
         if ($status === 'canceled' && $client && !in_array($ogStatus, ['pending_payment', 'cancel_payment','failed_payment'])) {
+            $refunded = 0.0;
             $paidWithWallet = $order->wallet_amount_used;
             $paidInPoints   = $order->points_amount_used;
             $paidInCard     = $order->card_amount_used;
@@ -258,6 +259,7 @@ class OrdersService
                     transaction_type: 'remaining_amount',
                     order: $order
                 );
+                $refunded += $paidInCard;
             }
 
             if ($order->wallet_used && $paidWithWallet > 0) {
@@ -268,6 +270,7 @@ class OrdersService
                     transaction_type: 'remaining_amount',
                     order: $order
                 );
+                $refunded += $paidWithWallet;
             }
 
             if ($order->points_used && $order->points_amount > 0) {
@@ -284,7 +287,9 @@ class OrdersService
                     'amount'                => -$paidInPoints,
                     'notes'                 => 'Points returned due to order cancellation ' . $order->reference_id."total points: ".$order->points_amount,
                 ]);
+                $refunded += $paidInPoints;
             }
+            app(AnalyticsOutboxService::class)->recordCancellationRefund($order, round($refunded, 2));
         }
     }
 

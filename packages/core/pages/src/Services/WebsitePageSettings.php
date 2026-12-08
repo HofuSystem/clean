@@ -7,7 +7,10 @@ use Illuminate\Validation\ValidationException;
 class WebsitePageSettings
 {
     private const KEYS = [
-        'pricing' => ['website_carpet_price_per_meter', 'website_carpet_duration_ar', 'website_carpet_duration_en'],
+        'pricing' => [
+            'website_carpet_price_per_meter', 'website_carpet_duration_ar', 'website_carpet_duration_en',
+            'website_clothes_duration_ar', 'website_clothes_duration_en',
+        ],
         'coverage' => ['website_pickup_window_ar', 'website_pickup_window_en'],
         'riyadh' => ['website_pickup_window_ar', 'website_pickup_window_en'],
     ];

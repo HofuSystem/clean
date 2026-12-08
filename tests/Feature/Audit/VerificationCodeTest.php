@@ -3,6 +3,7 @@
 namespace Tests\Feature\Audit;
 
 use Core\Notification\Services\TelegramNotificationService;
+use Core\Notification\Helpers\NotificationsSender;
 use Core\Users\Controllers\Api\AuthenticationController;
 use Core\Users\Requests\Api\CodeRequest;
 use Core\Users\Requests\Api\ResendCodeRequest;
@@ -11,12 +12,34 @@ use Core\Users\Services\VerificationCode;
 use Core\Settings\Services\SettingsService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use Mockery;
 use Tests\Support\IsolatedAuditTestCase;
 
 class VerificationCodeTest extends IsolatedAuditTestCase
 {
+    public function test_rejected_whatsapp_attempt_falls_back_to_sms_with_the_same_code(): void
+    {
+        Schema::create('users_notifications', function (Blueprint $table): void {
+            $table->id(); $table->string('notifications_type'); $table->integer('notifications_id');
+            $table->integer('user_id'); $table->string('status'); $table->text('response');
+        });
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::preventStrayRequests();
+        Http::fake([
+            'api.karzoun.app/*' => Http::response(['error' => 'rejected'], 200),
+            'www.msegat.com/*' => Http::response(['code' => 1], 200),
+        ]);
+
+        NotificationsSender::whatsApp([['id' => 1, 'notificationId' => 2, 'phone' => '0500000000']], 'verify message', 'Verification code 2371');
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'msegat.com') && $request['msg'] === 'Verification code 2371');
+        $delivery = DB::table('users_notifications')->sole();
+        $this->assertSame('sent', $delivery->status);
+        $this->assertSame('SMS request accepted', $delivery->response);
+    }
+
     public function test_only_the_current_nonempty_code_matches(): void
     {
         $this->assertTrue(VerificationCode::matches('1234', 1234));
@@ -118,19 +141,35 @@ class VerificationCodeTest extends IsolatedAuditTestCase
         \Illuminate\Support\Facades\Cache::forget('app_database_settings');
         (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
         $controller = new class(Mockery::mock(TelegramNotificationService::class)) extends AuthenticationController {
-            protected function dispatchVerificationNotification(\Core\Notification\Models\Notification $notification): void {}
+            public array $persistedMessages = [];
+
+            protected function dispatchVerificationNotification(\Core\Notification\Models\Notification $notification): void
+            {
+                $code = DB::table('users')->value('verified_code');
+                $this->persistedMessages[] = str_ends_with($notification->body, (string) $code);
+            }
         };
         $login = LoginRequest::create('/api/client/login', 'POST', ['phone' => '0500000000']);
         $resend = ResendCodeRequest::create('/api/resend', 'POST', ['phone' => '0500000000']);
-        $responses = \Core\Users\Models\User::withoutEvents(fn () => [$controller->login($login), $controller->sendCode($resend)]);
+        $responses = \Core\Users\Models\User::withoutEvents(function () use ($controller, $login, $resend) {
+            $first = $controller->login($login);
+            DB::table('settings')->where('key', 'notify_login_using')->update(['value' => '["WhatsApp","whats_app"]']);
+            \Illuminate\Support\Facades\Cache::forget('app_database_settings');
+            (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
+
+            return [$first, $controller->sendCode($resend)];
+        });
         $notifications = DB::table('notifications')->orderBy('id')->get();
         $this->assertCount(2, $notifications);
+        $this->assertSame(['["sms"]', '["whats_app"]'], $notifications->pluck('types')->all());
+        $this->assertSame([true, true], $controller->persistedMessages);
         foreach ($responses as $index => $response) {
             $data = $response->getData(true);
             $this->assertSame(200, $response->getStatusCode());
             $this->assertTrue(\Illuminate\Support\Str::isUuid($data['request_id']));
             $this->assertSame($data['request_id'], json_decode($notifications[$index]->payload, true)['otp_request_id']);
             $this->assertSame(8008, $data['code']);
+            $this->assertArrayNotHasKey('channel', $data);
         }
         $this->assertNotSame($responses[0]->getData(true)['request_id'], $responses[1]->getData(true)['request_id']);
         \Illuminate\Support\Facades\Cache::forget('app_database_settings');

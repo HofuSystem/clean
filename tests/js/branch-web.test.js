@@ -5,23 +5,40 @@ import vm from 'node:vm';
 
 const source = fs.readFileSync('public/assets/js/branch-web.js', 'utf8');
 
-function setup(key, pathname = '/ar/contact') {
+function setup(key, pathname = '/ar/contact', leadId = null, storage = new Map()) {
     const handlers = {};
     const inserted = [];
     let now = 0;
     let timer;
     const document = {
-        currentScript: { getAttribute: () => key },
+        currentScript: { getAttribute: attribute => attribute === 'data-branch-key' ? key : leadId },
         documentElement: { lang: 'ar' },
         hidden: false,
         createElement: () => ({}),
         getElementsByTagName: () => [{ parentNode: { insertBefore: element => inserted.push(element) } }],
         addEventListener: (type, fn) => { handlers[type] = fn; },
     };
-    const window = { location: { pathname, href: 'https://cleanstation.app' + pathname }, setInterval: fn => { timer = fn; } };
+    const window = {
+        location: { pathname, href: 'https://cleanstation.app' + pathname }, setInterval: fn => { timer = fn; },
+        sessionStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value) },
+    };
     vm.runInNewContext(source, { window, document, URL, Date: { now: () => now }, Object });
     return { window, document, handlers, inserted, advance: ms => { now += ms; timer(); } };
 }
+
+test('logs a confirmed B2B lead once per server marker', () => {
+    const eventId = 'e9fc35df-02a8-48fc-8e94-47573f4f9d66';
+    const storage = new Map();
+    const state = setup('key_test_1234', '/ar', eventId, storage);
+    const event = state.window.branch._q[1][1];
+    assert.equal(event[0], 'b2b_lead_submit');
+    assert.equal(event[1].event_id, eventId);
+    assert.equal(event[1].form_page, 'b2b');
+    assert.equal(setup('key_test_1234', '/ar', eventId, storage).window.branch._q.length, 1);
+    const attempt = setup('key_test_1234', '/ar/b2b');
+    attempt.handlers.submit({ target: { getAttribute: () => 'b2b' } });
+    assert.equal(attempt.window.branch._q[1][1][0], 'website_form_submit_attempt');
+});
 
 test('does not load without a valid public Branch key', () => {
     for (const key of ['', 'invalid', 'secret_value']) {

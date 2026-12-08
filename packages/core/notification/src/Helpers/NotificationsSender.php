@@ -8,7 +8,6 @@ use Core\Settings\Helpers\ToolHelper;
 use Illuminate\Support\Facades\Http;
 use RM\Logs\Helpers\LogHelper;
 use Google\Client;
-use GuzzleHttp\Client as GuzzleClient;
 use Illuminate\Support\Facades\DB;
 
 class NotificationsSender
@@ -56,12 +55,14 @@ class NotificationsSender
                 }
                
             } catch (\Throwable $e) {
-                report($e);
                 $status = 'failed';
-                $response = $e->getMessage();
+                $response = 'WhatsApp transport failed';
                 $failedToDeliver = true;
             }
 
+            if ($title === 'verify message') {
+                $response = $failedToDeliver ? 'WhatsApp request failed' : 'WhatsApp request accepted';
+            }
             if(isset($receiver->notificationId) and isset($receiver->id)){
                 DB::table('users_notifications')
                 ->updateOrInsert([
@@ -78,8 +79,8 @@ class NotificationsSender
             if ($failedToDeliver) {
                 try {
                     self::sms([$receiver], $title, $rawMessage);
-                } catch (\Throwable $smsEx) {
-                    report($smsEx);
+                } catch (\Throwable) {
+                    \Illuminate\Support\Facades\Log::warning('SMS fallback failed', ['notification_id' => $receiver->notificationId ?? null]);
                 }
             }
         }
@@ -102,32 +103,16 @@ class NotificationsSender
                     //   "apiKey" => '2355cfdd16f5b2c301a8ef246b4c8b2d',
                     "msg" => $message,
                 ];
-                $client = new GuzzleClient([
-                    'timeout' => 5,
-                    'connect_timeout' => 3,
-                ]);
-                $res = $client->request('POST', 'https://www.msegat.com/gw/sendsms.php', [
-                    'headers' => [
-                        'Accept' => 'application/json',
-                        'Content-Type' => 'application/json',
-                        'Accept-Language' => 'ar'
-                    ],
-                    'body' => json_encode($data),
-                ]);
-                $body = $res->getBody()->getContents();
-                
-                $bodyJson = json_decode($body,true);
-                if(isset($bodyJson['code']) && $bodyJson['code'] == 1){
-                    $status = 'sent';
-                    $response = $body;
-                }else{
-                    $status = 'failed';
-                    $response =  $body; 
-                }
+                $result = Http::acceptJson()->asJson()->withHeaders(['Accept-Language' => 'ar'])
+                    ->timeout(5)->connectTimeout(3)->post('https://www.msegat.com/gw/sendsms.php', $data);
+                $status = $result->successful() && $result->json('code') == 1 ? 'sent' : 'failed';
+                $response = $result->body();
             } catch (\Throwable $e) {
-                report($e);
                 $status = 'failed';
-                $response = $e->getMessage();
+                $response = 'SMS transport failed';
+            }
+            if ($title === 'verify message') {
+                $response = $status === 'sent' ? 'SMS request accepted' : 'SMS request failed';
             }
             if(isset($receiver->notificationId) and isset($receiver->id)){
                 DB::table('users_notifications')
