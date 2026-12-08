@@ -221,6 +221,15 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $this->assertSame(count($urls), count(array_unique($urls)));
     }
 
+    public function test_sitemap_templates_compile_with_a_literal_xml_declaration(): void
+    {
+        foreach (['sitemap', 'sitemap-index'] as $view) {
+            $source = file_get_contents(resource_path('views/'.$view.'.blade.php'));
+            $compiled = app('blade.compiler')->compileString($source);
+            $this->assertNotEmpty(token_get_all($compiled, TOKEN_PARSE));
+        }
+    }
+
     public function test_sitemap_queries_only_published_posts_and_uses_record_modification_time(): void
     {
         Schema::create('pages', function (Blueprint $t) {
