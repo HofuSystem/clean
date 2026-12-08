@@ -44,11 +44,11 @@ class FreeDeliveryCouponTest extends IsolatedAuditTestCase
         parent::tearDown();
     }
 
-    public function test_free_delivery_uses_subtotal_before_coupon_at_and_around_configured_threshold(): void
+    public function test_recalculation_compares_after_coupon_at_and_around_configured_threshold(): void
     {
         $service = Mockery::mock(OrdersService::class)->makePartial();
         $service->shouldReceive('calcOriginalProductsTotal')->andReturnNull();
-        foreach ([99 => 12, 100 => 0, 101 => 0] as $subtotal => $expectedDelivery) {
+        foreach ([119 => 12, 120 => 0, 121 => 0] as $subtotal => $expectedDelivery) {
             $id = DB::table('orders')->insertGetId([
                 'coupon_data' => json_encode(['type' => 'value', 'value' => 20]),
                 'delivery_price' => 12,

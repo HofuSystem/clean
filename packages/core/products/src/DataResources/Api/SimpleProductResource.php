@@ -56,6 +56,7 @@ class SimpleProductResource extends JsonResource
 
         return [
             'id'                => $this->id,
+            'category_id'       => $this->category_id === null ? null : (int) $this->category_id,
             'name'              => $this->name,
             'name_ar'           => $this->translate('ar')->name,
             'name_en'           => $this->translate('en')->name,
