@@ -13,6 +13,7 @@ use Core\Wallet\Models\WalletTransaction;
 use Core\Wallet\Services\WalletChargePricing;
 use Core\Wallet\Services\WalletTransactionsService;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -24,6 +25,7 @@ class WalletChargePricingTest extends IsolatedAuditTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Cache::put('app_database_settings', []);
         // Only activity logging is mocked. Wallet observer and service remain real.
         $this->app->instance(GlobalModelObserver::class, Mockery::mock(GlobalModelObserver::class)->shouldIgnoreMissing());
         Schema::create('users', function (Blueprint $t) {
@@ -36,6 +38,9 @@ class WalletChargePricingTest extends IsolatedAuditTestCase
             $t->id(); $t->string('transaction_id'); $t->decimal('amount', 10, 2);
             $t->string('for'); $t->string('status'); $t->text('request_data'); $t->text('payment_data')->nullable();
             $t->string('gateway_transaction_id')->nullable(); $t->text('payment_response')->nullable(); $t->string('payment_method')->nullable();
+            $t->string('stage')->nullable(); $t->string('gateway')->nullable(); $t->integer('attempt_number')->nullable();
+            $t->string('wallet_bucket')->nullable(); $t->unsignedBigInteger('order_id')->nullable();
+            $t->text('failure_reason')->nullable(); $t->timestamp('succeeded_at')->nullable();
             $t->unsignedBigInteger('user_id'); $t->timestamps(); $t->softDeletes();
         });
         Schema::create('wallet_transactions', function (Blueprint $t) {
@@ -44,6 +49,7 @@ class WalletChargePricingTest extends IsolatedAuditTestCase
             $t->unsignedBigInteger('added_by_id')->nullable(); $t->unsignedBigInteger('order_id')->nullable();
             $t->decimal('wallet_before', 10, 2); $t->decimal('wallet_after', 10, 2);
             $t->string('type'); $t->string('status'); $t->string('transaction_type');
+            $t->string('wallet_bucket')->nullable();
             $t->text('notes')->nullable(); $t->timestamps(); $t->softDeletes();
         });
         DB::table('users')->insert(['id' => 1, 'wallet' => 0]);
@@ -98,6 +104,25 @@ class WalletChargePricingTest extends IsolatedAuditTestCase
         $this->assertEquals(125, User::find(1)->wallet);
         $this->assertEquals(7, $entry->package_id);
         $this->assertSame('deposit', $entry->type);
+    }
+
+    public function test_reconciliation_credits_the_real_wallet_ledger_only_once(): void
+    {
+        $payment = $this->createPayment();
+        DB::table('payment_transactions')->where('id', $payment->id)->update(['gateway_transaction_id' => '900']);
+        $payment->refresh();
+        $result = ['success' => true, 'data' => [
+            'InvoiceId' => 900, 'CustomerReference' => $payment->transaction_id,
+            'InvoiceStatus' => 'Paid', 'InvoiceValue' => 100, 'InvoiceDisplayValue' => '100.00 SAR',
+        ]];
+        $controller = new PaymentGatewayController(Mockery::mock(OrdersService::class), $this->service(), Mockery::mock(MyFatoorahService::class));
+
+        $this->assertTrue($controller->reconcileConfirmedPayment($payment, $result));
+        $this->assertFalse($controller->reconcileConfirmedPayment($payment, $result));
+        $this->assertSame(1, WalletTransaction::count());
+        $this->assertEquals(125, User::findOrFail(1)->wallet);
+        $this->assertEquals(125, WalletTransaction::firstOrFail()->amount);
+        $this->assertSame('success', $payment->fresh()->status);
     }
     public function test_legacy_links_require_matching_price_and_ignore_request_quotes(): void
     {

@@ -6,6 +6,7 @@ use Core\Pages\Models\Section;
 use Core\Pages\Services\GiftDeliverySlotsService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,7 @@ class GiftDeliverySlotsServiceTest extends IsolatedAuditTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Cache::put('app_database_settings', []);
         config(['activitylog.enabled' => false]);
         Schema::create('pages', function (Blueprint $table): void { $table->id(); $table->string('slug'); $table->softDeletes(); });
         Schema::create('sections', function (Blueprint $table): void { $table->id(); $table->unsignedBigInteger('page_id'); $table->string('template'); $table->integer('order')->nullable(); $table->timestamps(); $table->softDeletes(); });

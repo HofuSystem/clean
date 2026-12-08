@@ -17,7 +17,6 @@ use Core\Coupons\Services\CouponsService;
 use Core\Orders\Models\Order;
 use Core\Orders\Models\OrderAnalyticsContext;
 use Core\Orders\DataResources\OrdersResource;
-use Core\Orders\Models\DeliveryPrice;
 use Core\Orders\Models\OrderItem;
 use Core\Orders\Models\OrderReport;
 use Core\Orders\Models\OrderRepresentative;
@@ -45,6 +44,8 @@ use Illuminate\Support\Facades\DB;
 
 class OrdersService
 {
+    private const DELIVERY_PRICING_MODE = 'delivery_pricing_mode';
+
     public function __construct(
         protected CommentingService $commentingService,
         protected OrderItemsService $orderItemsService,
@@ -126,28 +127,12 @@ class OrdersService
             'client_id'          => $clientId,
         ]);
         $order = Order::create($orderData);
+        $order->moreDatas()->create(['key' => self::DELIVERY_PRICING_MODE, 'value' => 'automatic']);
         foreach ($items as $item) {
-            $this->addItem($order->id, $item['product_id'], $item['quantity'], $item['height'] ?? null, $item['width'] ?? null);
+            $this->addItem($order->id, $item['product_id'], $item['quantity'], $item['height'] ?? null, $item['width'] ?? null, recalculate: false);
         }
         $productIds    = $order->items->pluck('product_id')->toArray();
         $subTotal      = $order->items->sum('total_price');
-        $freeDeliveryMin = SettingsService::getDataBaseSetting('free_delivery_min');
-
-        if (!($freeDeliveryMin and $subTotal >= $freeDeliveryMin)) {
-            $categoriesIds    = [];
-            foreach ($order->items as $item) {
-                $categoriesIds[] = $item->product?->category_id;
-                $categoriesIds[] = $item->product?->sub_category_id;
-            }
-            $deliveryCharge   =  DeliveryPrice::whereIn('category_id', $categoriesIds)
-                ->orWhere(function ($areaQuery) use ($order) {
-                    $areaQuery->where('city_id', $order->city_id)->where('district_id', $order->district_id);
-                })->orderByDesc('price')->first()?->price;
-            if (!isset($deliveryCharge)) {
-                $deliveryCharge =  SettingsService::getDataBaseSetting('delivery_charge');
-            }
-            $order->update(['delivery_price' => $deliveryCharge]);
-        }
         if ($couponId) {
             $coupon = Coupon::findMatching(applying: "manual", userId: $clientId, orderType: $type, productsIds: $productIds, orderValue: $subTotal)->where('id', $couponId)->exists();
             if (!$coupon) {
@@ -453,7 +438,7 @@ class OrdersService
             $this->addItem($orderId, $item['id'], $item['quantity'], $item['height'] ?? null, $item['width'] ?? null);
         }
     }
-    public function addItem($orderId, $productId, $quantity, $height = null, $width = null)
+    public function addItem($orderId, $productId, $quantity, $height = null, $width = null, bool $recalculate = true)
     {
         $order                  = Order::where('id', $orderId)->firstOrFail();
         $product                = Product::findOrFail($productId);
@@ -530,7 +515,9 @@ class OrdersService
             $product = Product::where('id', json_decode($orderItem->product_data)->id)->first();
             $product->update(['quantity' => $product->quantity - $quantity]);
         }
-        $this->reCalcOrder($orderId);
+        if ($recalculate) {
+            $this->reCalcOrder($orderId);
+        }
     }
     public function updateItem($orderId, $itemId, $quantity, $height, $width, $wash_type = null)
     {
@@ -638,12 +625,16 @@ class OrdersService
                 }
             }
         }
-        $deliveryCharge = SettingsService::getDataBaseSetting('delivery_charge');
-        $freeDelivery = SettingsService::getDataBaseSetting('free_delivery');
-        if ((is_numeric($freeDelivery) && (float) $freeDelivery >= 0 && ($subTotal - $couponValue) >= (float) $freeDelivery) || $order->b2b_type == 'company') {
+        $deliveryPricing = $order->moreDatas()->where('key', self::DELIVERY_PRICING_MODE)->value('value');
+        if ($order->b2b_type === 'company') {
             $deliveryPrice = 0;
-        } elseif ($deliveryPrice == 0) {
-            $deliveryPrice = $deliveryCharge;
+        } elseif ($deliveryPricing === 'automatic' || $deliveryPricing === null) {
+            $deliveryCharge = SettingsService::getDataBaseSetting('delivery_charge');
+            $freeDelivery = SettingsService::getDataBaseSetting('free_delivery');
+            $resolver = app(DeliveryPriceResolver::class);
+            $rule = $deliveryPricing === 'automatic' ? $resolver->findForOrder($order) : null;
+            $fallbackCharge = $deliveryPricing === null && $deliveryPrice > 0 ? $deliveryPrice : $deliveryCharge;
+            $deliveryPrice = (float) $resolver->charge($rule, $subTotal - $couponValue, $freeDelivery, $fallbackCharge);
         }
         $total = $subTotal + $deliveryPrice - $couponValue;
       
@@ -801,6 +792,7 @@ class OrdersService
                     'delivery_price'    => $price,
                     'total_price'       => $order->total_price - $deliveryDifference,
                 ]);
+                $order->moreDatas()->updateOrCreate(['key' => self::DELIVERY_PRICING_MODE], ['value' => 'fixed']);
                 
                
             }
@@ -887,7 +879,7 @@ class OrdersService
         return Order::underMyControl()->onlyTrashed()->count();
     }
     //api function
-    public function createOrder($data, $products = [], $user = null)
+    public function createOrder($data, $products = [], $user = null, bool $fromMobile = false)
     {
         // Keep analytics metadata out of the financial/order attribute mass assignment.
         // This field is optional so app versions that predate schema v2 remain compatible.
@@ -919,7 +911,15 @@ class OrdersService
                ]);
             }
         }
-        $orderData           = [];
+        $orderData = [];
+        if ($fromMobile) {
+            if ($data['type'] === 'fastorder') {
+                $orderData[self::DELIVERY_PRICING_MODE] = 'automatic';
+            } elseif (isset($data['delivery_price'])) {
+                // The app already applied the quoted fee to the totals it presents at checkout.
+                $orderData[self::DELIVERY_PRICING_MODE] = 'fixed';
+            }
+        }
         if (isset($data['service_id']) && $data['service_id']) {
             if ($data['type'] == 'maidoffer') {
                 $offer   = CategoryOffer::find($data['service_id']);

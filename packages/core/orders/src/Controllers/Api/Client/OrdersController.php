@@ -117,7 +117,7 @@ class OrdersController extends Controller
     {
         try {
             DB::beginTransaction();
-            $order = $this->ordersService->createOrder($request->validated(), $request->products);
+            $order = $this->ordersService->createOrder($request->validated(), $request->products, fromMobile: true);
             $data = [
                 'id' => $order->id,
             ];

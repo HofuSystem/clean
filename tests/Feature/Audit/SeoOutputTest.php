@@ -113,6 +113,15 @@ class SeoOutputTest extends IsolatedAuditTestCase
 
     public function test_sitemap_queries_only_published_posts_and_uses_record_modification_time(): void
     {
+        Schema::create('pages', function (Blueprint $t) {
+            $t->id(); $t->string('slug'); $t->boolean('is_active'); $t->softDeletes();
+        });
+        DB::table('pages')->insert([
+            ['slug' => 'services', 'is_active' => true, 'deleted_at' => null],
+            ['slug' => 'faq', 'is_active' => false, 'deleted_at' => null],
+            ['slug' => 'contact', 'is_active' => true, 'deleted_at' => now()],
+            ['slug' => 'privacy', 'is_active' => true, 'deleted_at' => null],
+        ]);
         Schema::create('blogs', function (Blueprint $t) {
             $t->id(); $t->string('slug'); $t->string('status'); $t->timestamp('published_at')->nullable();
             $t->timestamps(); $t->softDeletes();
@@ -124,12 +133,16 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $controller = (new \ReflectionClass(PageController::class))->newInstanceWithoutConstructor();
         DB::enableQueryLog(); DB::flushQueryLog();
         $response = $controller->siteMap();
-        $this->assertCount(1, DB::getQueryLog());
+        $this->assertCount(2, DB::getQueryLog());
         $xml = $response->getContent();
         $this->assertStringContainsString('/ar/blogs/public-post', $xml);
         $this->assertStringNotContainsString('draft-post', $xml);
         $this->assertStringNotContainsString('future-post', $xml);
         $this->assertStringContainsString(Carbon::parse('2025-01-02 03:04:05')->toISOString(), $xml);
+        $this->assertStringContainsString('/ar/services</loc>', $xml);
+        $this->assertStringContainsString('/ar/privacy</loc>', $xml);
+        $this->assertStringNotContainsString('/ar/faq</loc>', $xml);
+        $this->assertStringNotContainsString('/ar/contact-us</loc>', $xml);
     }
 
     public function test_article_json_is_valid_and_cannot_close_its_script_element(): void

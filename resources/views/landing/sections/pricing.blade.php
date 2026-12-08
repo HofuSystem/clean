@@ -8,8 +8,6 @@
     $deliveryCharge = is_numeric($settings['delivery_charge'] ?? null) ? $formatAmount($settings['delivery_charge']) : null;
     $carpetPrice = is_numeric($settings['website_carpet_price_per_meter'] ?? null) && (float) $settings['website_carpet_price_per_meter'] >= 0 ? (float) $settings['website_carpet_price_per_meter'] : null;
     $carpetDuration = trim((string) ($settings['website_carpet_duration_' . ($isRtl ? 'ar' : 'en')] ?? '')) ?: ($isRtl ? 'من 4 إلى 7 أيام' : '4 to 7 days');
-    $extraBagPriceA = isset($extraBagPrices[22]) ? $formatAmount($extraBagPrices[22]) : null;
-    $extraBagPriceB = isset($extraBagPrices[23]) ? $formatAmount($extraBagPrices[23]) : null;
     $pricingPage = isset($page) && $page->slug === 'pricing' ? $page : null;
     $policyCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-policy-copy')?->translate(app()->getLocale());
     $slotsCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-slots-copy')?->translate(app()->getLocale());
@@ -264,6 +262,9 @@
                     <!-- Economic Bags Layout -->
                     <div class="mb-10 w-full">
                         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                            @php
+                                $hasExtraPiecePrice = false;
+                            @endphp
                             @foreach($category->products->filter(fn($p) => $p->is_package) as $bag)
                                 @php
                                     $bagName = mb_strtolower($bag->name);
@@ -289,6 +290,7 @@
                                         $bg = 'bg-emerald-50';
                                     }
                                 @endphp
+                                @foreach(\App\Support\WebsiteBagPrices::options($bag, $extraBagPrices) as $bagOption)
                                 <div class="bg-white rounded-3xl p-6 {{ $borderColor }} shadow-sm relative flex flex-col justify-between {{ $isRtl ? 'text-right' : 'text-left' }}">
                                     @if($badge)
                                     <span class="absolute top-4 {{ $isRtl ? 'left-4' : 'right-4' }} bg-sky-100 text-sky-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">{{ $badge }}</span>
@@ -302,7 +304,11 @@
                                     </div>
                                     <div class="border-t pt-4 flex items-baseline justify-between">
                                         <span class="text-xs text-gray-500">
-                                            @if(str_contains($bag->name, '25') || str_contains($bagName, '25'))
+                                            @if($bagOption['is_variant'] && $bagOption['pieces_count'] !== null)
+                                                {{ $isRtl ? $bagOption['pieces_count'].' قطعة' : $bagOption['pieces_count'].' pieces' }}
+                                            @elseif($bagOption['is_variant'])
+                                                {{ $isRtl ? 'حقيبة واحدة' : '1 Bag' }}
+                                            @elseif(str_contains($bag->name, '25') || str_contains($bagName, '25'))
                                                 {{ $isRtl ? '25 قطعة' : '25 Items' }}
                                             @elseif(str_contains($bag->name, '10') || str_contains($bagName, '10'))
                                                 {{ $isRtl ? '10 قطع' : '10 Items' }}
@@ -310,32 +316,27 @@
                                                 {{ $isRtl ? 'حقيبة واحدة' : '1 Bag' }}
                                             @endif
                                         </span>
-                                        <span class="text-2xl font-black {{ $color }}">{{ $bag->price }} <span class="text-xs font-normal text-gray-500">{{ $isRtl ? 'ر.س' : 'SAR' }}</span></span>
+                                        <span class="text-2xl font-black {{ $color }}">{{ $formatAmount($bagOption['price']) }} <span class="text-xs font-normal text-gray-500">{{ $isRtl ? 'ر.س' : 'SAR' }}</span></span>
                                     </div>
+                                    @if($bagOption['extra_piece_price'] !== null)
+                                        @php
+                                            $hasExtraPiecePrice = true;
+                                        @endphp
+                                        <p class="text-xs text-gray-500 mt-2">{{ $isRtl ? 'القطعة الإضافية' : 'Extra piece' }}: {{ $formatAmount($bagOption['extra_piece_price']) }} {{ $isRtl ? 'ر.س' : 'SAR' }}</p>
+                                    @endif
                                 </div>
+                                @endforeach
                             @endforeach
 
                             <!-- Extra items add-on -->
+                            @if($hasExtraPiecePrice)
                             <div class="bg-sky-50 rounded-3xl p-6 border border-sky-200 col-span-1 sm:col-span-2 md:col-span-2 flex flex-col sm:flex-row items-center justify-between gap-4 {{ $isRtl ? 'text-right' : 'text-left' }}">
                                 <div>
                                     <h4 class="font-bold text-slate-900 text-sm mb-1">{{ $extraBagCopy?->title ?: ($isRtl ? 'قطع إضافية فوق سعة الحقيبة:' : 'Extra items beyond bag capacity:') }}</h4>
-                                    <p class="text-xs text-gray-600">{{ filled($extraBagCopy?->description) ? strip_tags($extraBagCopy->description) : ($isRtl ? 'تقدر تضيف أي عدد قطع إضافية على الحقيبة الاقتصادية بسعر رمزي:' : 'You can add any extra pieces to your economic bag at a nominal price:') }}</p>
-                                </div>
-                                <div class="flex gap-4">
-                                    @if($extraBagPriceA !== null)
-                                    <div class="bg-white px-4 py-2.5 rounded-2xl border text-center">
-                                        <div class="text-[11px] text-gray-500">{{ $isRtl ? 'إضافي باقة A' : 'Extra Package A' }}</div>
-                                        <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? "$extraBagPriceA ر.س / قطعة" : "$extraBagPriceA SAR / piece" }}</div>
-                                    </div>
-                                    @endif
-                                    @if($extraBagPriceB !== null)
-                                    <div class="bg-white px-4 py-2.5 rounded-2xl border text-center">
-                                        <div class="text-[11px] text-gray-500">{{ $isRtl ? 'إضافي باقة B' : 'Extra Package B' }}</div>
-                                        <div class="font-bold text-sky-700 text-sm">{{ $isRtl ? "$extraBagPriceB ر.س / قطعة" : "$extraBagPriceB SAR / piece" }}</div>
-                                    </div>
-                                    @endif
+                                    <p class="text-xs text-gray-600">{{ filled($extraBagCopy?->description) ? strip_tags($extraBagCopy->description) : ($isRtl ? 'تقدر تضيف قطعًا للخيارات التي يظهر فيها سعر القطعة الإضافية.' : 'Extra pieces are available for options that show an extra-piece price.') }}</p>
                                 </div>
                             </div>
+                            @endif
                         </div>
                     </div>
                 @else

@@ -2,7 +2,10 @@
 
 namespace Core\Orders\Services;
 
+use Core\Categories\Models\Category;
 use Core\Orders\Models\DeliveryPrice;
+use Core\Orders\Models\Order;
+use Core\Orders\Models\OrderItem;
 use Illuminate\Database\Eloquent\Builder;
 
 class DeliveryPriceResolver
@@ -23,6 +26,27 @@ class DeliveryPriceResolver
         }
 
         return $query->orderBy('price', 'desc')->first();
+    }
+
+    public function findForOrder(Order $order): ?DeliveryPrice
+    {
+        if ($order->type === 'sales') {
+            $categoryIds = Category::query()->where('slug', 'gifts-and-flowers')->value('id');
+        } else {
+            $order->items->loadMissing('product');
+            $categoryIds = $order->items->flatMap(function (OrderItem $item): array {
+                $productData = is_array($item->product_data)
+                    ? $item->product_data
+                    : json_decode((string) $item->product_data, true);
+
+                return [
+                    $productData['category_id'] ?? $item->product?->category_id,
+                    $productData['sub_category_id'] ?? $item->product?->sub_category_id,
+                ];
+            })->filter()->unique()->all();
+        }
+
+        return $this->find($categoryIds, $order->city_id, $order->district_id);
     }
 
     /** Use the area's threshold when set, otherwise the configured global threshold. */

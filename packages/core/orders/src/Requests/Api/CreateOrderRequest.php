@@ -141,7 +141,7 @@ class CreateOrderRequest extends FormRequest
       'coupon_id'                     => 'nullable|exists:coupons,id',
       'total_coupon'                  => 'nullable|required_with:coupon_id',
       'has_coupon'                    => 'nullable',
-      'delivery_price'                => 'nullable|numeric',
+      'delivery_price'                => 'nullable|numeric|min:0',
       'pay_type'                      => 'required|in:card,cash,wallet',
       'transaction_id'                => 'nullable|string|max:255',
 

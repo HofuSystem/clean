@@ -59,9 +59,13 @@ class PageController extends Controller
             ->get();
 
         // 2. Economic Bags (الحقائب الاقتصادية)
-        $bagCategory = Category::with(['products' => function ($q) {
+        $bagRelations = ['products' => function ($q) {
             $q->where('status', 'active')->where('is_package', 1);
-        }, 'products.translations'])->where('slug', 'economic-bags')->first();
+        }, 'products.translations'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('product_variants')) {
+            $bagRelations['products.variants'] = fn ($query) => $query->where('status', 'active');
+        }
+        $bagCategory = Category::with($bagRelations)->where('slug', 'economic-bags')->first();
 
         $bags = $bagCategory ? $bagCategory->products->sortBy('price')->values() : collect();
 
@@ -597,9 +601,13 @@ class PageController extends Controller
         $extraBagPrices = \App\Support\WebsiteBagPrices::extraPrices();
 
         // Load active categories and their active products
-        $categories = Category::with(['products' => function($q) {
+        $productRelations = ['products' => function($q) {
             $q->where('status', 'active');
-        }, 'translations', 'products.translations', 'products.subCategory'])
+        }, 'translations', 'products.translations', 'products.subCategory'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('product_variants')) {
+            $productRelations['products.variants'] = fn ($query) => $query->where('status', 'active');
+        }
+        $categories = Category::with($productRelations)
         ->where('status', 'active')
         ->where(function($q) {
             $q->whereIn('type', ['clothes'])
@@ -755,6 +763,9 @@ class PageController extends Controller
     public function siteMap(){
          $content = view('sitemap', [
             'blogs' => Blog::published()->select(['id', 'slug', 'updated_at'])->get(),
+            'activePageSlugs' => Page::query()->where('is_active', true)
+                ->whereIn('slug', ['services', 'b2b', 'why-us', 'faq', 'app', 'contact', 'blogs', 'terms', 'privacy'])
+                ->pluck('slug'),
         ])->render();
 
         return response($content, 200)

@@ -24,9 +24,13 @@
     $heroResponsive = !empty($heroImageUrl) ? \App\Support\WebsiteImages::attributes($heroImageUrl) : [];
 
     if (!isset($bags)) {
-        $bagCat = \Core\Categories\Models\Category::with(['products' => function ($q) {
+        $bagRelations = ['products' => function ($q) {
             $q->where('status', 'active')->where('is_package', 1);
-        }, 'products.translations'])->where('slug', 'economic-bags')->first();
+        }, 'products.translations'];
+        if (\Illuminate\Support\Facades\Schema::hasTable('product_variants')) {
+            $bagRelations['products.variants'] = fn ($query) => $query->where('status', 'active');
+        }
+        $bagCat = \Core\Categories\Models\Category::with($bagRelations)->where('slug', 'economic-bags')->first();
         $bags = $bagCat ? $bagCat->products->sortBy('price')->values() : collect();
     }
 
@@ -1239,14 +1243,19 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       <div class="bags">
         <?php if (count($bags)): ?>
         <?php foreach ($bags as $bag): ?>
+        <?php foreach (\App\Support\WebsiteBagPrices::options($bag, $extraPrices) as $bagOption): ?>
           <?php
             $bagName = $bag->translate($lang) ? $bag->translate($lang)->name : $bag->name;
             $cleanTitle = trim(preg_replace('/[-–]\s*\d+\s*(قطعة|قطع|pieces?|items?)/iu', '', $bagName));
             $isMostPopular = ($bag->id == ($mostOrderedBagId ?? null));
-            $extraPrice = $extraPrices[$bag->id] ?? null;
+            $extraPrice = $bagOption['extra_piece_price'];
+            $bagPrice = rtrim(rtrim(number_format((float) $bagOption['price'], 2, '.', ''), '0'), '.');
 
             // Subtitle: Piece count + service type as in Image 2
-            if ($bag->id == 23 || str_contains($bagName, 'الكوي فقط') || (str_contains($bagName, 'الكوي') && !str_contains($bagName, 'الغسيل'))) {
+            if ($bagOption['is_variant']) {
+              $pieces = $bagOption['pieces_count'];
+              $subText = $pieces !== null ? ($isRtl ? "{$pieces} قطعة" : "{$pieces} pieces") : '';
+            } elseif ($bag->id == 23 || str_contains($bagName, 'الكوي فقط') || (str_contains($bagName, 'الكوي') && !str_contains($bagName, 'الغسيل'))) {
               $subText = $isRtl ? '25 قطعة · كوي فقط' : '25 Pieces · Iron only';
             } elseif ($bag->id == 221 || str_contains($bagName, 'الطي') || str_contains($bagName, 'Fold')) {
               $subText = $isRtl ? '25 قطعة · بدون كوي' : '25 Pieces · No iron';
@@ -1271,15 +1280,16 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             @endif
             <div class="price">
               @if($isRtl)
-                {{ round($bag->price) }} <small>ريال</small>
+                {{ $bagPrice }} <small>ريال</small>
               @else
-                <small>SAR</small> {{ round($bag->price) }}
+                <small>SAR</small> {{ $bagPrice }}
               @endif
             </div>
             @if($extraPrice !== null)
               <span class="ex">{{ $isRtl ? "القطعة الإضافية {$extraPrice} ريال" : "Extra piece SAR {$extraPrice}" }}</span>
             @endif
           </div>
+        <?php endforeach; ?>
         <?php endforeach; ?>
         <?php else: ?>
           <p class="desc">{{ $isRtl ? 'لا توجد حقائب متاحة حالياً' : 'No bags available at the moment' }}</p>

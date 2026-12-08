@@ -2,6 +2,7 @@
 <?php
 // Canonical service slugs allowed on the sitemap — CS-02/CS-07
 $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care'];
+$activePageSlugs = $activePageSlugs ?? collect();
 
 // Static content has no reliable modification timestamp; omit lastmod.
 ?>
@@ -25,6 +26,7 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
     </url>
 
     {{-- ===== Services Hub ===== --}}
+    @if($activePageSlugs->contains('services'))
     <url>
         <loc>https://cleanstation.app/ar/services</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/services"/>
@@ -40,6 +42,7 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.85</priority>
     </url>
 
+    @endif
     {{-- ===== Individual Service Pages (canonical 4 only) ===== --}}
     @foreach ($allowedServiceSlugs as $serviceSlug)
         <url>
@@ -91,6 +94,7 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
     </url>
 
     {{-- ===== B2B ===== --}}
+    @if($activePageSlugs->contains('b2b'))
     <url>
         <loc>https://cleanstation.app/ar/b2b</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/b2b"/>
@@ -106,7 +110,9 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.70</priority>
     </url>
 
+    @endif
     {{-- ===== Why Us ===== --}}
+    @if($activePageSlugs->contains('why-us'))
     <url>
         <loc>https://cleanstation.app/ar/why-us</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/why-us"/>
@@ -122,7 +128,9 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.65</priority>
     </url>
 
+    @endif
     {{-- ===== FAQ ===== --}}
+    @if($activePageSlugs->contains('faq'))
     <url>
         <loc>https://cleanstation.app/ar/faq</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/faq"/>
@@ -138,7 +146,9 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.60</priority>
     </url>
 
+    @endif
     {{-- ===== App Features ===== --}}
+    @if($activePageSlugs->contains('app'))
     <url>
         <loc>https://cleanstation.app/ar/app-features</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/app-features"/>
@@ -154,6 +164,7 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.60</priority>
     </url>
 
+    @endif
     {{-- ===== Gifts ===== --}}
     <url>
         <loc>https://cleanstation.app/ar/gifts</loc>
@@ -171,6 +182,7 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
     </url>
 
     {{-- ===== Contact ===== --}}
+    @if($activePageSlugs->contains('contact'))
     <url>
         <loc>https://cleanstation.app/ar/contact-us</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/contact-us"/>
@@ -186,7 +198,9 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.60</priority>
     </url>
 
+    @endif
     {{-- ===== Blog Hub ===== --}}
+    @if($activePageSlugs->contains('blogs'))
     <url>
         <loc>https://cleanstation.app/ar/blogs</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/blogs"/>
@@ -202,6 +216,7 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.65</priority>
     </url>
 
+    @endif
     {{-- ===== Blog Posts (dynamic from DB) ===== --}}
     @foreach ($blogs as $blog)
     <url>
@@ -222,6 +237,7 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
     </url>
     @endforeach
     {{-- ===== Legal Pages ===== --}}
+    @if($activePageSlugs->contains('terms'))
     <url>
         <loc>https://cleanstation.app/ar/terms</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/terms"/>
@@ -236,6 +252,8 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <changefreq>yearly</changefreq>
         <priority>0.35</priority>
     </url>
+    @endif
+    @if($activePageSlugs->contains('privacy'))
     <url>
         <loc>https://cleanstation.app/ar/privacy</loc>
         <xhtml:link rel="alternate" hreflang="ar-SA" href="https://cleanstation.app/ar/privacy"/>
@@ -251,4 +269,5 @@ $allowedServiceSlugs = ['wash-and-iron', 'dry-cleaning', 'carpet-upholstery-clea
         <priority>0.35</priority>
     </url>
 
+    @endif
 </urlset>
