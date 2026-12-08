@@ -133,6 +133,66 @@ class PaymentCallbackTest extends IsolatedAuditTestCase
         $this->assertSame('900', PaymentTransaction::find(1)->gateway_transaction_id);
     }
 
+    public function test_reconciliation_only_settles_a_verified_paid_invoice_once(): void
+    {
+        $wallet = Mockery::mock(WalletTransactionsService::class);
+        $wallet->shouldReceive('charge')->once()->andReturnUsing(fn ($data, $user) => $this->credit($data, $user));
+        $controller = new PaymentGatewayController(Mockery::mock(OrdersService::class), $wallet, Mockery::mock(MyFatoorahService::class));
+        $row = PaymentTransaction::findOrFail(1);
+        $pending = $this->gatewayResult(['InvoiceStatus' => 'Pending']);
+        $this->assertFalse($controller->reconcileConfirmedPayment($row, $pending));
+        $this->assertTrue(Model::withoutEvents(fn () => $controller->reconcileConfirmedPayment($row, $this->gatewayResult())));
+        $this->assertFalse(Model::withoutEvents(fn () => $controller->reconcileConfirmedPayment($row, $this->gatewayResult())));
+        $this->assertSame(1, DB::table('test_ledger')->count());
+        $this->assertEquals(100, DB::table('users')->value('wallet'));
+    }
+
+    public function test_reconciliation_rejects_a_mismatched_paid_invoice(): void
+    {
+        $wallet = Mockery::mock(WalletTransactionsService::class);
+        $wallet->shouldNotReceive('charge');
+        $controller = new PaymentGatewayController(Mockery::mock(OrdersService::class), $wallet, Mockery::mock(MyFatoorahService::class));
+        try {
+            Model::withoutEvents(fn () => $controller->reconcileConfirmedPayment(PaymentTransaction::findOrFail(1), $this->gatewayResult(['InvoiceValue' => 99])));
+            $this->fail('A mismatched invoice must not be settled.');
+        } catch (\UnexpectedValueException $exception) {
+            $this->assertSame('pending', PaymentTransaction::findOrFail(1)->status);
+            $this->assertSame(0, DB::table('test_ledger')->count());
+        }
+    }
+
+    public function test_reconciliation_rolls_back_failed_financial_effects(): void
+    {
+        $wallet = Mockery::mock(WalletTransactionsService::class);
+        $wallet->shouldReceive('charge')->once()->andReturnUsing(function ($data, $user): void {
+            $this->credit($data, $user);
+            throw new \RuntimeException('Simulated ledger failure');
+        });
+        $controller = new PaymentGatewayController(Mockery::mock(OrdersService::class), $wallet, Mockery::mock(MyFatoorahService::class));
+        try {
+            Model::withoutEvents(fn () => $controller->reconcileConfirmedPayment(PaymentTransaction::findOrFail(1), $this->gatewayResult()));
+            $this->fail('Ledger failure must abort reconciliation.');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('pending', PaymentTransaction::findOrFail(1)->status);
+            $this->assertNull(PaymentTransaction::findOrFail(1)->payment_response);
+            $this->assertSame(0, DB::table('test_ledger')->count());
+            $this->assertEquals(0, DB::table('users')->value('wallet'));
+        }
+    }
+
+    public function test_embedded_payment_saves_payment_id_when_invoice_id_is_unavailable(): void
+    {
+        $gateway = Mockery::mock(MyFatoorahService::class);
+        $gateway->shouldReceive('executeEmbeddedPayment')->once()->andReturn([
+            'success' => true, 'data' => [], 'payment_id' => 'payment-only-123', 'invoice_status' => 'Pending',
+        ]);
+        $controller = new PaymentGatewayController(Mockery::mock(OrdersService::class), Mockery::mock(WalletTransactionsService::class), $gateway);
+        $request = Request::create('/payment/execute', 'POST', ['payment_type' => 'Card']);
+        $response = Model::withoutEvents(fn () => $controller->executeEmbeddedPayment($request, 'local-123'));
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('payment-only-123', PaymentTransaction::findOrFail(1)->gateway_transaction_id);
+    }
+
     public function test_mismatched_or_incomplete_gateway_data_never_changes_the_transaction(): void
     {
         foreach ([

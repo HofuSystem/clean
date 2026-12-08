@@ -1,6 +1,7 @@
 @php
     $isRtl = app()->getLocale() == 'ar';
-    $freeDeliveryMin = (int) ($freeDeliveryMin ?? ($settings['free_delivery'] ?? 100));
+    $deliveryThreshold = $freeDeliveryMin ?? ($settings['free_delivery'] ?? null);
+    $freeDeliveryMin = is_numeric($deliveryThreshold) && (float) $deliveryThreshold >= 0 ? (float) $deliveryThreshold : null;
     $formatAmount = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
     $orderMin = is_numeric($settings['order_min_price'] ?? null) ? $formatAmount($settings['order_min_price']) : null;
     $firstOrderMin = is_numeric($settings['first_order_min_price'] ?? null) ? $formatAmount($settings['first_order_min_price']) : null;
@@ -65,9 +66,9 @@
                     @endphp
                     {!! nl2br(e($heroDescription)) !!}
                 @elseif($isRtl)
-                    غسيل ملابسك يرجع لك جاهز ومرتب <strong>{{ \App\Support\WebsiteTiming::clothes('ar') }}</strong>. استلام وتوصيل مجاني لباب بيتك للطلبات بـ <strong>{{ $freeDeliveryMin }} ريال وفوق</strong> مع عروض مستمرة أسبوعياً.
+                    غسيل ملابسك يرجع لك جاهز ومرتب <strong>{{ \App\Support\WebsiteTiming::clothes('ar') }}</strong>. @if($freeDeliveryMin !== null) استلام وتوصيل مجاني لباب بيتك للطلبات بـ <strong>{{ $freeDeliveryMin }} ريال وفوق</strong>. @endif
                 @else
-                    Your laundry is delivered back clean and organized within <strong>{{ \App\Support\WebsiteTiming::clothes('en') }}</strong>. Free pickup and delivery for orders of <strong>{{ $freeDeliveryMin }} SAR and above</strong> with weekly offers.
+                    Your laundry is delivered back clean and organized within <strong>{{ \App\Support\WebsiteTiming::clothes('en') }}</strong>. @if($freeDeliveryMin !== null) Free pickup and delivery for orders of <strong>{{ $freeDeliveryMin }} SAR and above</strong>. @endif
                 @endif
             </p>
 
@@ -79,6 +80,7 @@
                             $highlightCopy = $highlight->translate(app()->getLocale());
                             $replacements = [':free_delivery' => (string) $freeDeliveryMin, ':clothes_duration' => \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en')];
                         @endphp
+                        @continue($freeDeliveryMin === null && str_contains(($highlightCopy?->title ?? '') . ($highlightCopy?->description ?? ''), ':free_delivery'))
                         <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
                             <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0 text-lg"><i class="{{ $highlight->icon_class ?: 'fa-solid fa-check' }}" aria-hidden="true"></i></div>
                             <div>
@@ -88,6 +90,7 @@
                         </div>
                     @endforeach
                 @else
+                @if($freeDeliveryMin !== null)
                 <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center flex-shrink-0 text-lg">
                         <i class="fa-solid fa-truck-fast"></i>
@@ -97,6 +100,7 @@
                         <div class="text-[11px] text-gray-500">{{ $isRtl ? "للطلبات {$freeDeliveryMin} ر.س وفوق وعروض مستمرة" : "For orders {$freeDeliveryMin} SAR+ and ongoing deals" }}</div>
                     </div>
                 </div>
+                @endif
                 <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center flex-shrink-0 text-lg">
                         <i class="fa-solid fa-stopwatch-20"></i>
@@ -165,20 +169,24 @@
                         @elseif ($firstOrderMin !== null)
                             {{ $isRtl ? "الحد الأدنى للطلب الأول {$firstOrderMin} ر.س |" : "Minimum first order {$firstOrderMin} SAR |" }}
                         @endif
+                        @if ($freeDeliveryMin !== null)
                         {{ $isRtl ? "التوصيل مجاني للطلبات {$freeDeliveryMin} ر.س فأكثر" : "Free delivery for orders {$freeDeliveryMin} SAR and above" }}
                         @if ($deliveryCharge !== null)
                             {{ $isRtl ? "(رسوم التوصيل {$deliveryCharge} ر.س للطلبات الأقل من {$freeDeliveryMin} ر.س)" : "(Delivery fee is {$deliveryCharge} SAR for orders below {$freeDeliveryMin} SAR)" }}
+                        @endif
                         @endif
                         @if (filled($policyCopy?->description)) {{ strip_tags($policyCopy->description) }} @endif
                     </span>
                 </div>
             </div>
+            @if ($freeDeliveryMin !== null)
             <div class="shrink-0 self-center sm:self-auto">
                 <span class="bg-emerald-100 text-emerald-700 font-bold px-3 py-1 rounded-full text-xs inline-flex items-center gap-1">
                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
                     <span>{{ $isRtl ? "توصيل مجاني من {$freeDeliveryMin} ريال" : "Free Delivery from {$freeDeliveryMin} SAR" }}</span>
                 </span>
             </div>
+            @endif
         </div>
 
         <!-- Live Search -->

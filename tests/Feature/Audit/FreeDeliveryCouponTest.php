@@ -68,4 +68,26 @@ class FreeDeliveryCouponTest extends IsolatedAuditTestCase
         Order::withoutEvents(fn () => $service->reCalcOrder($id));
         $this->assertEquals(12, DB::table('orders')->where('id', $id)->value('delivery_price'));
     }
+
+    public function test_missing_threshold_does_not_make_recalculated_delivery_free(): void
+    {
+        DB::table('settings')->where('key', 'free_delivery')->update(['value' => null]);
+        Cache::forget('app_database_settings');
+        (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
+        $service = Mockery::mock(OrdersService::class)->makePartial();
+        $service->shouldReceive('calcOriginalProductsTotal')->andReturnNull();
+        $id = DB::table('orders')->insertGetId(['delivery_price' => 12]);
+        DB::table('order_items')->insert(['order_id' => $id, 'product_price' => 100, 'quantity' => 1]);
+
+        Order::withoutEvents(fn () => $service->reCalcOrder($id));
+
+        $this->assertEquals(12, DB::table('orders')->where('id', $id)->value('delivery_price'));
+        $this->assertEquals(112, DB::table('orders')->where('id', $id)->value('total_price'));
+
+        DB::table('settings')->where('key', 'free_delivery')->update(['value' => '-1']);
+        Cache::forget('app_database_settings');
+        (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
+        Order::withoutEvents(fn () => $service->reCalcOrder($id));
+        $this->assertEquals(12, DB::table('orders')->where('id', $id)->value('delivery_price'));
+    }
 }

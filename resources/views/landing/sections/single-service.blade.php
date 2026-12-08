@@ -116,8 +116,12 @@
                     <i class="fa-solid fa-truck-fast"></i>
                 </div>
                 <div>
-                    <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'استلام وتوصيل مجاني' : 'Free Pickup & Delivery' }}</div>
-                    <div class="text-[11px] text-gray-500">{{ $isRtl ? "للطلبات {$freeDeliveryMin} ر.س وفوق" : "For orders {$freeDeliveryMin} SAR+" }}</div>
+                    @if ($freeDeliveryMin !== null)
+                        <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'استلام وتوصيل مجاني' : 'Free Pickup & Delivery' }}</div>
+                        <div class="text-[11px] text-gray-500">{{ $isRtl ? "للطلبات {$freeDeliveryMin} ر.س وفوق" : "For orders {$freeDeliveryMin} SAR+" }}</div>
+                    @else
+                        <div class="font-bold text-slate-900 text-xs md:text-sm">{{ $isRtl ? 'استلام وتوصيل' : 'Pickup & Delivery' }}</div>
+                    @endif
                 </div>
             </div>
             <div class="bg-white p-4 rounded-2xl border border-sky-100 shadow-sm flex items-center gap-3">

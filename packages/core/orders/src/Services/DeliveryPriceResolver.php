@@ -30,7 +30,7 @@ class DeliveryPriceResolver
     {
         $threshold = $rule?->free_delivery ?? $globalThreshold;
         $charge = $rule?->price ?? $globalCharge;
-        if (is_numeric($subtotal) && is_numeric($threshold) && (float) $subtotal >= (float) $threshold) {
+        if (is_numeric($subtotal) && is_numeric($threshold) && (float) $threshold >= 0 && (float) $subtotal >= (float) $threshold) {
             return 0;
         }
 

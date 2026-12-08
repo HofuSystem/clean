@@ -12,6 +12,87 @@ use Tests\Support\IsolatedAuditTestCase;
 
 class SeoOutputTest extends IsolatedAuditTestCase
 {
+    public function test_homepage_template_compiles_as_valid_php(): void
+    {
+        $template = file_get_contents(resource_path('views/landing/land.blade.php'));
+        $compiled = app('blade.compiler')->compileString($template);
+        $this->assertNotEmpty(token_get_all($compiled, TOKEN_PARSE));
+    }
+
+    public function test_homepage_does_not_invent_a_missing_delivery_threshold(): void
+    {
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+        $this->withoutVite();
+        $data = [
+            'heroImageUrl' => '', 'page' => null, 'bags' => collect(), 'extraPrices' => [],
+            'sampleProducts' => [], 'testimonials' => collect(), 'freeDeliveryMin' => null,
+        ];
+        $html = view('landing.land', $data)->render();
+        $this->assertStringNotContainsString('توصيل مجاني للطلبات بـ100', $html);
+        $this->assertStringNotContainsString('Free delivery on orders of SAR 100', $html);
+        $this->assertStringNotContainsString('للطلبات بـ ريال', $html);
+        $data['freeDeliveryMin'] = 75.5;
+        $html = view('landing.land', $data)->render();
+        $this->assertTrue(str_contains($html, 'بـ75.5 ريال') || str_contains($html, 'SAR 75.5'));
+        $data['freeDeliveryMin'] = 0;
+        $html = view('landing.land', $data)->render();
+        $this->assertTrue(str_contains($html, 'بـ0 ريال') || str_contains($html, 'SAR 0'));
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
+    public function test_service_delivery_copy_does_not_invent_an_unconfigured_threshold(): void
+    {
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+        app()->setLocale('ar');
+        $service = PageController::serviceDefaults()['wash-and-iron']['ar'];
+        $this->assertStringNotContainsString('توصيل مجاني', $service['meta_description']);
+        $this->assertStringNotContainsString('توصيل مجاني', $service['description']);
+        $data = ['serviceConfig' => $service, 'category' => null, 'title' => 'خدمة',
+            'description' => '', 'freeDeliveryMin' => null];
+        $html = view('landing.sections.single-service', $data)->render();
+        $this->assertStringNotContainsString('استلام وتوصيل مجاني', $html);
+        $data['freeDeliveryMin'] = 75.5;
+        $html = view('landing.sections.single-service', $data)->render();
+        $this->assertStringContainsString('75.5 ر.س', $html);
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
+    public function test_pricing_page_does_not_advertise_a_missing_delivery_threshold(): void
+    {
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+        app()->setLocale('ar');
+        $html = view('landing.sections.pricing', [
+            'page' => null, 'categories' => collect(), 'settings' => collect(),
+            'extraBagPrices' => [], 'freeDeliveryMin' => null,
+        ])->render();
+        $this->assertStringNotContainsString('توصيل مجاني من', $html);
+        $this->assertStringNotContainsString('التوصيل مجاني للطلبات', $html);
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
+    public function test_coverage_page_does_not_invent_a_delivery_threshold(): void
+    {
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+        app()->setLocale('ar');
+        $html = view('landing.sections.coverage', [
+            'page' => null, 'cities' => collect(), 'freeDeliveryMin' => null,
+        ])->render();
+        $this->assertStringNotContainsString('استلام وتوصيل مجاني', $html);
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
     public function test_sitemap_contains_four_bilingual_services_without_categories_or_fake_dates(): void
     {
         $xml = view('sitemap', ['blogs' => collect()])->render();

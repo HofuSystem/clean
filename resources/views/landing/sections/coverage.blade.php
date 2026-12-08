@@ -1,6 +1,6 @@
 @php
     $isRtl = app()->getLocale() == 'ar';
-    $freeDeliveryMin = (int) ($freeDeliveryMin ?? 100);
+    $freeDeliveryMin = is_numeric($freeDeliveryMin ?? null) && (float) $freeDeliveryMin >= 0 ? (float) $freeDeliveryMin : null;
     $pickupWindow = \Core\Settings\Services\SettingsService::getDataBaseSetting('website_pickup_window_' . ($isRtl ? 'ar' : 'en'));
     $pickupWindow = is_string($pickupWindow) && trim($pickupWindow) !== '' ? trim($pickupWindow) : ($isRtl ? 'من 10 صباحاً إلى 11:59 ليلاً' : 'From 10:00 AM to 11:59 PM');
     $coveragePage = isset($page) && in_array($page->slug, ['coverage', 'riyadh'], true) ? $page : null;
@@ -110,6 +110,7 @@
                         $highlightCopy = $highlight->translate(app()->getLocale());
                         $replacements = [':free_delivery' => (string) $freeDeliveryMin, ':clothes_duration' => \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en'), ':pickup_window' => $pickupWindow];
                     @endphp
+                    @continue($freeDeliveryMin === null && str_contains(($highlightCopy?->title ?? '') . ($highlightCopy?->description ?? ''), ':free_delivery'))
                     <div class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm flex items-center gap-3 sm:gap-4">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-lg sm:text-xl shrink-0"><i class="{{ $highlight->icon_class ?: 'fa-solid fa-check' }}" aria-hidden="true"></i></div>
                         <div>
@@ -119,6 +120,7 @@
                     </div>
                 @endforeach
             @else
+            @if($freeDeliveryMin !== null)
             <div class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm flex items-center gap-3 sm:gap-4">
                 <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-lg sm:text-xl shrink-0">
                     <i class="fa-solid fa-truck-ramp-box"></i>
@@ -128,6 +130,7 @@
                     <div class="text-[11px] sm:text-xs text-gray-500">{{ $isRtl ? "للطلبات بـ {$freeDeliveryMin} ر.س وفوق وعروض مستمرة" : "For orders {$freeDeliveryMin} SAR+ and ongoing deals" }}</div>
                 </div>
             </div>
+            @endif
             <div class="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl border border-sky-100 shadow-sm flex items-center gap-3 sm:gap-4">
                 <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg sm:text-xl shrink-0">
                     <i class="fa-solid fa-clock-rotate-left"></i>

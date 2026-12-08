@@ -11,10 +11,21 @@ use Tests\Support\IsolatedAuditTestCase;
 
 class B2bRegistrationTest extends IsolatedAuditTestCase
 {
+    public function test_b2b_form_does_not_treat_submit_attempt_as_confirmed_lead(): void
+    {
+        $template = file_get_contents(resource_path('views/landing/sections/b2b.blade.php'));
+        $this->assertStringContainsString('data-branch-form="b2b"', $template);
+        $this->assertStringNotContainsString('b2bLeadSubmit(', $template);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
         config(['activitylog.enabled' => false, 'app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
+        Schema::create('settings', function (Blueprint $table): void {
+            $table->id(); $table->string('key'); $table->text('value')->nullable();
+        });
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
         Schema::create('users', function (Blueprint $table): void {
             $table->id(); $table->string('fullname'); $table->string('phone');
             $table->string('password'); $table->string('business_field'); $table->boolean('is_active');

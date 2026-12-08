@@ -60,6 +60,7 @@ class DeliveryPriceResolverTest extends IsolatedAuditTestCase
         $this->assertEquals(0, $resolver->charge($rule, 80, 80, 5));
         $this->assertEquals(12, $resolver->charge($rule, 80, null, 5));
         $this->assertEquals(12, $resolver->charge($rule, null, 80, 5));
+        $this->assertEquals(12, $resolver->charge($rule, 80, -1, 5));
         $rule->free_delivery = 0;
         $this->assertEquals(0, $resolver->charge($rule, 0, 80, 5));
         $this->assertEquals(5, $resolver->charge(null, 79, 80, 5));

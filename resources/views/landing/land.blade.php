@@ -75,7 +75,8 @@
         $sampleProducts = array_slice($validItems, 0, 5);
     }
 
-    $freeDeliveryMin = $freeDeliveryMin ?? (int) (\Core\Settings\Models\Setting::where('key', 'free_delivery')->value('value') ?? 100);
+    $configuredFreeDelivery = $freeDeliveryMin ?? \Core\Settings\Models\Setting::where('key', 'free_delivery')->value('value');
+    $freeDeliveryMin = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0 ? (float) $configuredFreeDelivery : null;
     $logoVal = config('app.logo');
     $logoSrc = $logoVal ? (Str::startsWith($logoVal, 'http') ? $logoVal : asset('storage/' . $logoVal)) : asset('assets/logo-main.png');
     $whatsappPhone = setting('whatsapp') ?: '966559098685';
@@ -95,8 +96,11 @@
     $actualDesc = trim((string) ($homeTranslation?->meta_description ?: ($metaDescription ?? '')));
     if ($actualDesc === '') {
         $actualDesc = $isRtl
-            ? "حمل تطبيق كلين ستيشن الآن. خدمة غسيل وكوي الملابس والتنظيف الجاف وغسيل السجاد في الرياض، غسيل منفصل 100% مع استلام وتسليم عند الباب وتوصيل مجاني للطلبات فوق {$freeDeliveryMin} ريال."
-            : "Download Clean Station App. Professional laundry, dry cleaning, and carpet cleaning in Riyadh. 100% separate washing with door-to-door pickup and free delivery on orders over SAR {$freeDeliveryMin}.";
+            ? 'حمل تطبيق كلين ستيشن الآن. خدمة غسيل وكوي الملابس والتنظيف الجاف وغسيل السجاد في الرياض، غسيل منفصل 100% مع استلام وتسليم عند الباب.'
+            : 'Download Clean Station App. Professional laundry, dry cleaning, and carpet cleaning in Riyadh. 100% separate washing with door-to-door pickup.';
+        if ($freeDeliveryMin !== null) {
+            $actualDesc .= $isRtl ? " توصيل مجاني للطلبات بـ {$freeDeliveryMin} ريال وما فوق." : " Free delivery for orders of SAR {$freeDeliveryMin} and above.";
+        }
     }
 
     $seoTitle = trim((string) ($homeTranslation?->meta_title ?: ($metaTitle ?? '')));
@@ -337,7 +341,7 @@
       "name": "كيف يتم حساب تكلفة الغسيل؟",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "الأسعار واضحة ومحددة مسبقاً في التطبيق سواء بالقطعة أو عبر الحقائب الاقتصادية مع توصيل مجاني للطلبات فوق {{ $freeDeliveryMin }} ريال."
+        "text": "الأسعار واضحة ومحددة مسبقاً في التطبيق سواء بالقطعة أو عبر الحقائب الاقتصادية."
       }
     }
   ]
@@ -486,7 +490,7 @@
       "name": "How does pricing work?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Transparent upfront pricing per item or with money-saving economy bags, and free delivery on orders over SAR {{ $freeDeliveryMin }}."
+        "text": "Transparent upfront pricing per item or with money-saving economy bags."
       }
     }
   ]
@@ -499,7 +503,7 @@
   @php
     $homeFaqEntities = $homePage->sections->where('template', 'home-faq-item')->map(function ($section) use ($lang, $freeDeliveryMin) {
         $translation = $section->translate($lang);
-        if (!$translation) return null;
+        if (!$translation || ($freeDeliveryMin === null && str_contains((string) $translation->description, ':free_delivery'))) return null;
         return [
             '@type' => 'Question',
             'name' => strip_tags($translation->title ?? ''),
@@ -1103,18 +1107,19 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
         <div class="facts">
           @if($homePage?->home_hero_content_managed)
             @foreach($homePage->sections->where('template', 'home-hero-fact') as $fact)
+              @continue($freeDeliveryMin === null && str_contains((string) $fact->translate($lang)?->title, ':free_delivery'))
               <span>{{ str_replace(':free_delivery', (string) $freeDeliveryMin, $fact->translate($lang)?->title ?? '') }}</span>
             @endforeach
           @elseif($isRtl)
             <span>تختار وقت الاستلام والتسليم</span>
             <span>أسعار واضحة قبل الطلب</span>
             <span>طلب كل عميل يُغسل لحاله</span>
-            <span>توصيل مجاني للطلبات بـ{{ $freeDeliveryMin }} ريال وما فوق</span>
+            @if($freeDeliveryMin !== null)<span>توصيل مجاني للطلبات بـ{{ $freeDeliveryMin }} ريال وما فوق</span>@endif
           @else
             <span>You choose pickup and delivery times</span>
             <span>Clear prices before you order</span>
             <span>Every customer's order washed separately</span>
-            <span>Free delivery on orders of SAR {{ $freeDeliveryMin }} and above</span>
+            @if($freeDeliveryMin !== null)<span>Free delivery on orders of SAR {{ $freeDeliveryMin }} and above</span>@endif
           @endif
         </div>
 
@@ -1334,7 +1339,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       </div>
       <p class="foot-info">
         <span>{{ $isRtl ? 'الطلب من تطبيق كلين ستيشن' : 'Order in the Clean Station app' }}</span>
-        <span>{{ $isRtl ? "توصيل مجاني للطلبات بـ{$freeDeliveryMin} ريال وما فوق" : "Free delivery on orders of SAR {$freeDeliveryMin} and above" }}</span>
+        @if($freeDeliveryMin !== null)<span>{{ $isRtl ? "توصيل مجاني للطلبات بـ{$freeDeliveryMin} ريال وما فوق" : "Free delivery on orders of SAR {$freeDeliveryMin} and above" }}</span>@endif
         <a href="{{ $appStoreLink }}" target="_blank" rel="noopener">{{ $isRtl ? 'حمّل التطبيق' : 'Download the app' }}</a>
       </p>
     </div>
@@ -1595,6 +1600,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
         @if($homePage?->home_faq_managed)
           @foreach($homePage->sections->where('template', 'home-faq-item') as $item)
             @php($answer = $item->translate($lang))
+            @continue($freeDeliveryMin === null && str_contains((string) $answer?->description, ':free_delivery'))
             @if($answer)
               <details @if($loop->first) open @endif>
                 <summary>{{ $answer->title }}</summary>
@@ -1615,10 +1621,10 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             <summary>هل يختلف السعر بين الطلب السريع والمفصل؟</summary>
             <p>لا، نفس الأسعار المعلنة في التطبيق، والطلب السريع يُحسب بنفس أسعار القطع</p>
           </details>
-          <details>
+          @if($freeDeliveryMin !== null)<details>
             <summary>متى يكون التوصيل مجاني؟</summary>
             <p>للطلبات بـ{{ $freeDeliveryMin }} ريال وما فوق</p>
-          </details>
+          </details>@endif
           <details>
             <summary>لازم أكون موجود وقت الاستلام؟</summary>
             <p>لا، تقدر تسلّم المندوب بنفسك، أو تعلّق الكيس على الباب ويستلمه بدون ما يزعجك</p>
@@ -1640,10 +1646,10 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             <summary>Do quick and detailed orders cost the same?</summary>
             <p>Yes, both use the same prices listed in the app, and quick orders are charged at the same item prices</p>
           </details>
-          <details>
+          @if($freeDeliveryMin !== null)<details>
             <summary>When is delivery free?</summary>
             <p>On orders of SAR {{ $freeDeliveryMin }} and above</p>
-          </details>
+          </details>@endif
           <details>
             <summary>Do I need to be home for pickup?</summary>
             <p>No, you can hand the bag to the driver, or hang it on your door and we'll collect it without disturbing you</p>
@@ -1664,7 +1670,10 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
         <div class="pts">
           <span>{{ $closingCopy?->small_title ?: ($isRtl ? 'تختار وقت الاستلام والتسليم' : 'You choose pickup and delivery times') }}</span>
           <span>{{ $closingCopy?->description ?: ($isRtl ? 'طلب كل عميل يُغسل لحاله' : "Every customer's order washed separately") }}</span>
-          <span>{{ str_replace(':free_delivery', (string) $freeDeliveryMin, $closingCopy?->link_text ?: ($isRtl ? 'توصيل مجاني للطلبات بـ:free_delivery ريال وما فوق' : 'Free delivery on orders of SAR :free_delivery and above')) }}</span>
+          @php($closingDeliveryText = $closingCopy?->link_text ?: ($isRtl ? 'توصيل مجاني للطلبات بـ:free_delivery ريال وما فوق' : 'Free delivery on orders of SAR :free_delivery and above'))
+          @if($freeDeliveryMin !== null || !str_contains($closingDeliveryText, ':free_delivery'))
+            <span>{{ str_replace(':free_delivery', (string) $freeDeliveryMin, $closingDeliveryText) }}</span>
+          @endif
         </div>
         <div class="stores" style="justify-content:center">
           <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">

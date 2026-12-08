@@ -153,7 +153,7 @@ class PaymentGatewayController extends Controller
                 $paymentMethodName = $this->getPaymentMethodName($paymentType);
                 $transaction->payment_method = $paymentMethodName;
                 $transaction->payment_response = json_encode($result['data']);
-                $transaction->gateway_transaction_id = $result['invoice_id'] ?? null;
+                $transaction->gateway_transaction_id = $result['invoice_id'] ?? $result['payment_id'] ?? $transaction->gateway_transaction_id;
                 $transaction->save();
 
                 $invoiceStatus = $result['invoice_status'] ?? 'Pending';
@@ -313,6 +313,28 @@ class PaymentGatewayController extends Controller
                 'message' => __('Unable to verify payment status'),
             ]);
         }
+    }
+
+    /** Settle a pending payment only after MyFatoorah confirms its invoice is paid. */
+    public function reconcileConfirmedPayment(PaymentTransaction $transaction, array $result): bool
+    {
+        if (! ($result['success'] ?? false) || ! is_array($result['data'] ?? null)
+            || ($result['data']['InvoiceStatus'] ?? null) !== 'Paid') {
+            return false;
+        }
+
+        return DB::transaction(function () use ($transaction, $result): bool {
+            $transaction = PaymentTransaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+            if ($transaction->status !== 'pending') {
+                return false;
+            }
+            (new PaymentResultVerifier)->verify($transaction, $result['data']);
+            $transaction->payment_response = json_encode($result['data'], JSON_THROW_ON_ERROR);
+            $transaction->gateway_transaction_id = (string) $result['data']['InvoiceId'];
+            $this->handleSuccessPayment($transaction);
+
+            return true;
+        });
     }
 
     /**

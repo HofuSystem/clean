@@ -84,6 +84,59 @@ class VerificationCodeTest extends IsolatedAuditTestCase
         (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
     }
 
+    public function test_resend_response_contains_an_opaque_request_id_without_changing_legacy_code_field(): void
+    {
+        Schema::create('users', function (Blueprint $t): void {
+            $t->id(); $t->string('phone'); $t->string('verified_code')->nullable(); $t->timestamps(); $t->softDeletes();
+        });
+        Schema::create('settings', function (Blueprint $t): void { $t->id(); $t->string('key'); $t->text('value')->nullable(); });
+        (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
+        DB::table('users')->insert(['phone' => '0598190263', 'verified_code' => '7777']);
+        $request = ResendCodeRequest::create('/api/resend', 'POST', ['phone' => '0598190263']);
+        $controller = new AuthenticationController(Mockery::mock(TelegramNotificationService::class));
+        $response = \Core\Users\Models\User::withoutEvents(fn () => $controller->sendCode($request));
+        $this->assertSame(200, $response->getStatusCode());
+        $data = $response->getData(true);
+        $this->assertSame(8008, $data['code']);
+        $this->assertTrue(\Illuminate\Support\Str::isUuid($data['request_id']));
+        (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
+    public function test_login_and_resend_request_ids_match_their_notification_records(): void
+    {
+        Schema::create('users', function (Blueprint $t): void {
+            $t->id(); $t->string('phone'); $t->string('verified_code')->nullable(); $t->string('temp_name')->nullable();
+            $t->boolean('is_ban')->default(false); $t->timestamps(); $t->softDeletes();
+        });
+        Schema::create('settings', function (Blueprint $t): void { $t->id(); $t->string('key'); $t->text('value')->nullable(); });
+        Schema::create('notifications', function (Blueprint $t): void {
+            $t->id(); $t->text('types'); $t->string('for'); $t->text('for_data'); $t->text('payload');
+            $t->string('title'); $t->text('body'); $t->integer('sender_id')->nullable(); $t->timestamps(); $t->softDeletes();
+        });
+        DB::table('settings')->insert([['key' => 'login_using', 'value' => 'code'], ['key' => 'notify_login_using', 'value' => '["sms"]']]);
+        DB::table('users')->insert(['phone' => '0500000000', 'verified_code' => '1234']);
+        \Illuminate\Support\Facades\Cache::forget('app_database_settings');
+        (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
+        $controller = new class(Mockery::mock(TelegramNotificationService::class)) extends AuthenticationController {
+            protected function dispatchVerificationNotification(\Core\Notification\Models\Notification $notification): void {}
+        };
+        $login = LoginRequest::create('/api/client/login', 'POST', ['phone' => '0500000000']);
+        $resend = ResendCodeRequest::create('/api/resend', 'POST', ['phone' => '0500000000']);
+        $responses = \Core\Users\Models\User::withoutEvents(fn () => [$controller->login($login), $controller->sendCode($resend)]);
+        $notifications = DB::table('notifications')->orderBy('id')->get();
+        $this->assertCount(2, $notifications);
+        foreach ($responses as $index => $response) {
+            $data = $response->getData(true);
+            $this->assertSame(200, $response->getStatusCode());
+            $this->assertTrue(\Illuminate\Support\Str::isUuid($data['request_id']));
+            $this->assertSame($data['request_id'], json_decode($notifications[$index]->payload, true)['otp_request_id']);
+            $this->assertSame(8008, $data['code']);
+        }
+        $this->assertNotSame($responses[0]->getData(true)['request_id'], $responses[1]->getData(true)['request_id']);
+        \Illuminate\Support\Facades\Cache::forget('app_database_settings');
+        (new \ReflectionProperty(SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
     public function test_login_without_configured_channel_does_not_claim_code_was_sent(): void
     {
         Schema::create('users', function (Blueprint $t): void {

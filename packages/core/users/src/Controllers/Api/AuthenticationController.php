@@ -91,6 +91,8 @@ class AuthenticationController extends Controller
         }
         if ($loginMethod != 'password') {
 
+            $otpRequestId = (string) \Illuminate\Support\Str::uuid();
+
             if (in_array($request->phone, $specialPhones)) {
                 $code = 1234;
             } else {
@@ -100,22 +102,22 @@ class AuthenticationController extends Controller
             if ($notifyTypes and !empty($notifyTypes)) {
                 $message = trans('verified_code_is : ') . $code;
                 $title = 'verify message';
-                $notification = \Core\Notification\Models\Notification::withoutEvents(function () use ($notifyTypes, $user, $title, $message) {
+                $notification = \Core\Notification\Models\Notification::withoutEvents(function () use ($notifyTypes, $user, $title, $message, $otpRequestId) {
                     return \Core\Notification\Models\Notification::create([
                         'types' => json_encode($notifyTypes),
                         'for' => 'users',
                         'for_data' => json_encode([$user->id]),
-                        'payload' => json_encode([]),
+                        'payload' => json_encode(['otp_request_id' => $otpRequestId]),
                         'title' => $title,
                         'body' => $message,
                         'sender_id' => null,
                     ]);
                 });
-                \Core\Notification\Helpers\NotificationsManger::getInstance()->sendNotification($notification);
+                $this->dispatchVerificationNotification($notification);
             }
             $user->update(['verified_code' => $code]);
 
-            return $this->returnData(trans('code sent'), ['code' => 8008]);
+            return $this->returnData(trans('code sent'), ['code' => 8008, 'request_id' => $otpRequestId]);
         } else {
             if (!Hash::check($request->password, $user->password)) {
                 return $this->returnErrorMessage(trans('password is incorrect'));
@@ -194,6 +196,7 @@ class AuthenticationController extends Controller
             return $this->returnErrorMessage('the code is incorrect', [], [], 422);
         }
         try {
+            $otpRequestId = (string) \Illuminate\Support\Str::uuid();
             if ($request->phone == '0598190263') {
                 $code = 1234;
             } else {
@@ -202,28 +205,33 @@ class AuthenticationController extends Controller
                     $code = random_int(1111, 9999);
                     $message = trans('verified_code_is : ') . $code;
                     $title = 'verify message';
-                    $notification = \Core\Notification\Models\Notification::withoutEvents(function () use ($notifyTypes, $user, $title, $message) {
+                    $notification = \Core\Notification\Models\Notification::withoutEvents(function () use ($notifyTypes, $user, $title, $message, $otpRequestId) {
                         return \Core\Notification\Models\Notification::create([
                             'types' => json_encode($notifyTypes),
                             'for' => 'users',
                             'for_data' => json_encode([$user->id]),
-                            'payload' => json_encode([]),
+                            'payload' => json_encode(['otp_request_id' => $otpRequestId]),
                             'title' => $title,
                             'body' => $message,
                             'sender_id' => null,
                         ]);
                     });
-                    \Core\Notification\Helpers\NotificationsManger::getInstance()->sendNotification($notification);
+                    $this->dispatchVerificationNotification($notification);
                 } else {
                     return $this->returnErrorMessage(trans('the code is not sent'), [], [], 422);
                 }
             }
             $user->update(['verified_code' => $code]);
-            return $this->returnData(trans('code sent'), ['code' => 8008]);
+            return $this->returnData(trans('code sent'), ['code' => 8008, 'request_id' => $otpRequestId]);
         } catch (\Exception $e) {
             report($e);
             return $this->returnErrorMessage(trans('the code is not sent'), [], [], 422);
         }
+    }
+
+    protected function dispatchVerificationNotification(\Core\Notification\Models\Notification $notification): void
+    {
+        \Core\Notification\Helpers\NotificationsManger::getInstance()->sendNotification($notification);
     }
 
     public function logout(Request $request)

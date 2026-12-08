@@ -82,7 +82,9 @@ class PageController extends Controller
         $sampleProducts = $this->getDynamicSampleProducts(5);
 
         // 5. Free delivery threshold from backend settings
-        $freeDeliveryMin = (int) (Setting::where('key', 'free_delivery')->value('value') ?? 100);
+        $configuredFreeDelivery = Setting::where('key', 'free_delivery')->value('value');
+        $freeDeliveryMin = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0
+            ? (float) $configuredFreeDelivery : null;
 
         // 6. Settings for social media and other data
         $settings = Setting::all()->keyBy('key')->map->value;
@@ -275,11 +277,11 @@ class PageController extends Controller
                 'icon' => 'fa-solid fa-shirt',
                 'ar' => [
                     'title' => 'غسيل وكي الملابس في الرياض | كلين ستيشن',
-                    'meta_description' => 'خدمة غسيل وكي الملابس اليومية في الرياض من كلين ستيشن. غسيل منفصل 100% لكل عميل، كي بالبخار، مع استلام وتوصيل مجاني وتتبع عبر التطبيق.',
+                    'meta_description' => 'خدمة غسيل وكي الملابس اليومية في الرياض من كلين ستيشن. غسيل منفصل 100% لكل عميل، كي بالبخار، مع استلام وتوصيل وتتبع عبر التطبيق.',
                     'name' => 'غسيل وكي',
                     'tagline' => 'خدمات الغسيل اليومي بالرياض',
                     'headline' => 'غسيل وكي الملابس باحترافية',
-                    'description' => 'تقدم كلين ستيشن خدمة غسيل وكي الملابس اليومية الشاملة للعملاء في مدينة الرياض، مصممة خصيصاً لتوفير وقتك وجهدك وضمان أقصى درجات النظافة والأناقة لملابسك. نعتمد سياسة الغسيل المنفصل 100% لكل طلب على حدة لتجنب اختلاط الملابس، مع استخدام مساحيق منظفة ومعطرات فاخرة وآمنة على الأنسجة. يتم الكي بأحدث أجهزة البخار الاحترافية للمحافظة على ألوان وشكل قطعك المفضلة، من الثياب والقمصان إلى الملابس الكاجوال واليومية، مع خدمة استلام وتوصيل مجاني حتى باب منزلك عبر تطبيق كلين ستيشن الذكي.',
+                    'description' => 'تقدم كلين ستيشن خدمة غسيل وكي الملابس اليومية الشاملة للعملاء في مدينة الرياض، مصممة خصيصاً لتوفير وقتك وجهدك وضمان أقصى درجات النظافة والأناقة لملابسك. نعتمد سياسة الغسيل المنفصل 100% لكل طلب على حدة لتجنب اختلاط الملابس، مع استخدام مساحيق منظفة ومعطرات فاخرة وآمنة على الأنسجة. يتم الكي بأحدث أجهزة البخار الاحترافية للمحافظة على ألوان وشكل قطعك المفضلة، من الثياب والقمصان إلى الملابس الكاجوال واليومية، مع خدمة استلام وتوصيل حتى باب منزلك عبر تطبيق كلين ستيشن الذكي.',
                     'suitable_title' => 'القطع المناسبة لخدمة الغسيل والكي',
                     'suitable_items' => [
                         'الثياب البيضاء والملونة.',
@@ -569,7 +571,9 @@ class PageController extends Controller
             }
         }
 
-        $freeDeliveryMin = (int) (Setting::where('key', 'free_delivery')->value('value') ?? 100);
+        $configuredFreeDelivery = Setting::where('key', 'free_delivery')->value('value');
+        $freeDeliveryMin = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0
+            ? (float) $configuredFreeDelivery : null;
 
         return view('pages.single-service', [
             'page' => $pageData,
@@ -606,9 +610,17 @@ class PageController extends Controller
 
         $lang = app()->getLocale();
         $title = $lang === 'ar' ? 'قائمة أسعار الغسيل والتنظيف الجاف | كلين ستيشن' : 'Laundry & Dry Cleaning Prices | Clean Station';
-        $metaDescription = $lang === 'ar' 
-            ? 'اطلع على أسعار الغسيل والكي، التنظيف الجاف، السجاد والمفروشات والعناية بالأحذية. الاستلام والتوصيل مجاني للطلبات ' . ((int) ($settings['free_delivery'] ?? 100)) . ' ريال فأكثر وفق السياسة المعتمدة.'
-            : 'View Clean Station prices for laundry, ironing, dry cleaning, carpets, upholstery and shoe care. Free pickup and delivery applies to orders of SAR ' . ((int) ($settings['free_delivery'] ?? 100)) . '+ under the approved policy.';
+        $configuredFreeDelivery = $settings['free_delivery'] ?? null;
+        $hasFreeDeliveryThreshold = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0;
+        $threshold = $hasFreeDeliveryThreshold ? rtrim(rtrim(number_format((float) $configuredFreeDelivery, 2, '.', ''), '0'), '.') : null;
+        $metaDescription = $lang === 'ar'
+            ? 'اطلع على أسعار الغسيل والكي، التنظيف الجاف، السجاد والمفروشات والعناية بالأحذية.'
+            : 'View Clean Station prices for laundry, ironing, dry cleaning, carpets, upholstery and shoe care.';
+        if ($threshold !== null) {
+            $metaDescription .= $lang === 'ar'
+                ? ' الاستلام والتوصيل مجاني للطلبات ' . $threshold . ' ريال فأكثر وفق السياسة المعتمدة.'
+                : ' Free pickup and delivery applies to orders of SAR ' . $threshold . '+ under the approved policy.';
+        }
 
         $pageData = Page::with(['translations', 'sections.translations'])
             ->where('slug', 'pricing')->where('is_active', true)
@@ -623,7 +635,7 @@ class PageController extends Controller
             'categories' => $categories,
             'settings' => $settings,
             'extraBagPrices' => $extraBagPrices,
-            'freeDeliveryMin' => (int) ($settings['free_delivery'] ?? 100),
+            'freeDeliveryMin' => $hasFreeDeliveryThreshold ? (float) $configuredFreeDelivery : null,
             'title' => $title,
             'metaTitle' => $title,
             'metaDescription' => $metaDescription,
@@ -633,7 +645,9 @@ class PageController extends Controller
 
     public function coverage()
     {
-        $freeDeliveryMin = (int) (Setting::where('key', 'free_delivery')->value('value') ?? 100);
+        $configuredFreeDelivery = Setting::where('key', 'free_delivery')->value('value');
+        $freeDeliveryMin = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0
+            ? (float) $configuredFreeDelivery : null;
         $pageData = Page::with(['translations', 'sections.translations'])
             ->whereIn('slug', ['coverage', 'riyadh'])->where('is_active', true)
             ->first();

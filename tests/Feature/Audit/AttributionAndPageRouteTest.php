@@ -58,6 +58,25 @@ class AttributionAndPageRouteTest extends IsolatedAuditTestCase
         $this->assertSame($link, DB::table('user_attributions')->value('referring_link'));
     }
 
+    public function test_attribution_rejects_fields_longer_than_the_database_columns(): void
+    {
+        Schema::create('settings', function (Blueprint $table): void {
+            $table->id(); $table->string('key'); $table->text('value')->nullable();
+        });
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+        $request = Request::create('/api/attribution', 'POST', [
+            'install_uuid' => '32857b9e-59ac-4777-8204-c72a61a9e670',
+            'campaign_name' => str_repeat('a', 256),
+        ]);
+
+        try {
+            (new UserAttributionController())->store($request);
+            $this->fail('An oversized campaign name should fail validation.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('campaign_name', $exception->errors());
+        }
+    }
+
     public function test_page_show_route_rejects_non_numeric_identifiers(): void
     {
         $route = Route::getRoutes()->getByName('dashboard.pages.show');
