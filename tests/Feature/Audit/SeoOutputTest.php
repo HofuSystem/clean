@@ -19,6 +19,14 @@ class SeoOutputTest extends IsolatedAuditTestCase
             'resources/views/landing/land.blade.php',
             'resources/views/pages/services.blade.php',
             'resources/views/pages/district.blade.php',
+            'resources/views/landing/gifts.blade.php',
+            'resources/views/landing/sections/services.blade.php',
+            'resources/views/landing/sections/contact.blade.php',
+            'resources/views/landing/sections/app-features.blade.php',
+            'resources/views/landing/sections/b2b.blade.php',
+            'resources/views/landing/sections/coverage.blade.php',
+            'resources/views/landing/sections/faq.blade.php',
+            'resources/views/landing/sections/pricing.blade.php',
             'packages/core/pages/src/resources/views/pages/pages/edit.blade.php',
         ] as $path) {
             $compiled = app('blade.compiler')->compileString(file_get_contents(base_path($path)));

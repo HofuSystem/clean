@@ -8,6 +8,7 @@ use Core\Comments\Services\CommentingService;
 use Core\Pages\Models\Page;
 use Core\Pages\DataResources\PagesResource;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 
 class PagesService
 {
@@ -39,7 +40,14 @@ class PagesService
             $page->update($recordData);
             return $page;
         }
-        $record     = Page::updateOrCreate(['id' => $id],$recordData);
+        $introduction = $data['page_introduction'] ?? [];
+        if ($introduction) {
+            $record = Page::whereKey($id)->lockForUpdate()->firstOrFail();
+            $this->saveIntroduction($record, $introduction);
+            $record->update($recordData);
+        } else {
+            $record = Page::updateOrCreate(['id' => $id], $recordData);
+        }
         
         if(array_key_exists('sections', $data)){
             $sectionsItems = $data['sections'] ?? [];
@@ -65,7 +73,8 @@ class PagesService
                 $savedIds[] = $section->id;
             }
 
-            $sectionsToDelete = $record->sections();
+            $sectionsToDelete = $record->sections()->where(fn ($query) => $query
+                ->whereNull('template')->orWhere('template', '!=', WebsitePageIntroduction::TEMPLATE));
             if ($savedIds) {
                 $sectionsToDelete->whereNotIn('id', $savedIds);
             }
@@ -85,6 +94,32 @@ class PagesService
         }
            
         return $record;
+    }
+
+    private function saveIntroduction(Page $page, array $locales): void
+    {
+        $fields = WebsitePageIntroduction::fields($page->slug);
+        if (!$fields) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['page_introduction' => trans('Invalid section for this page')]);
+        }
+
+        $section = $page->sections()->where('template', WebsitePageIntroduction::TEMPLATE)->first();
+        $translations = [];
+        foreach (Arr::only($locales, ['ar', 'en']) as $locale => $copy) {
+            $copy = Arr::only($copy, $fields);
+            if (!$copy) continue;
+            $translations[$locale] = array_map(fn ($value) => $value ?? '', $copy);
+            if (!isset($copy['title']) && !$section?->translate($locale)) {
+                $translations[$locale]['title'] = '';
+            }
+        }
+        if ($translations) {
+            $this->sectionsService->storeOrUpdate([
+                'page_id' => $page->id,
+                'template' => WebsitePageIntroduction::TEMPLATE,
+                'translations' => $translations,
+            ], $section?->id);
+        }
     }
 
     public function get(int $id){

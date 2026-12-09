@@ -1,12 +1,15 @@
 <section id="contact" class="bg-white py-24 border-t border-gray-100">
+    @php
+        $intro = Route::is('contact') ? \Core\Pages\Services\WebsitePageIntroduction::saved($page ?? null, app()->getLocale()) : null;
+    @endphp
     <div class="max-w-7xl mx-auto px-4">
         <div class="text-center mb-16" data-aos="fade-up">
             @if(Route::is('contact'))
-                <h1 class="text-4xl font-black text-gray-900 mb-4">{{ app()->getLocale() === 'ar' ? 'تواصل مع كلين ستيشن' : 'Contact Clean Station' }}</h1>
+                <h1 class="text-4xl font-black text-gray-900 mb-4">{{ $intro?->title ?: (app()->isLocale('ar') ? 'تواصل مع كلين ستيشن' : 'Contact Clean Station') }}</h1>
             @else
                 <h2 class="text-4xl font-black text-gray-900 mb-4">{{ $section->title }}</h2>
             @endif
-            <p class="text-gray-500">{!! $section->description !!}</p>
+            <p class="text-gray-500">{!! $intro?->description !== null ? nl2br(e($intro->description)) : ($section->description ?? '') !!}</p>
         </div>
         <div class="grid lg:grid-cols-2 gap-12">
             <div class="bg-brand-900 text-white p-10 rounded-3xl relative overflow-hidden" data-aos="fade-right">

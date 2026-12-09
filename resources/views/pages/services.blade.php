@@ -5,7 +5,7 @@
         @if (!$page->sections->contains('template', 'services'))
             @include('landing.sections.services')
         @endif
-        @foreach($page->sections as $section)
+        @foreach($page->sections->where('template', '!=', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE) as $section)
             @if ($section->template !== 'service-card')
                 @include('landing.sections.' . $section->template)
             @endif

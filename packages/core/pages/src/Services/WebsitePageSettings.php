@@ -15,6 +15,7 @@ class WebsitePageSettings
         'riyadh' => ['website_pickup_window_ar', 'website_pickup_window_en'],
         'privacy' => ['policy_ar', 'policy_en'],
         'terms' => ['terms_ar', 'terms_en'],
+        'contact' => ['whatsapp', 'email', 'address'],
     ];
 
     public static function keys(string $slug): array

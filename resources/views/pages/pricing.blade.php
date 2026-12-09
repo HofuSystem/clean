@@ -15,8 +15,8 @@
 
 @section('content')
     <div class="">
-        @if(isset($page) && isset($page->sections) && $page->sections->isNotEmpty())
-            @foreach($page->sections as $section)
+        @if(isset($page) && isset($page->sections) && $page->sections->where('template', '!=', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE)->isNotEmpty())
+            @foreach($page->sections->where('template', '!=', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE) as $section)
                 @if(!in_array($section->template, ['pricing-policy-copy', 'pricing-slots-copy', 'pricing-slot-item', 'pricing-highlight-item', 'pricing-carpet-copy', 'pricing-extra-bag-copy'], true))
                     @include('landing.sections.' . $section->template)
                 @endif

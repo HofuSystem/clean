@@ -4,6 +4,7 @@
         ->where(fn ($query) => $query->where('is_active', true)->orWhereNull('is_active'))
         ->orderByRaw('COALESCE(sort_order, id)')->orderBy('id')->get();
     $b2bPage = isset($page) && $page->slug === 'b2b' ? $page : null;
+    $intro = \Core\Pages\Services\WebsitePageIntroduction::saved($b2bPage, app()->getLocale());
     $lmsCopy = $b2bPage?->sections?->firstWhere('template', 'b2b-lms-copy')?->translate(app()->getLocale());
     $hostCopy = $b2bPage?->sections?->firstWhere('template', 'b2b-host-copy')?->translate(app()->getLocale());
     $hostDemoCopy = $b2bPage?->sections?->firstWhere('template', 'b2b-host-demo-copy')?->translate(app()->getLocale());
@@ -21,13 +22,17 @@
         <div class="text-center max-w-3xl mx-auto mb-16 md:mb-20" data-aos="fade-up">
             <span class="inline-flex items-center gap-2 py-1.5 px-4 rounded-full bg-sky-50 border border-sky-200/80 text-sky-700 text-xs font-bold tracking-wide uppercase mb-4 shadow-xs">
                 <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
-                <span>{{ $section->small_title ?? ($isRtl ? 'حلول الشركات والأعمال B2B' : 'B2B Corporate Solutions') }}</span>
+                <span>{{ $intro?->small_title ?? $section->small_title ?? ($isRtl ? 'حلول الشركات والأعمال B2B' : 'B2B Corporate Solutions') }}</span>
             </span>
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 mb-6 leading-tight tracking-tight">
-                {{ $section->title ?? ($isRtl ? 'حلول غسيل متكاملة لقطاع الأعمال والمنشآت' : 'Integrated Laundry Solutions for Enterprises') }}
+                {{ $intro?->title ?: ($section->title ?? ($isRtl ? 'حلول غسيل متكاملة لقطاع الأعمال والمنشآت' : 'Integrated Laundry Solutions for Enterprises')) }}
             </h1>
             <p class="text-slate-600 text-base md:text-lg leading-relaxed">
-                {!! $section->description ?? ($isRtl ? 'نقدم حلول غسيل وتعقيم متطورة بالتعاون مع الفنادق، الشقق المخدومة، المستشفيات، المراكز الرياضية، وصالونات التجميل مع نظام رقمي دقيق لإدارة الطلبات.' : 'Advanced laundering and sanitization solutions tailored for hotels, serviced apartments, clinics, wellness clubs, and salons with full digital lifecycle tracking.') !!}
+                @if($intro?->description !== null)
+                    {!! nl2br(e($intro->description)) !!}
+                @else
+                    {!! $section->description ?? ($isRtl ? 'نقدم حلول غسيل وتعقيم متطورة بالتعاون مع الفنادق، الشقق المخدومة، المستشفيات، المراكز الرياضية، وصالونات التجميل مع نظام رقمي دقيق لإدارة الطلبات.' : 'Advanced laundering and sanitization solutions tailored for hotels, serviced apartments, clinics, wellness clubs, and salons with full digital lifecycle tracking.') !!}
+                @endif
             </p>
         </div>
 

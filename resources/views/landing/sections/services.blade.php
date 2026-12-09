@@ -87,13 +87,16 @@
         <!-- Hero Header -->
         <div class="text-center mb-12 md:mb-16" data-aos="fade-up">
             <span class="inline-block py-1.5 px-4 rounded-full bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold uppercase tracking-wider mb-3">
-                {{ ($section ?? null)?->small_title ?: ($isRtl ? 'خدمات متكاملة' : 'All Services') }}
+                @php
+                    $intro = ($page?->slug ?? null) === 'services' ? \Core\Pages\Services\WebsitePageIntroduction::saved($page, app()->getLocale()) : null;
+                @endphp
+                {{ $intro?->small_title ?? (($section ?? null)?->small_title ?: ($isRtl ? 'خدمات متكاملة' : 'All Services')) }}
             </span>
             <h1 class="text-3xl md:text-5xl font-black text-gray-900 leading-tight mb-4">
-                {{ ($section ?? null)?->title ?: ($isRtl ? 'خدمات الغسيل والكي والتنظيف الجاف' : 'Laundry, Ironing and Dry Cleaning Services') }}
+                {{ $intro?->title ?: (($section ?? null)?->title ?: ($isRtl ? 'خدمات الغسيل والكي والتنظيف الجاف' : 'Laundry, Ironing and Dry Cleaning Services')) }}
             </h1>
             <p class="text-gray-500 text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
-                {{ filled(($section ?? null)?->description) ? trim(strip_tags(html_entity_decode($section->description, ENT_QUOTES | ENT_HTML5, 'UTF-8'))) : ($isRtl ? 'تعرّف على خدمات الغسيل والعناية بالأقمشة مع الاستلام والتوصيل.' : 'Explore laundry and fabric care services with pickup and delivery.') }}
+                {{ $intro?->description ?? (filled(($section ?? null)?->description) ? trim(strip_tags(html_entity_decode($section->description, ENT_QUOTES | ENT_HTML5, 'UTF-8'))) : ($isRtl ? 'تعرّف على خدمات الغسيل والعناية بالأقمشة مع الاستلام والتوصيل.' : 'Explore laundry and fabric care services with pickup and delivery.')) }}
             </p>
         </div>
 

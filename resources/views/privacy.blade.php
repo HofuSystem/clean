@@ -5,7 +5,7 @@
 @section('content')
     <div class="pt-16 pb-20 bg-gray-50/50">
         <div class="text-center mb-10">
-            <h1 class="text-3xl md:text-4xl font-black text-gray-900">{{ $title }}</h1>
+            <h1 class="text-3xl md:text-4xl font-black text-gray-900">{{ \Core\Pages\Services\WebsitePageIntroduction::saved($page, app()->getLocale())?->title ?: $title }}</h1>
             <div class="h-1.5 w-20 bg-brand-500 mx-auto rounded-full mt-4 animate-pulse"></div>
         </div>
         <section class="page-section">

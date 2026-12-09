@@ -16,8 +16,8 @@
 
 @section('content')
     <div class="">
-        @if(isset($page) && isset($page->sections) && $page->sections->isNotEmpty())
-            @foreach($page->sections as $section)
+        @if(isset($page) && isset($page->sections) && $page->sections->where('template', '!=', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE)->isNotEmpty())
+            @foreach($page->sections->where('template', '!=', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE) as $section)
                 @if(!in_array($section->template, ['coverage-soon', 'coverage-soon-tab', 'coverage-not-found', 'coverage-bottom-copy', 'coverage-highlight-item'], true))
                     @include('landing.sections.' . $section->template)
                 @endif

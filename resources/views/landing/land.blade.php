@@ -1062,26 +1062,37 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
     <div class="wrap hero-grid">
       <div>
         <!-- Platform Badge (Kicker) -->
+        @php
+          $heroCopy = $heroSection?->translate($lang);
+          $intro = \Core\Pages\Services\WebsitePageIntroduction::saved($homePage, $lang);
+          $heroHeading = $intro?->title ?: $heroCopy?->title;
+          $heroSubtitle = $intro?->small_title ?? ($heroCopy?->small_title ?: ($isRtl ? 'منصة سعودية للعناية بالغسيل' : 'Saudi Laundry Care Platform'));
+        @endphp
         <div class="sa-wrap">
           <span class="kicker sa">
             <i></i>
             <b>{{ $isRtl ? 'كلين ستيشن' : 'Clean Station' }}</b>
             <em></em>
-            {{ $heroSection?->translate($lang)?->small_title ?: ($isRtl ? 'منصة سعودية للعناية بالغسيل' : 'Saudi Laundry Care Platform') }}
+            {{ $heroSubtitle }}
           </span>
         </div>
 
-        @php($heroCopy = $heroSection?->translate($lang))
-        @if(filled($heroCopy?->title))
-          <h1>{{ $heroCopy->title }}</h1>
+        @if(filled($heroHeading))
+          <h1>{{ $heroHeading }}</h1>
+        @elseif($isRtl)
+          <h1>غسيلك... أذكى وأنظف!</h1>
+        @else
+          <h1><span class="nw">Your laundry,</span> <span class="nw">smarter and cleaner</span></h1>
+        @endif
+        @if($intro?->description !== null)
+          @if(filled($intro->description))<p class="lead">{!! nl2br(e($intro->description)) !!}</p>@endif
+        @elseif(filled($heroCopy?->title))
           @if(filled($heroCopy?->description))
             <p class="lead">{!! $heroCopy->description !!}</p>
           @endif
         @elseif($isRtl)
-          <h1>غسيلك... أذكى وأنظف!</h1>
           <p class="lead">غسيل وكوي ودراي كلين لملابسك ومفروشاتك وسجادك وأحذيتك، نستلمها من بابك ونرجعها لك في الوقت اللي تختاره</p>
         @else
-          <h1><span class="nw">Your laundry,</span> <span class="nw">smarter and cleaner</span></h1>
           <p class="lead">Wash & iron, ironing and dry cleaning for your clothes, bedding, carpets and shoes, picked up from your door and returned at the time you choose</p>
         @endif
 

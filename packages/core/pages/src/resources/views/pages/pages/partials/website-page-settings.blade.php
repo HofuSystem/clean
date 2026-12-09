@@ -3,6 +3,7 @@
     $heading = match ($settingsGroup) {
         'carpets' => $arabic ? 'إعدادات حاسبة السجاد' : 'Carpet calculator settings',
         'clothes' => $arabic ? 'مدة تسليم الملابس المعروضة' : 'Displayed clothing turnaround',
+        'contact' => $arabic ? 'بيانات التواصل المشتركة' : 'Shared contact details',
         default => $arabic ? 'أوقات التوصيل المعروضة' : 'Displayed delivery hours',
     };
 @endphp
@@ -31,6 +32,18 @@
                     </div>
                 @endforeach
                 <small class="text-muted">{{ $arabic ? 'تُعرض هذه المدة في صفحات الموقع التي تذكر مدة تسليم الملابس.' : 'This duration is displayed on website pages that mention clothing turnaround.' }}</small>
+            @elseif ($settingsGroup === 'contact')
+                @foreach ([
+                    'whatsapp' => [$arabic ? 'رقم واتساب' : 'WhatsApp number', 'tel', 50],
+                    'email' => [$arabic ? 'البريد الإلكتروني' : 'Email address', 'email', 255],
+                    'address' => [$arabic ? 'العنوان' : 'Address', 'text', 500],
+                ] as $key => [$label, $type, $length])
+                    <div class="col-md-6 website-page-settings-fields" data-cms-omit="true">
+                        <label class="form-label" for="page-contact-{{ $key }}">{{ $label }}</label>
+                        <input id="page-contact-{{ $key }}" class="form-control" type="{{ $type }}" maxlength="{{ $length }}"
+                            name="website_page_settings[{{ $key }}]" value="{{ $websitePageSettings[$key] ?? '' }}">
+                    </div>
+                @endforeach
             @else
                 @foreach (['ar' => 'العربية', 'en' => 'English'] as $locale => $language)
                     <div class="col-md-6 website-page-settings-fields" data-cms-omit="true">

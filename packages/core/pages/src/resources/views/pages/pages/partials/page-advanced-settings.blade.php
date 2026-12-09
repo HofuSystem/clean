@@ -1,9 +1,6 @@
 <details class="col-12 mt-3 page-advanced-settings" id="page-advanced-settings">
     <summary>{{ $arabic ? 'إعدادات الصفحة والبحث والمشاركة' : 'Page, search and sharing settings' }}</summary>
     <div class="row mt-3">
-        @if ($copyInSettings)
-            @include('pages::pages.pages.partials.page-main-copy')
-        @endif
         @unless ($isBlogIndex)
             <div class="form-group mb-3 col-12 col-xl-6">
                 <label class="required" for="slug">{{ trans('slug') }}</label>

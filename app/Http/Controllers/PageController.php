@@ -857,7 +857,7 @@ class PageController extends Controller
         'page' => $pageData,
         'title' => $legalTitle,
         'description' => $pageData->content,
-        'metaTitle' => $legalTitle,
+        'metaTitle' => $pageData->meta_title ?: $legalTitle,
         'metaDescription' => filled($pageData->meta_description) ? $pageData->meta_description : ($isArabic ? 'اطّلع على الشروط والأحكام الخاصة باستخدام خدمات كلين ستيشن.' : 'Read the terms and conditions for using Clean Station services.'),
     ]);
     }
@@ -875,7 +875,7 @@ class PageController extends Controller
             'page' => $pageData,
             'title' => $legalTitle,
             'description' => $pageData->content,
-            'metaTitle' => $legalTitle,
+            'metaTitle' => $pageData->meta_title ?: $legalTitle,
             'metaDescription' => filled($pageData->meta_description) ? $pageData->meta_description : ($isArabic ? 'تعرّف على كيفية جمع كلين ستيشن لمعلوماتك واستخدامها وحمايتها.' : 'Learn how Clean Station collects, uses, and protects your information.'),
         ]);
     }

@@ -1,6 +1,7 @@
 @php
  $appFeatures = \Core\Pages\Models\Feature::with('translations')->where('section', 'b2c')->get();
- $defaultFeatureImage = $section->image_url ?: ($appFeatures->first()?->image_url ?? '');
+ $defaultFeatureImage = ($section->image_url ?? null) ?: ($appFeatures->first()?->image_url ?? '');
+ $intro = Route::is('app.features') ? \Core\Pages\Services\WebsitePageIntroduction::saved($page ?? null, app()->getLocale()) : null;
 @endphp
 <section id="app-features" class="bg-gray-900 text-white py-24 relative overflow-hidden">
     <div class="absolute inset-0 bg-brand-900/20"></div>
@@ -13,7 +14,7 @@
             </div>
             <div class="order-1 lg:order-2 text-center lg:text-start" data-aos="fade-left">
                 @if(Route::is('app.features'))
-                    <h1 class="text-3xl md:text-5xl font-black mb-6">{{ app()->getLocale() === 'ar' ? 'مميزات تطبيق كلين ستيشن' : 'Clean Station App Features' }}</h1>
+                    <h1 class="text-3xl md:text-5xl font-black mb-6">{{ $intro?->title ?: (app()->isLocale('ar') ? 'مميزات تطبيق كلين ستيشن' : 'Clean Station App Features') }}</h1>
                 @else
                     <h2 class="text-3xl md:text-5xl font-black mb-6">{{ $section->title ?? 'Clean Station App' }}</h2>
                 @endif

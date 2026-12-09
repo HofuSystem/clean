@@ -4,6 +4,7 @@ namespace Core\Pages\Requests;
 
 use App\Support\WebsiteServicePages;
 use Core\Pages\Models\Page;
+use Core\Pages\Services\WebsitePageIntroduction;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -30,9 +31,10 @@ class PagesRequest extends FormRequest
      */
     public function rules()
     {
-      $editsBlogIntroduction = $this->has('blog_intro') && $this->route('id') && Page::whereKey($this->route('id'))
-          ->whereIn('slug', Page::BLOG_INDEX_SLUGS)->exists();
-      $pageTitle = [$editsBlogIntroduction ? 'sometimes' : 'required', 'string'];
+      $slug = $this->route('id') ? Page::whereKey($this->route('id'))->value('slug') : null;
+      $editsBlogIntroduction = $this->has('blog_intro') && in_array($slug, Page::BLOG_INDEX_SLUGS, true);
+      $introFields = WebsitePageIntroduction::fields((string) $slug);
+      $pageTitle = [$editsBlogIntroduction || $introFields ? 'sometimes' : 'required', 'string'];
       $serviceTemplates = in_array($this->input('slug'), WebsiteServicePages::SLUGS, true)
           ? ',service-item,service-section,service-faq' : '';
       if ($this->input('slug') === 'services') $serviceTemplates = ',service-card';
@@ -45,6 +47,11 @@ class PagesRequest extends FormRequest
 			 "slug"                                    =>  ['required','string'],
 			 "translations.en.title"                   =>  $pageTitle,
 			 "translations.ar.title"                   =>  $pageTitle,
+			 "page_introduction"                       =>  $introFields ? ['sometimes','array:ar,en'] : ['prohibited'],
+			 "page_introduction.*"                     =>  $introFields ? ['array:'.implode(',', $introFields)] : ['prohibited'],
+			 "page_introduction.*.title"               =>  ['sometimes','required','string','max:255'],
+			 "page_introduction.*.small_title"         =>  ['nullable','string','max:255'],
+			 "page_introduction.*.description"         =>  ['nullable','string','max:10000'],
 			 "blog_intro"                              =>  $editsBlogIntroduction ? ['required','array:ar,en'] : ['prohibited'],
 			 "blog_intro.ar.title"                     =>  ['required_with:blog_intro','string','max:255'],
 			 "blog_intro.en.title"                     =>  ['required_with:blog_intro','string','max:255'],
@@ -75,6 +82,9 @@ class PagesRequest extends FormRequest
 			 "website_page_settings.policy_en"                => ['sometimes','required','string'],
 			 "website_page_settings.terms_ar"                 => ['sometimes','required','string'],
 			 "website_page_settings.terms_en"                 => ['sometimes','required','string'],
+			 "website_page_settings.whatsapp"                 => ['nullable','string','max:50'],
+			 "website_page_settings.email"                    => ['nullable','email','max:255'],
+			 "website_page_settings.address"                  => ['nullable','string','max:500'],
 			 "sections"                                =>  ['nullable','array'],
 			 "sections.*.translations.en.title"        =>  ['required','string'],
 			 "sections.*.translations.ar.title"        =>  ['required','string'],

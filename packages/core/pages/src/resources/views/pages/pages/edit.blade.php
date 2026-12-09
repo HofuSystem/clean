@@ -32,7 +32,7 @@
                 'cta' => ['رسالة الجوال', 'Mobile message', ['home-mobile-cta']],
             ],
             'b2b' => [
-                'intro' => ['المقدمة وقطاعات الأعمال', 'Introduction and sectors', ['b2b'], 'b2b'],
+                'sectors' => ['قطاعات الأعمال', 'Business sectors', []],
                 'lms' => ['نظام إدارة الغسيل', 'Laundry management', ['b2b-lms-copy', 'b2b-lms-feature-item'], 'b2b-lms-copy'],
                 'demo' => ['نموذج لوحة الأعمال', 'Dashboard example', ['b2b-demo-copy', 'b2b-demo-metric', 'b2b-demo-batch'], 'b2b-demo-copy'],
                 'hosts' => ['مضيفو الشقق', 'Apartment hosts', ['b2b-host-copy', 'b2b-host-demo-copy', 'b2b-host-feature-item'], 'b2b-host-copy'],
@@ -51,7 +51,6 @@
             ],
             'services' => [
                 'intro' => ['المقدمة وبطاقات الخدمات', 'Introduction and service cards', ['services', 'service-card'], 'services'],
-                'pages' => ['صفحات الخدمات', 'Service pages', []],
             ],
             'faq' => [
                 'intro' => ['الأسئلة الشائعة', 'FAQs', ['faq'], 'faq'],
@@ -60,11 +59,10 @@
                 'intro' => ['لماذا تختارنا والمقارنة', 'Why choose us and comparison', ['why-us'], 'why-us'],
             ],
             'app' => [
-                'intro' => ['مقدمة التطبيق', 'App introduction', ['app-features'], 'app-features'],
-                'features' => ['بطاقات التطبيق', 'App feature cards', []],
+                'features' => ['مزايا التطبيق', 'App features', ['app-features'], 'app-features'],
             ],
             'contact' => [
-                'intro' => ['مقدمة التواصل', 'Contact introduction', ['contact'], 'contact'],
+                'details' => ['بيانات التواصل', 'Contact details', []],
                 'requests' => ['طلبات الاتصال', 'Contact requests', []],
             ],
             default => in_array($pageSlug, \App\Support\WebsiteServicePages::SLUGS, true)
@@ -76,8 +74,9 @@
                 : [],
         };
         if ($editorGroups) $editorGroups['other'] = ['أقسام أخرى', 'Other sections', []];
-        $copyInSettings = $legalPage || ($pageSlug !== 'why-us' && isset($editorGroups['intro'][3]) &&
-            $item?->sections->contains('template', $editorGroups['intro'][3]));
+        $introFields = \Core\Pages\Services\WebsitePageIntroduction::fields($pageSlug);
+        $introTemplate = \Core\Pages\Services\WebsitePageIntroduction::legacyTemplate($pageSlug);
+        $introHasImage = in_array($pageSlug, ['home', 'gifts', 'app'], true);
     @endphp
     <!--end::Header-->
     <!--begin::Content-->
@@ -147,9 +146,8 @@
                             @if ($isBlogIndex)
                                 <input type="hidden" name="slug" value="{{ $item->slug }}">
                             @endif
-                            @unless ($copyInSettings)
-                                @include('pages::pages.pages.partials.page-main-copy')
-                            @endunless
+                            @include('pages::pages.pages.partials.page-main-copy')
+                            @include('pages::pages.pages.partials.page-advanced-settings')
                             @if ($legalPage)
                                 <div class="col-12">
                                     @include('pages::pages.pages.partials.legal-copy-editor')
@@ -174,6 +172,10 @@
                                             <button type="button" class="btn btn-outline-primary gift-group-heading-edit">{{ app()->getLocale() === 'ar' ? 'تعديل العنوان والوصف' : 'Edit heading and description' }}</button>
                                         </div>
                                         @if (($item?->slug ?? '') === 'home')
+                                            <div class="page-group-resource" data-group="intro" hidden>
+                                                @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-fact'])
+                                                @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-stat'])
+                                            </div>
                                             @if(isset($bagCatalog))
                                                 <div class="page-group-resource" data-group="pricing" hidden>
                                                     @include('pages::pages.pages.partials.bag-catalog')
@@ -195,6 +197,9 @@
                                                 </div>
                                             @endcan
                                         @elseif ($pageSlug === 'contact')
+                                            <div class="page-group-resource" data-group="details" hidden>
+                                                @include('pages::pages.pages.partials.website-page-settings', ['settingsGroup' => 'contact'])
+                                            </div>
                                             @can('dashboard.contact-requests.index')
                                                 <div class="page-group-resource" data-group="requests" hidden>
                                                     @include('pages::pages.pages.partials.contact-inbox', ['pageContactRequests' => $pageContactRequests])
@@ -202,7 +207,7 @@
                                             @endcan
                                         @elseif (($item?->slug ?? '') === 'b2b')
                                             @can('dashboard.features.index')
-                                                <div class="page-group-resource" data-group="intro" hidden>
+                                                <div class="page-group-resource" data-group="sectors" hidden>
                                                     <p>{{ app()->getLocale() === 'ar' ? 'بطاقات القطاعات محفوظة في قاعدة البيانات.' : 'Sector cards come from the database.' }}</p>
                                                     @include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageSectors])
                                                 </div>
@@ -223,19 +228,6 @@
                                             <div class="page-group-resource" data-group="intro" hidden>
                                                 @include('pages::pages.pages.partials.website-page-settings', ['settingsGroup' => 'coverage'])
                                             </div>
-                                            <div class="page-group-resource" data-group="areas" hidden>
-                                                @if (isset($childPages) && $childPages->isNotEmpty())
-                                                    @include('pages::pages.pages.partials.child-pages')
-                                                @else
-                                                    <p class="text-muted mb-3">{{ $arabic ? 'لا توجد صفحات أحياء تابعة.' : 'There are no district pages.' }}</p>
-                                                @endif
-                                            </div>
-                                        @elseif ($pageSlug === 'services')
-                                            @if (isset($childPages) && $childPages->isNotEmpty())
-                                                <div class="page-group-resource" data-group="pages" hidden>
-                                                    @include('pages::pages.pages.partials.child-pages')
-                                                </div>
-                                            @endif
                                         @elseif (($item?->slug ?? '') === 'faq')
                                             @can('dashboard.faqs.index')
                                                 <div class="page-group-resource" data-group="intro" hidden>
@@ -286,7 +278,7 @@
                                             </thead>
                                             <tbody>
 
-                                                @foreach ($item->sections ?? [] as $sItem)
+                                                @foreach (($item->sections ?? collect())->where('template', '!=', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE) as $sItem)
                                                     <tr data-id="{{ $sItem->id }}" data-section-template="{{ $sItem->template }}"
                                                         data-data="{{ json_encode($sItem->getItemData('sections', true)) }}">
 
@@ -369,7 +361,6 @@
                                     </div>
                             </section>
                             @endif
-                            @include('pages::pages.pages.partials.page-advanced-settings')
                         </div>
                         <div class="card-footer">
                             <div class="row">
@@ -381,6 +372,7 @@
                             </div>
                         </div>
                     </form>
+                    @include('pages::pages.pages.partials.child-pages')
                     @isset($pageArticles)
                         @include('pages::pages.pages.partials.article-manager')
                     @endisset
@@ -724,11 +716,6 @@
                                                 <div class="col-12 home-pricing-copy d-none">
                                                     @include('pages::pages.pages.partials.home-pricing-copy')
                                                 </div>
-                                                <div class="col-12 home-hero-items d-none">
-                                                    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'عدّل النقاط والأرقام هنا. يُحفظ كل عنصر بزر الحفظ الخاص به، وتُحفظ المقدمة بزر إرسال.' : 'Edit points and statistics here. Save each item with its own button and submit to save the introduction.' }}</p>
-                                                    @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-fact'])
-                                                    @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-stat'])
-                                                </div>
                                                 <div class="col-12 home-stat-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'اكتب قيمة الرقم في العنوان الفرعي؛ مدة التسليم تُقرأ من إعدادات نصوص الموقع.' : 'Enter a statistic’s value in the subtitle; delivery duration comes from website settings.' }}</div>
                                                 <div class="col-12 home-hero-fact-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery في العنوان لإظهار حد التوصيل المجاني من الإعدادات.' : 'Use :free_delivery in the title to display the configured free-delivery threshold.' }}</div>
                                                 <div class="col-12 home-faq-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery لحد التوصيل المجاني و:clothes_duration لمدة الملابس في الإجابة.' : 'Use :free_delivery and :clothes_duration in the answer for the configured values.' }}</div>
@@ -883,6 +870,7 @@
         .gift-group-heading-label { display: block; color: #68758b; font-size: 12px; margin-bottom: 4px; }
         .gift-group-heading-edit { flex-shrink: 0; }
         .gift-group-heading-description { color: #485870; }
+        #sectionsModal.page-intro-image-only :is(#title-div, #small_title-div, #description-div, #video-div) { display: none !important; }
         .page-editor-form .page-legal-editor { height: clamp(240px, 42vh, 450px); }
         .page-editor-form .page-group-resource > .card-body { padding: 12px 0 0; }
         .page-editor-form [hidden] { display: none !important; }
@@ -921,6 +909,12 @@
         $(document).ready(function() {
             var sectionsData = {!! json_encode($sectionsData) !!};
             const plainText = value => new DOMParser().parseFromString(String(value || ''), 'text/html').body.textContent.trim();
+            document.querySelectorAll('.page-introduction-field').forEach(field => {
+                const input = field.querySelector('input, textarea');
+                input.addEventListener('input', () => {
+                    field.dataset.cmsOmit = String(input.value === input.defaultValue);
+                });
+            });
             document.querySelectorAll('.page-legal-copy').forEach(editor => {
                 window.Quill?.find(editor)?.on('text-change', () => {
                     editor.closest('.page-legal-editor').dataset.cmsOmit = 'false';
@@ -940,10 +934,9 @@
                     language.dir = locale === 'ar' ? 'rtl' : 'ltr';
                     language.className = 'border rounded p-4 mb-4';
                     addText(language, 'h3', locale === 'ar' ? 'العربية' : 'English', 'fs-5');
-                    if (!@json($copyInSettings)) {
-                        addText(language, 'h4', document.getElementById('title-' + locale)?.value, 'fs-6');
-                        addText(language, 'p', plainText(document.getElementById('description-' + locale)?.value));
-                    }
+                    addText(language, 'h4', document.getElementById('title-' + locale)?.value, 'fs-6');
+                    addText(language, 'p', document.getElementById('subtitle-' + locale)?.value);
+                    addText(language, 'p', plainText(document.getElementById('description-' + locale)?.value));
                     addText(language, 'p', document.querySelector('#legal-copy-' + locale + ' .ql-editor')?.textContent);
                     const seoTitle = document.querySelector('#operation-form [name="translations[' + locale + '][meta_title]"]')?.value;
                     const seoDescription = document.querySelector('#operation-form [name="translations[' + locale + '][meta_description]"]')?.value;
@@ -1033,6 +1026,11 @@
             const giftNav = document.querySelector('.gift-section-nav');
             const giftHeading = document.querySelector('.gift-group-heading');
             const editorGroups = @json($editorGroups ?? []);
+            const introTemplate = @json($introTemplate);
+            const introHasImage = @json($introHasImage);
+            const introImageLabel = @json($arabic ? 'صورة المقدمة' : 'Introduction image');
+            const introImageEdit = @json($arabic ? 'تعديل الصورة' : 'Edit image');
+            const pageSectionHeadingEdit = @json($arabic ? 'تعديل العنوان والوصف' : 'Edit heading and description');
             const giftHeadingTemplates = Object.fromEntries(Object.entries(editorGroups).filter(([, group]) => group[3]).map(([key, group]) => [key, group[3]]));
             const updateOrderControls = () => {
                 if (!sectionTableBody) return;
@@ -1054,13 +1052,17 @@
                 let shown = 0;
                 giftHeadingRow = null;
                 const hasDeliveryCard = [...sectionTableBody.querySelectorAll('tr')].some(row => sectionTemplate(row) === 'gift-delivery-item');
-                const hasHomeHero = @json(($item?->slug ?? '') === 'home') && [...sectionTableBody.querySelectorAll('tr')].some(row => sectionTemplate(row) === 'hero');
                 sectionTableBody.querySelectorAll('tr').forEach(row => {
                     const template = sectionTemplate(row);
                     if (@json(($item?->slug ?? '') === 'home') && template === 'home-closing-cta') { row.hidden = true; return; }
-                    if (hasHomeHero && ['home-hero-fact', 'home-hero-stat'].includes(template)) { row.hidden = true; return; }
+                    if (@json(($item?->slug ?? '') === 'home') && ['home-hero-fact', 'home-hero-stat'].includes(template)) { row.hidden = true; return; }
                     if (@json(($item?->slug ?? '') === 'home') && template === 'home-pricing-copy' && [...sectionTableBody.querySelectorAll('tr')].some(candidate => sectionTemplate(candidate) === 'pricing')) { row.hidden = true; return; }
                     const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';
+                    if (introTemplate && template === introTemplate) {
+                        if (introHasImage && group === selectedGiftGroup && !giftHeadingRow) giftHeadingRow = row;
+                        row.hidden = true;
+                        return;
+                    }
                     const isHeading = giftHeadingTemplates[group] === template;
                     if (isHeading && group === selectedGiftGroup) giftHeadingRow = row;
                     if (isHeading) { row.hidden = true; return; }
@@ -1073,13 +1075,17 @@
                     giftHeading.classList.toggle('d-none', !giftHeadingRow);
                     if (giftHeadingRow) {
                         const titleIndex = document.documentElement.lang === 'ar' ? 0 : 3;
-                        giftHeading.querySelector('strong').textContent = giftHeadingRow.cells[titleIndex]?.textContent?.trim() || '';
-                        giftHeading.querySelector('button').hidden = !giftHeadingRow.querySelector('.edit-item');
+                        const imageOnly = sectionTemplate(giftHeadingRow) === introTemplate;
+                        giftHeading.querySelector('.gift-group-heading-label').hidden = imageOnly;
+                        giftHeading.querySelector('strong').textContent = imageOnly ? introImageLabel : (giftHeadingRow.cells[titleIndex]?.textContent?.trim() || '');
+                        const edit = giftHeading.querySelector('button');
+                        edit.hidden = !giftHeadingRow.querySelector('.edit-item');
+                        edit.textContent = imageOnly ? introImageEdit : pageSectionHeadingEdit;
                         const subtitle = giftHeading.querySelector('.gift-group-heading-subtitle');
-                        subtitle.textContent = giftHeadingRow.cells[titleIndex + 1]?.textContent?.trim() || '';
+                        subtitle.textContent = imageOnly ? '' : (giftHeadingRow.cells[titleIndex + 1]?.textContent?.trim() || '');
                         subtitle.hidden = !subtitle.textContent;
                         const description = giftHeading.querySelector('.gift-group-heading-description');
-                        description.textContent = plainText(giftHeadingRow.cells[titleIndex + 2]?.textContent);
+                        description.textContent = imageOnly ? '' : plainText(giftHeadingRow.cells[titleIndex + 2]?.textContent);
                         description.hidden = !description.textContent;
                     }
                 }
@@ -1095,7 +1101,7 @@
                     else if (!giftGroups[group]?.length) button.hidden = !groupResources.some(panel => panel.dataset.group === group);
                 });
                 const hasResource = groupResources.some(panel => !panel.hidden);
-                const templates = giftGroups[selectedGiftGroup] || [];
+                const templates = availableTemplates();
                 sectionTable.hidden = shown === 0;
                 addSectionButton.hidden = selectedGiftGroup !== 'other' &&
                     (!templates.length || (templates.length === 1 && giftHeadingRow !== null));
@@ -1109,22 +1115,19 @@
                 selectedGiftGroup = button.dataset.giftGroup;
                 refreshGiftGroups();
             });
-            const revealChildPages = () => {
-                if (window.location.hash !== '#child-pages') return;
-                const group = document.getElementById('child-pages')?.closest('.page-group-resource')?.dataset.group;
-                if (!group) return;
-                selectedGiftGroup = group;
-                refreshGiftGroups();
-                document.getElementById('child-pages-heading')?.focus({ preventScroll: true });
-                document.getElementById('child-pages')?.scrollIntoView();
-            };
-            window.addEventListener('hashchange', revealChildPages);
-            revealChildPages();
+            function availableTemplates() {
+                const current = giftGroups[selectedGiftGroup] || [];
+                return current.filter(template => {
+                    if (@json(($item?->slug ?? '') === 'home') && ['home-hero-fact', 'home-hero-stat'].includes(template)) return false;
+                    return template !== introTemplate || (introHasImage && !giftHeadingRow);
+                });
+            }
             $('#sectionsModal').on('shown.bs.modal', function () {
+                const select = $('#page_id-template');
+                $(this).toggleClass('page-intro-image-only', introHasImage && select.val() === introTemplate && $(this).data('mode') === 'edit');
                 if ($(this).data('mode') !== 'create') return;
                 const existingHeading = giftHeadingRow ? giftHeadingTemplates[selectedGiftGroup] : null;
-                const candidates = (giftGroups[selectedGiftGroup] || []).filter(template => template !== existingHeading);
-                const select = $('#page_id-template');
+                const candidates = availableTemplates().filter(template => template !== existingHeading);
                 if (candidates.length === 1 && select.find('option').toArray().some(option => option.value === candidates[0])) {
                     select.val(candidates[0]).trigger('change');
                 }

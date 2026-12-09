@@ -2,7 +2,10 @@
 @section('title', 'الأسئلة الشائعة | Clean Station')
 @section('content')
     <div class="">
-        @foreach($page->sections as $section)
+        @if (!$page->sections->contains('template', 'faq') && $page->sections->contains('template', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE))
+            @include('landing.sections.faq')
+        @endif
+        @foreach($page->sections->where('template', '!=', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE) as $section)
             @include('landing.sections.' . $section->template)
         @endforeach
     </div>

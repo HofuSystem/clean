@@ -47,20 +47,26 @@
     <!-- Hero Section -->
     <section class="bg-gradient-to-b from-sky-50 to-white py-10 md:py-14 text-center">
         <div class="max-w-5xl mx-auto px-4">
-            @php $cmsHero = isset($page) && $page->slug === 'pricing' ? ($section ?? null)?->translate(app()->getLocale()) : null; @endphp
+            @php
+                $cmsHero = isset($page) && $page->slug === 'pricing' ? ($section ?? null)?->translate(app()->getLocale()) : null;
+                $intro = ($page?->slug ?? null) === 'pricing' ? \Core\Pages\Services\WebsitePageIntroduction::saved($page, app()->getLocale()) : null;
+                $heroTitle = $intro?->title ?: $cmsHero?->title;
+            @endphp
             <nav class="text-xs text-gray-500 mb-3 flex items-center justify-center gap-2 font-medium">
                 <a href="{{ url('/') }}" class="hover:text-sky-600">{{ $isRtl ? 'الرئيسية' : 'Home' }}</a> <span class="text-gray-300">/</span>
                 <span class="text-gray-800 font-bold">{{ $isRtl ? 'الأسعار' : 'Pricing' }}</span>
             </nav>
-            @if($cmsHero?->title)
-                <h1 class="text-3xl md:text-5xl font-black text-slate-900 leading-tight mb-3">{{ $cmsHero->title }}</h1>
+            @if($heroTitle)
+                <h1 class="text-3xl md:text-5xl font-black text-slate-900 leading-tight mb-3">{{ $heroTitle }}</h1>
             @else
             <h1 class="text-3xl md:text-5xl font-black text-slate-900 leading-tight mb-3">
                 {{ $isRtl ? 'قائمة الأسعار' : 'Pricing List' }}
             </h1>
             @endif
             <p class="text-gray-600 text-sm md:text-base max-w-2xl mx-auto leading-relaxed mb-6">
-            @if($cmsHero?->description)
+                @if($intro?->description !== null)
+                    {!! nl2br(e(\Core\Pages\Services\WebsitePageIntroduction::pricingDescription($intro->description, app()->getLocale(), $freeDeliveryMin))) !!}
+                @elseif($cmsHero?->description)
                     @php
                         $heroDescription = html_entity_decode((string) $cmsHero->description, ENT_QUOTES | ENT_HTML5, 'UTF-8');
                         $heroDescription = preg_replace('~</p>\s*<p\b[^>]*>|<br\s*/?>~i', "\n", $heroDescription);

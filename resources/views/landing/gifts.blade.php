@@ -523,10 +523,18 @@
         <div class="wrap">
             <div class="hero-grid">
                 <div>
-                    <span class="kicker">{{ $heroTranslation?->small_title ?: ($isRtl ? 'جديد · الورود والهدايا' : 'New · Flowers & Gifts') }}</span>
-                    <h1>{{ $heroTranslation?->title ?: ($pageTranslation?->title ?: ($isRtl ? 'نهتم بما ترتديه ونعتني بما تهديه' : 'We care for what you wear and what you give')) }}</h1>
+                    @php
+                        $intro = \Core\Pages\Services\WebsitePageIntroduction::saved($page ?? null, app()->getLocale());
+                        $subtitle = $intro?->small_title ?? ($heroTranslation?->small_title ?: ($isRtl ? 'جديد · الورود والهدايا' : 'New · Flowers & Gifts'));
+                    @endphp
+                    @if(filled($subtitle))<span class="kicker">{{ $subtitle }}</span>@endif
+                    <h1>{{ $intro?->title ?: ($heroTranslation?->title ?: ($pageTranslation?->title ?: ($isRtl ? 'نهتم بما ترتديه ونعتني بما تهديه' : 'We care for what you wear and what you give'))) }}</h1>
                     <div class="lead">
+                        @if($intro?->description !== null)
+                        {!! nl2br(e($intro->description)) !!}
+                        @else
                         {!! $heroTranslation?->description ?: ($pageTranslation?->description ?: ($isRtl ? 'باقات ورود وفازات فاخرة، تهديها لنفسك أو لمن تحب، وتختار موعد التوصيل من تطبيق كلين ستيشن' : 'Flower bouquets and luxury vases for yourself or someone special, with the delivery time you choose in the Clean Station app')) !!}
+                        @endif
                     </div>
                     <div class="stores">
                         <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
