@@ -68,6 +68,7 @@ var KTUsersList = function () {
 
         filtersValues = filters;
         let url = $('table#view-datatable').data('load');
+        const defaultOrderDirection = table.dataset.defaultOrderDirection === 'asc' ? 'asc' : 'desc';
         if(!$.fn.DataTable.isDataTable('#view-datatable')){            
             datatable = $('table#view-datatable').DataTable({
                 dom:   "<'d-flex justify-content-between align-items-center mb-2'<'dt-buttons'B><'dt-length'l>>" +
@@ -106,7 +107,7 @@ var KTUsersList = function () {
                 searching: false,
                 processing: true,
                 serverSide: true,
-                order: [[table.closest('.admin-orders-list') ? cols.findIndex(function (column) { return column.data === 'created_at'; }) : 1, 'desc']],
+                order: [[table.closest('.admin-orders-list') ? cols.findIndex(function (column) { return column.data === 'created_at'; }) : 1, defaultOrderDirection]],
                 ajax: {
                     url: url,
                     type: 'POST',

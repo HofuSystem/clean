@@ -207,6 +207,7 @@
                 <div class="card-body pt-0 table-responsive table-responsive">
                     <!--begin::Table-->
                     <table class="table align-middle text-center table-row-dashed fs-6 gy-5" id="view-datatable"
+                        data-default-order-direction="asc"
                         data-load="{{ route('dashboard.pages.index',['trash' => request()->trash]) }}">
                         <!--begin::Table head-->
                         <thead class="table-primary">
