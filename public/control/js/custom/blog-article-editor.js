@@ -99,10 +99,55 @@
         }
     }
 
+    async function deleteArticle(button) {
+        if (button.disabled) return;
+        button.disabled = true;
+        try {
+            const choice = await Swal.fire({
+                text: message('هل تريد نقل هذه التدوينة إلى سلة المحذوفات؟', 'Move this post to the trash?'),
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: message('نقل إلى السلة', 'Move to trash'),
+                cancelButtonText: message('إلغاء', 'Cancel')
+            });
+            if (!choice.isConfirmed) return;
+
+            const response = await fetch(button.dataset.articleDeleteUrl, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            });
+            if (!response.ok || response.redirected) throw new Error('Could not delete article');
+            const result = await response.json();
+            if (result.status !== true) throw new Error('Could not delete article');
+
+            const page = Number(manager.dataset.currentPage);
+            button.closest('tr').remove();
+            heading.focus();
+            let refreshed = await loadRows(page);
+            if (refreshed && page > 1 && !rows.querySelector('[data-article-row]')) {
+                refreshed = await loadRows(page - 1);
+            }
+            status.textContent = refreshed ? result.message : message('تم حذف المقال. تعذّر تحديث الجدول.', 'Article deleted. Could not refresh the table.');
+            status.hidden = false;
+        } catch (error) {
+            await Swal.fire({ icon: 'error', text: message('تعذّر حذف المقال.', 'Could not delete the article.') });
+        } finally {
+            button.disabled = false;
+        }
+    }
+
     manager.addEventListener('click', async event => {
         const trigger = event.target.closest('[data-article-form-url]');
         if (trigger) {
             await openArticle(trigger);
+            return;
+        }
+        const remove = event.target.closest('[data-article-delete-url]');
+        if (remove) {
+            await deleteArticle(remove);
             return;
         }
         const pagination = event.target.closest('[data-article-page]');

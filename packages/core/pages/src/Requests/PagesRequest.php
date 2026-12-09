@@ -3,6 +3,7 @@
 namespace Core\Pages\Requests;
 
 use App\Support\WebsiteServicePages;
+use Core\Pages\Models\Page;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
@@ -29,6 +30,9 @@ class PagesRequest extends FormRequest
      */
     public function rules()
     {
+      $editsBlogIntroduction = $this->has('blog_intro') && $this->route('id') && Page::whereKey($this->route('id'))
+          ->whereIn('slug', Page::BLOG_INDEX_SLUGS)->exists();
+      $pageTitle = [$editsBlogIntroduction ? 'sometimes' : 'required', 'string'];
       $serviceTemplates = in_array($this->input('slug'), WebsiteServicePages::SLUGS, true)
           ? ',service-item,service-section,service-faq' : '';
       if ($this->input('slug') === 'services') $serviceTemplates = ',service-card';
@@ -39,8 +43,13 @@ class PagesRequest extends FormRequest
       if ($this->input('slug') === 'pricing') $serviceTemplates = ',pricing-policy-copy,pricing-slots-copy,pricing-slot-item,pricing-highlight-item,pricing-carpet-copy,pricing-extra-bag-copy';
       return [
 			 "slug"                                    =>  ['required','string'],
-			 "translations.en.title"                   =>  ['required','string'],
-			 "translations.ar.title"                   =>  ['required','string'],
+			 "translations.en.title"                   =>  $pageTitle,
+			 "translations.ar.title"                   =>  $pageTitle,
+			 "blog_intro"                              =>  $editsBlogIntroduction ? ['required','array:ar,en'] : ['prohibited'],
+			 "blog_intro.ar.title"                     =>  ['required_with:blog_intro','string','max:255'],
+			 "blog_intro.en.title"                     =>  ['required_with:blog_intro','string','max:255'],
+			 "blog_intro.ar.subtitle"                  =>  ['nullable','string','max:255'],
+			 "blog_intro.en.subtitle"                  =>  ['nullable','string','max:255'],
 			 "translations.en.meta_title"              =>  ['nullable','string','max:500'],
 			 "translations.ar.meta_title"              =>  ['nullable','string','max:500'],
 			 "translations.en.meta_description"        =>  ['nullable','string','max:1000'],

@@ -746,6 +746,7 @@ class PageController extends Controller
 
         return view('pages.blog', [
             'page' => $pageData,
+            'blogIntroduction' => $pageData->blogIntroduction(app()->getLocale()),
             'title' => $pageData->title,
             'description' => $pageData->content,
             'metaTitle' => $pageData->meta_title,

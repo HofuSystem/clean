@@ -1,5 +1,8 @@
 @extends('admin::layouts.dashboard')
 @section('content')
+    @php
+        $isBlogIndex = $item?->isBlogIndex() ?? false;
+    @endphp
     <!--end::Header-->
     <!--begin::Content-->
     <div class="content d-flex flex-column flex-column-fluid" id="kt_content">
@@ -65,6 +68,9 @@
                         @csrf
                         <div class="card-body row">
 
+                            @if ($isBlogIndex)
+                                <input type="hidden" name="slug" value="{{ $item->slug }}">
+                            @else
                             <div class="form-group mb-3 col-12 col-xl-6">
                                 <label class="required" for="slug">{{ trans('slug') }}</label>
                                 <input type="text" name="slug" class="form-control "
@@ -72,6 +78,7 @@
                                     value="@if (isset($item)) {{ $item->slug }} @endif">
 
                             </div>
+                            @endif
 
                             <div class="col-12 mt-3">
                                 <ul class="nav nav-tabs page-main-language-tabs" role="tablist">
@@ -86,6 +93,21 @@
                                     @foreach (['ar', 'en'] as $locale)
                                         <div class="tab-pane fade {{ $locale === 'ar' ? 'show active' : '' }}" id="page-main-{{ $locale }}" role="tabpanel" aria-labelledby="page-main-{{ $locale }}-tab">
                                             <div class="row g-3">
+                                                @if ($isBlogIndex)
+                                                    @php
+                                                        $introduction = $item->blogIntroduction($locale);
+                                                    @endphp
+                                                    <div class="form-group mb-3 col-12">
+                                                        <label class="required" for="title-{{ $locale }}">{{ app()->isLocale('ar') ? 'العنوان الرئيسي' : 'Main heading' }}</label>
+                                                        <input id="title-{{ $locale }}" type="text" name="blog_intro[{{ $locale }}][title]" class="form-control"
+                                                            maxlength="255" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" value="{{ old("blog_intro.$locale.title", $introduction['title']) }}">
+                                                    </div>
+                                                    <div class="form-group mb-3 col-12">
+                                                        <label for="description-{{ $locale }}">{{ app()->isLocale('ar') ? 'العنوان الفرعي' : 'Subtitle' }}</label>
+                                                        <input id="description-{{ $locale }}" type="text" name="blog_intro[{{ $locale }}][subtitle]" class="form-control"
+                                                            maxlength="255" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" value="{{ old("blog_intro.$locale.subtitle", $introduction['subtitle']) }}">
+                                                    </div>
+                                                @else
                                                 <div class="form-group mb-3 col-12">
                                                     <label class="required" for="title-{{ $locale }}">{{ trans('title') }}</label>
                                                     <input id="title-{{ $locale }}" type="text" name="translations[{{ $locale }}][title]" class="form-control" placeholder="{{ trans('Enter title') }}" value="{{ old("translations.$locale.title", $item?->translate($locale)?->title) }}">
@@ -94,11 +116,18 @@
                                                     <label for="description-{{ $locale }}">{{ trans('description') }}</label>
                                                     <textarea id="description-{{ $locale }}" rows="4" name="translations[{{ $locale }}][description]" class="form-control" placeholder="{{ trans('Enter description') }}">{{ old("translations.$locale.description", $item?->translate($locale)?->description) }}</textarea>
                                                 </div>
+                                                @endif
                                             </div>
                                         </div>
                                     @endforeach
                                 </div>
-                            </div>                            <div class="form-group mb-3 col-12 col-xl-6">
+                            </div>
+                            @if ($isBlogIndex)
+                                <details class="col-12 gift-advanced-settings">
+                                    <summary>{{ app()->isLocale('ar') ? 'إعدادات الصفحة والبحث والمشاركة' : 'Page, search and sharing settings' }}</summary>
+                                    <div class="row mt-3">
+                            @endif
+                            <div class="form-group mb-3 col-12 col-xl-6">
                                 <label class="required" for="image">{{ trans('image') }}</label>
                                 <div class="media-center-group form-control" data-max="1" data-type="image">
                                     <input type="text" hidden="hidden" class="form-control" name="image"
@@ -190,6 +219,10 @@
                                 </div>
                                 @if (($item?->slug ?? '') === 'gifts')</details>@endif
                             </div>
+                            @if ($isBlogIndex)
+                                    </div>
+                                </details>
+                            @endif
                             @if (($item?->slug ?? '') === 'app')
                                 @can('dashboard.features.index')
                                     <div class="col-12 mb-4">@include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageAppFeatures, 'featureMode' => 'b2c'])</div>
@@ -200,6 +233,7 @@
                                     <div class="col-12 mb-4">@include('pages::pages.pages.partials.contact-inbox', ['pageContactRequests' => $pageContactRequests])</div>
                                 @endcan
                             @endif
+                            @unless ($isBlogIndex)
                             <div class="form-group mb-3 col-md-12">
                                 <div class="mt-3 items-container" data-items-on       =   "page_id"
                                     data-items-name     =   "sections" data-items-from     =   "sections">
@@ -443,6 +477,7 @@
                                 </div>
 
                             </div>
+                            @endunless
 
                         </div>
                         <div class="card-footer">
@@ -476,6 +511,7 @@
                         </div>
                     </div>
 
+                    @unless ($isBlogIndex)
                     <div class="modal fade" id="sectionsModal" aria-hidden="true" aria-labelledby="sectionsModalLabel"
                         data-store="{{ route('dashboard.sections.create') }}">
                         <div class="modal-dialog modal-fullscreen">
@@ -911,6 +947,7 @@
                             </div>
                         </div>
                     </div>
+                    @endunless
 
 
 
@@ -982,7 +1019,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
     <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261209-article"></script>
     @isset($pageArticles)
-        <script src="{{ asset('control/js/custom/blog-article-editor.js') }}?v=20261209" defer></script>
+        <script src="{{ asset('control/js/custom/blog-article-editor.js') }}?v=20261209-2" defer></script>
     @endisset
     <script src="{{ asset('control/assets/vendor/libs/sortablejs/sortable.js') }}"></script>
     <script>
@@ -1092,7 +1129,7 @@
             const orderInputs = document.getElementById('section-order-inputs');
             const giftNav = document.querySelector('.gift-section-nav');
             const giftHeading = document.querySelector('.gift-group-heading');
-            const editorGroups = @json($editorGroups);
+            const editorGroups = @json($editorGroups ?? []);
             const giftHeadingTemplates = Object.fromEntries(Object.entries(editorGroups).filter(([, group]) => group[3]).map(([key, group]) => [key, group[3]]));
             const updateOrderControls = () => {
                 if (!sectionTableBody) return;

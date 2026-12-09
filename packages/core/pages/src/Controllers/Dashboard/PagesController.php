@@ -65,7 +65,7 @@ class PagesController extends Controller
         $pageContactRequests = ($item?->slug === 'contact' && $request->user()?->can('dashboard.contact-requests.index'))
             ? ContactRequest::latest('id')->paginate(20, ['*'], 'contact_page')->withQueryString()
             : null;
-        $pageArticles = in_array($item?->slug, ['blog', 'blogs'], true) && $request->user()?->can('dashboard.blogs.index')
+        $pageArticles = $item?->isBlogIndex() && $request->user()?->can('dashboard.blogs.index')
             ? app(BlogsService::class)->pageEditorArticles()
             : null;
 

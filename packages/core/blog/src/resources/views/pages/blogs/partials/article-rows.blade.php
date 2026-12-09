@@ -12,7 +12,7 @@
         <tbody>
             @forelse ($articles as $article)
                 @php($articleTitle = $article->title ?: $article->slug)
-                <tr>
+                <tr data-article-row>
                     <th scope="row" class="text-start">{{ $articleTitle }}</th>
                     <td>
                         @if ($article->status !== 'publish')
@@ -25,13 +25,22 @@
                     </td>
                     <td>{{ $article->status === 'publish' ? ($article->publication_date?->toDateString() ?? '—') : '—' }}</td>
                     <td>
-                        @can('dashboard.blogs.edit')
-                            <button type="button" class="btn btn-operation d-inline-flex align-items-center justify-content-center"
-                                data-article-form-url="{{ route('dashboard.blogs.edit', ['id' => $article->id, 'embedded' => 1]) }}"
-                                title="{{ $arabic ? 'تعديل المقال' : 'Edit article' }}" aria-label="{{ ($arabic ? 'تعديل ' : 'Edit ').$articleTitle }}">
-                                <i class="fas fa-pencil-alt" aria-hidden="true"></i>
-                            </button>
-                        @endcan
+                        <div class="d-flex justify-content-center gap-2">
+                            @can('dashboard.blogs.edit')
+                                <button type="button" class="btn-operation"
+                                    data-article-form-url="{{ route('dashboard.blogs.edit', ['id' => $article->id, 'embedded' => 1]) }}"
+                                    title="{{ $arabic ? 'تعديل المقال' : 'Edit article' }}" aria-label="{{ ($arabic ? 'تعديل ' : 'Edit ').$articleTitle }}">
+                                    <i class="fas fa-pencil-alt" aria-hidden="true"></i>
+                                </button>
+                            @endcan
+                            @can('dashboard.blogs.delete')
+                                <button type="button" class="btn-operation"
+                                    data-article-delete-url="{{ route('dashboard.blogs.delete', $article->id) }}"
+                                    title="{{ $arabic ? 'حذف المقال' : 'Delete article' }}" aria-label="{{ ($arabic ? 'حذف ' : 'Delete ').$articleTitle }}">
+                                    <i class="fas fa-trash" aria-hidden="true"></i>
+                                </button>
+                            @endcan
+                        </div>
                     </td>
                 </tr>
             @empty

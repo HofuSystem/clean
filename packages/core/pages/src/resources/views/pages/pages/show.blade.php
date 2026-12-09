@@ -1,6 +1,9 @@
 
 @extends('admin::layouts.dashboard')
 @section('content')
+    @php
+        $isBlogIndex = $item->isBlogIndex();
+    @endphp
     <!--end::Header-->
     <!--begin::Content-->
     <div class="content d-flex flex-column flex-column-fluid" id="kt_content">
@@ -85,7 +88,7 @@
                 <div class="tab-pane fade show active" id="title-en" role="tabpanel" aria-labelledby="en-tab">
 
             <div class="form-group mb-3 col-md-12">
-                <label>{{ trans("title") }}</label><p>{{ $item?->translate('en')?->title ?? 'N/A' }}</p>
+                <label>{{ trans("title") }}</label><p>{{ $isBlogIndex ? $item->blogIntroduction('en')['title'] : ($item?->translate('en')?->title ?? 'N/A') }}</p>
             </div>
 
                 </div>
@@ -93,7 +96,7 @@
                 <div class="tab-pane fade " id="title-fr" role="tabpanel" aria-labelledby="fr-tab">
 
             <div class="form-group mb-3 col-md-12">
-                <label>{{ trans("title") }}</label><p>{{ $item?->translate('ar')?->title ?? 'N/A' }}</p>
+                <label>{{ trans("title") }}</label><p>{{ $isBlogIndex ? $item->blogIntroduction('ar')['title'] : ($item?->translate('ar')?->title ?? 'N/A') }}</p>
             </div>
 
                 </div>
@@ -122,7 +125,8 @@
                 <div class="tab-pane fade show active" id="description-en" role="tabpanel" aria-labelledby="en-tab">
 
             <div class="form-group mb-3 col-md-12">
-                <label>{{ trans("description") }}</label><p>{{ $item?->translate('en')?->description ?? 'N/A' }}</p>
+                <label>{{ $isBlogIndex ? (app()->isLocale('ar') ? 'العنوان الفرعي' : 'Subtitle') : trans("description") }}</label>
+                <p>{{ $isBlogIndex ? $item->blogIntroduction('en')['subtitle'] : ($item?->translate('en')?->description ?? 'N/A') }}</p>
             </div>
 
                 </div>
@@ -130,7 +134,8 @@
                 <div class="tab-pane fade " id="description-fr" role="tabpanel" aria-labelledby="fr-tab">
 
             <div class="form-group mb-3 col-md-12">
-                <label>{{ trans("description") }}</label><p>{{ $item?->translate('ar')?->description ?? 'N/A' }}</p>
+                <label>{{ $isBlogIndex ? (app()->isLocale('ar') ? 'العنوان الفرعي' : 'Subtitle') : trans("description") }}</label>
+                <p>{{ $isBlogIndex ? $item->blogIntroduction('ar')['subtitle'] : ($item?->translate('ar')?->description ?? 'N/A') }}</p>
             </div>
 
                 </div>
@@ -146,6 +151,7 @@
                 <label>{{ trans("is active") }}</label><p>{{ $item->is_active ?? 'N/A' }}</p>
             </div>
 
+        @unless ($isBlogIndex)
         <div class="mt-3">
             <h3>{{ trans('sections') }}</h3>
             <div class="table-responsive">
@@ -168,6 +174,7 @@
                 </table>
             </div>
         </div>
+        @endunless
 
                 </div>
                 @include('pages::pages.pages.partials.child-pages')

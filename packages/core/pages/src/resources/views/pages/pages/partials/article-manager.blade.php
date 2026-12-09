@@ -2,7 +2,7 @@
 <section class="card-body border-top" id="website-articles" aria-labelledby="website-articles-heading"
     data-list-url="{{ route('dashboard.blogs.index', ['embedded' => 1]) }}" data-current-page="{{ $pageArticles->currentPage() }}">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
-        <h3 id="website-articles-heading" class="mb-0" tabindex="-1">{{ $arabic ? 'المقالات' : 'Articles' }}</h3>
+        <h3 id="website-articles-heading" class="mb-0" tabindex="-1">{{ $arabic ? 'التدوينات' : 'Blog posts' }}</h3>
         @can('dashboard.blogs.create')
             <button type="button" class="btn btn-operation"
                 data-article-form-url="{{ route('dashboard.blogs.create', ['embedded' => 1]) }}"

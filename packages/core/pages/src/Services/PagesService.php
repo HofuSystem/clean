@@ -23,6 +23,22 @@ class PagesService
 
     public function storeOrUpdate(array $data = [],$id = null){
         $recordData = array_filter($data,fn($key) => in_array($key, ['slug','image','is_active','translations']),ARRAY_FILTER_USE_KEY);
+        if (!empty($data['blog_intro'])) {
+            $page = Page::whereKey($id)->whereIn('slug', Page::BLOG_INDEX_SLUGS)->lockForUpdate()->firstOrFail();
+            $section = $page->blogIntroductionSection();
+            $this->sectionsService->storeOrUpdate([
+                'page_id' => $page->id,
+                'template' => 'blog-intro',
+                'translations' => collect($data['blog_intro'])->map(fn ($copy) => [
+                    'title' => $copy['title'],
+                    'small_title' => $copy['subtitle'] ?? null,
+                ])->all(),
+            ], $section?->id);
+
+            unset($recordData['slug']);
+            $page->update($recordData);
+            return $page;
+        }
         $record     = Page::updateOrCreate(['id' => $id],$recordData);
         
         if(array_key_exists('sections', $data)){

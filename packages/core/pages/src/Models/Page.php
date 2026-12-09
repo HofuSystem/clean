@@ -14,6 +14,8 @@ use Carbon\Carbon;
 #[ObservedBy([GlobalModelObserver::class])]
 
 class Page extends CoreModel implements TranslatableContract{
+    public const BLOG_INDEX_SLUGS = ['blogs', 'blog'];
+
     use Translatable;
 	protected $table             = 'pages';
 	protected $fillable          = ['slug', 'image', 'is_active', 'creator_id', 'updater_id'];
@@ -62,6 +64,30 @@ class Page extends CoreModel implements TranslatableContract{
 
     public function sections(){
         return $this->hasMany(Section::class, 'page_id', 'id')->orderBy('order');
+    }
+
+    public function isBlogIndex(): bool
+    {
+        return in_array($this->slug, self::BLOG_INDEX_SLUGS, true);
+    }
+
+    public function blogIntroductionSection(): ?Section
+    {
+        return $this->sections->firstWhere('template', 'blog-intro')
+            ?? $this->sections->firstWhere('template', 'blogs');
+    }
+
+    public function blogIntroduction(string $locale): array
+    {
+        $section = $this->blogIntroductionSection();
+        $translation = $section?->translate($locale, true);
+        $title = $translation?->title ?: $this->translate($locale, true)?->title;
+        $title = $title ?: ($locale === 'ar' ? 'أحدث المقالات والنصائح' : 'Latest Articles');
+
+        return [
+            'title' => $title,
+            'subtitle' => $section?->template === 'blog-intro' ? $translation?->small_title : $title,
+        ];
     }
 
     //end relations

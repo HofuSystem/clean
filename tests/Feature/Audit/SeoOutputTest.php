@@ -373,12 +373,14 @@ class SeoOutputTest extends IsolatedAuditTestCase
         // Render the actual page body without the layout's unrelated database widgets.
         $template = str_replace("@extends('layouts.landing')", '', file_get_contents(resource_path('views/pages/blog.blade.php')));
         $html = \Illuminate\Support\Facades\Blade::render($template."\n@yield('content')", [
-            'page' => (object) ['sections' => collect()], 'title' => 'Laundry articles',
+            'blogIntroduction' => ['title' => 'Laundry articles', 'subtitle' => 'Laundry and garment care'],
+            'posts' => collect(),
         ]);
         $dom = new \DOMDocument;
         @$dom->loadHTML($html);
         $headings = $dom->getElementsByTagName('h1');
         $this->assertSame(1, $headings->length);
         $this->assertSame('Laundry articles', $headings->item(0)->textContent);
+        $this->assertStringContainsString('Laundry and garment care', $html);
     }
 }

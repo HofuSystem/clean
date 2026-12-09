@@ -15,8 +15,15 @@
 
         <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-4 text-center md:text-start" data-aos="fade-up">
             <div class="w-full">
-                <span class="text-brand-600 font-bold uppercase tracking-widest text-xs mb-2 block">{{ $section->title }}</span>
-                <h2 class="text-3xl md:text-5xl font-black text-gray-900">{{ $section->title }}</h2>
+                @isset($blogIntroduction)
+                    @if (filled($blogIntroduction['subtitle']))
+                        <span class="text-brand-600 font-bold uppercase tracking-widest text-xs mb-2 block">{{ $blogIntroduction['subtitle'] }}</span>
+                    @endif
+                    <h1 class="text-3xl md:text-5xl font-black text-gray-900">{{ $blogIntroduction['title'] }}</h1>
+                @else
+                    <span class="text-brand-600 font-bold uppercase tracking-widest text-xs mb-2 block">{{ $section->title }}</span>
+                    <h2 class="text-3xl md:text-5xl font-black text-gray-900">{{ $section->title }}</h2>
+                @endisset
             </div>
         </div>
 
