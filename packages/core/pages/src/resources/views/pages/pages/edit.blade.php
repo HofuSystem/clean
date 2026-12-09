@@ -55,6 +55,15 @@
                 <!--begin::Card-->
                 <div class="card page-editor-card">
                     @include('pages::pages.pages.partials.child-pages')
+                    @if (in_array($item?->slug ?? '', ['blog', 'blogs'], true))
+                        @can('dashboard.blogs.index')
+                            <div class="card-body border-bottom">
+                                <a class="btn btn-outline-primary" href="{{ route('dashboard.blogs.index') }}">
+                                    {{ app()->getLocale() === 'ar' ? 'إدارة المقالات' : 'Manage articles' }}
+                                </a>
+                            </div>
+                        @endcan
+                    @endif
 
                     <form class="form page-editor-form" method="POST" id="operation-form" data-id="{{ $item->id ?? null }}"
                         @if (isset($item)) action="{{ route('dashboard.pages.edit', $item->id) }}"
