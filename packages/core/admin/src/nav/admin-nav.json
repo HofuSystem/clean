@@ -698,86 +698,6 @@
           "en": "Website Pages",
           "ar": "صفحات الموقع"
         }
-      },
-      {
-        "url": null,
-        "route": "dashboard.reasons.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "Why Us Reasons",
-          "ar": "أسباب لماذا نحن"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.businesses.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "businesses",
-          "ar": "قطاعات الأعمال"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.features.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "Feature Cards",
-          "ar": "بطاقات المميزات"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.faqs.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "Frequently Asked Questions",
-          "ar": "الأسئلة الشائعة"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.comparisons.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "Comparisons",
-          "ar": "المقارنات"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.testimonials.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "Customer Reviews",
-          "ar": "آراء العملاء"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.blogs.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "blogs",
-          "ar": "مقالات"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.contact-requests.index",
-        "type": null,
-        "icon": null,
-        "title": {
-          "en": "contact requests",
-          "ar": "طلبات الاتصال"
-        }
       }
     ]
   },
@@ -926,16 +846,6 @@
         "title": {
           "en": "Blog Categories",
           "ar": "اقسام المدونة"
-        }
-      },
-      {
-        "url": null,
-        "route": "dashboard.blogs.index",
-        "type": null,
-        "icon": "fa fa-book-open",
-        "title": {
-          "en": "Blog",
-          "ar": "تدوينة"
         }
       }
     ]
