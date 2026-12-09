@@ -1,4 +1,5 @@
 @php
+    use Core\Pages\Services\HomepageSectionCopy;
     use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
     use Illuminate\Support\Str;
 
@@ -21,6 +22,12 @@
     $homePage = $page ?? ($homePage ?? null);
     $heroSection = $heroSection ?? ($heroSec ?? null);
     $homeCopy = fn (string $template) => $homePage?->sections?->firstWhere('template', $template)?->translate($lang);
+    $homeSectionText = function (string $template, string $field) use ($homeCopy, $isRtl): string {
+        $value = $homeCopy($template)?->{$field};
+        $hasValue = $field === 'description' ? HomepageSectionCopy::hasDescription($value) : filled($value);
+
+        return $hasValue ? $value : (HomepageSectionCopy::DEFAULTS[$template][$isRtl ? 'ar' : 'en'][$field] ?? '');
+    };
     $heroResponsive = !empty($heroImageUrl) ? \App\Support\WebsiteImages::attributes($heroImageUrl) : [];
 
     if (!isset($bags)) {
@@ -1166,7 +1173,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <section class="ow-section" id="order-modes">
     <div class="wrap">
       <h2>{{ $homeCopy('order-modes')?->title ?: ($isRtl ? 'طريقتين للطلب من التطبيق' : 'Two ways to order in the app') }}</h2>
-      @if(filled($homeCopy('order-modes')?->description))<p class="sub">{!! $homeCopy('order-modes')->description !!}</p>@endif
+      @if($description = $homeSectionText('order-modes', 'description'))<div class="sub">{!! $description !!}</div>@endif
       <div class="ow">
         @if($homePage?->home_orders_managed)
           @foreach($homePage->sections->where('template', 'home-order-item') as $orderCard)
@@ -1224,8 +1231,8 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <section class="pricing-section" id="pricing">
     <div class="wrap">
       <span class="kicker">{{ $homeCopy('home-pricing-copy')?->title ?: ($isRtl ? 'الأسعار' : 'Pricing') }}</span>
-      <h2>{{ $homeCopy('pricing')?->title ?: ($isRtl ? 'الحقائب الاقتصادية' : 'Value laundry bags') }}</h2>
-      <p class="sub">{!! $homeCopy('pricing')?->description ?: ($isRtl ? 'عبّ الحقيبة بملابسك وادفع سعر ثابت يوفّر عليك، والقطع الزايدة بسعر رمزي' : 'Fill the bag and pay one fixed price that saves you more, with extra items at a small fee') !!}</p>
+      <h2>{{ $homeSectionText('pricing', 'title') }}</h2>
+      <div class="sub">{!! $homeSectionText('pricing', 'description') !!}</div>
 
       <!-- Dynamic Bags from Backend -->
       <div class="bags">
@@ -1309,9 +1316,9 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <section class="why-section" id="why-us">
     <div class="wrap">
       <div>
-        <span class="kicker">{{ $isRtl ? 'ليش كلين ستيشن؟' : 'Why Clean Station?' }}</span>
-        <h2>{{ $homeCopy('why-us')?->title ?: ($isRtl ? 'كلهم يغسلون... بس كلين ستيشن غير الكل' : 'Everyone washes... but Clean Station is unlike the rest') }}</h2>
-        @if(filled($homeCopy('why-us')?->description))<p class="sub">{!! $homeCopy('why-us')->description !!}</p>@endif
+        <span class="kicker">{{ $homeSectionText('why-us', 'small_title') }}</span>
+        <h2>{{ $homeSectionText('why-us', 'title') }}</h2>
+        @if($description = $homeSectionText('why-us', 'description'))<div class="sub">{!! $description !!}</div>@endif
       </div>
       <div class="why-grid">
         @if($homePage?->home_cards_managed)
@@ -1377,9 +1384,9 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <!-- Laundry Journey (6 Steps + Counters) -->
   <section class="journey journey-section" id="services">
     <div class="wrap">
-      <span class="kicker">{{ $isRtl ? 'خطوات العمل' : 'Work steps' }}</span>
-      <h2>{{ $homeCopy('services')?->title ?: ($isRtl ? 'رحلة العناية المتكاملة' : 'Complete care journey') }}</h2>
-      @if(filled($homeCopy('services')?->description))<p class="sub">{!! $homeCopy('services')->description !!}</p>@endif
+      <span class="kicker">{{ $homeSectionText('services', 'small_title') }}</span>
+      <h2>{{ $homeSectionText('services', 'title') }}</h2>
+      @if($description = $homeSectionText('services', 'description'))<div class="sub">{!! $description !!}</div>@endif
       <div class="jgrid">
         @if($homePage?->home_content_managed)
           @foreach($homePage->sections->where('template', 'home-journey-item') as $journeyItem)
@@ -1451,9 +1458,9 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <section class="app-section" id="app">
     <div class="wrap">
       <div>
-        <span class="kicker">{{ $isRtl ? 'تطبيق كلين ستيشن' : 'Clean Station App' }}</span>
-        <h2>{{ $homeCopy('app-features')?->title ?: ($isRtl ? 'كل شي من جوالك' : 'Everything from your phone') }}</h2>
-        @if(filled($homeCopy('app-features')?->description))<p class="sub">{!! $homeCopy('app-features')->description !!}</p>@endif
+        <span class="kicker">{{ $homeSectionText('app-features', 'small_title') }}</span>
+        <h2>{{ $homeSectionText('app-features', 'title') }}</h2>
+        @if($description = $homeSectionText('app-features', 'description'))<div class="sub">{!! $description !!}</div>@endif
       </div>
       <div class="feat-grid">
         @if($homePage?->home_cards_managed)
@@ -1517,9 +1524,9 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <?php if ($testimonials->isNotEmpty()) { ?>
   <section class="reviews-section">
     <div class="wrap">
-      <span class="kicker">{{ $isRtl ? 'آراء وتجارب' : 'Customer reviews' }}</span>
-      <h2>{{ $homeCopy('testimonials')?->title ?: ($isRtl ? 'ماذا قال عملاؤنا؟' : 'What our customers say') }}</h2>
-      <?php $testimonialsDescription = $homeCopy('testimonials')?->description; if (filled($testimonialsDescription)) { ?><p class="sub"><?= $testimonialsDescription ?></p><?php } ?>
+      <span class="kicker">{{ $homeSectionText('testimonials', 'small_title') }}</span>
+      <h2>{{ $homeSectionText('testimonials', 'title') }}</h2>
+      @if($description = $homeSectionText('testimonials', 'description'))<div class="sub">{!! $description !!}</div>@endif
       <div class="rgrid" id="reviewsSlider">
         <?php foreach ($testimonials as $testimonial) { ?>
           <?php
@@ -1554,8 +1561,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <!-- FAQ & Final Call to Action -->
   <section id="faq">
     <div class="wrap">
-      <h2 style="text-align:center">{{ $homeCopy('faq')?->title ?: ($isRtl ? 'قبل ما تطلب' : 'Before you order') }}</h2>
-      @if(filled($homeCopy('faq')?->description))<p class="sub">{!! $homeCopy('faq')->description !!}</p>@endif
+      <h2 style="text-align:center">{{ $homeSectionText('faq', 'title') }}</h2>
       <div class="faq">
         @if($homePage?->home_faq_managed)
           @foreach($homePage->sections->where('template', 'home-faq-item') as $item)
@@ -1666,11 +1672,11 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
     <div class="cta-content">
       <div class="stars" aria-hidden="true">★ ★ ★ ★ ★</div>
       <div class="sticky-mobile-cta-title">
-        {{ $homeCopy('home-mobile-cta')?->title ?: ($isRtl ? 'أسرع تطبيق غسيل بالرياض' : 'Fastest Laundry App in Riyadh') }}
+        {{ $homeSectionText('home-mobile-cta', 'title') }}
       </div>
     </div>
-    <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="sticky-mobile-cta-btn" aria-label="{{ $isRtl ? 'تحميل تطبيق كلين ستيشن' : 'Download Clean Station App' }}">
-      {{ $homeCopy('home-mobile-cta')?->small_title ?: ($isRtl ? 'حمّل التطبيق' : 'Download App') }}
+    <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="sticky-mobile-cta-btn">
+      {{ $homeSectionText('home-mobile-cta', 'small_title') }}
     </a>
   </div>
 

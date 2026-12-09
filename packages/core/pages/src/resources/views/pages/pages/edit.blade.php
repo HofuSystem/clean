@@ -21,15 +21,15 @@
             'home' => [
                 'intro' => ['المقدمة', 'Introduction', ['hero', 'home-hero-stat', 'home-hero-fact'], 'hero'],
                 'orders' => ['طرق الطلب', 'Ordering methods', ['order-modes', 'home-order-item'], 'order-modes'],
-                'pricing' => ['الحقائب الاقتصادية', 'Laundry bags', ['pricing', 'home-pricing-copy']],
+                'pricing' => ['الحقائب الاقتصادية', 'Laundry bags', ['pricing'], 'pricing'],
                 'why' => ['لماذا كلين ستيشن', 'Why Clean Station', ['why-us', 'home-why-item'], 'why-us'],
                 'journey' => ['رحلة العناية', 'Care journey', ['services', 'home-journey-item'], 'services'],
                 'stats' => ['الإحصائيات', 'Statistics', ['home-stat-item', 'home-duration-stat']],
-                'app' => ['التطبيق', 'App', ['app-features', 'home-app-item'], 'app-features'],
-                'reviews' => ['آراء العملاء', 'Testimonials', ['testimonials']],
-                'faq' => ['الأسئلة الشائعة', 'FAQs', ['faq', 'home-faq-item'], 'faq'],
+                'app' => ['تطبيق كلين ستيشن', 'Clean Station App', ['app-features', 'home-app-item'], 'app-features'],
+                'reviews' => ['آراء العملاء', 'Testimonials', ['testimonials'], 'testimonials'],
+                'faq' => ['قبل أن تطلب', 'Before you order', ['faq', 'home-faq-item'], 'faq'],
                 'closing' => ['البطاقة الختامية', 'Closing banner', ['home-closing-cta']],
-                'cta' => ['رسالة الجوال', 'Mobile message', ['home-mobile-cta']],
+                'cta' => ['رسالة الجوال', 'Mobile message', ['home-mobile-cta'], 'home-mobile-cta'],
             ],
             'b2b' => [
                 'sectors' => ['قطاعات الأعمال', 'Business sectors', []],
@@ -74,6 +74,11 @@
                 : [],
         };
         if ($editorGroups) $editorGroups['other'] = ['أقسام أخرى', 'Other sections', []];
+        $isHome = $pageSlug === 'home';
+        if ($isHome) {
+            $sectionsData = \Core\Pages\Services\HomepageSectionCopy::editorFields($item->sections ?? collect(), $sectionsData);
+        }
+        $homeSectionDefaults = $isHome ? \Core\Pages\Services\HomepageSectionCopy::DEFAULTS : [];
         $introFields = \Core\Pages\Services\WebsitePageIntroduction::fields($pageSlug);
         $introTemplate = \Core\Pages\Services\WebsitePageIntroduction::legacyTemplate($pageSlug);
         $introHasImage = in_array($pageSlug, ['home', 'gifts', 'app'], true);
@@ -176,11 +181,12 @@
                                                 @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-fact'])
                                                 @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-stat'])
                                             </div>
-                                            @if(isset($bagCatalog))
-                                                <div class="page-group-resource" data-group="pricing" hidden>
+                                            <div class="page-group-resource" data-group="pricing" hidden>
+                                                @include('pages::pages.pages.partials.home-pricing-copy')
+                                                @if(isset($bagCatalog))
                                                     @include('pages::pages.pages.partials.bag-catalog')
-                                                </div>
-                                            @endif
+                                                @endif
+                                            </div>
                                             <div class="page-group-resource" data-group="closing" hidden>
                                                 @include('pages::pages.pages.partials.home-closing-editor')
                                             </div>
@@ -431,8 +437,8 @@
 
                                                         <div class="form-group mb-3 col-md-12">
                                                             <label class="required"
-                                                                for="title">{{ trans('title') }}</label>
-                                                            <input type="text" name="translations[en][title]"
+                                                                for="section-title-en">{{ trans('title') }}</label>
+                                                            <input type="text" name="translations[en][title]" id="section-title-en" lang="en" dir="ltr"
                                                                 class="form-control "
                                                                 placeholder="{{ trans('Enter title') }} " value="">
 
@@ -444,8 +450,8 @@
 
                                                         <div class="form-group mb-3 col-md-12">
                                                             <label class="required"
-                                                                for="title">{{ trans('title') }}</label>
-                                                            <input type="text" name="translations[ar][title]"
+                                                                for="section-title-ar">{{ trans('title') }}</label>
+                                                            <input type="text" name="translations[ar][title]" id="section-title-ar" lang="ar" dir="rtl"
                                                                 class="form-control "
                                                                 placeholder="{{ trans('Enter title') }} " value="">
 
@@ -480,8 +486,8 @@
 
                                                         <div class="form-group mb-3 col-md-12">
                                                                 <label class=""
-                                                                for="small_title">{{ app()->getLocale() === 'ar' ? 'العنوان الفرعي' : trans('small title') }}</label>
-                                                            <input type="text" name="translations[en][small_title]"
+                                                                for="section-subtitle-en">{{ app()->getLocale() === 'ar' ? 'العنوان الفرعي' : trans('small title') }}</label>
+                                                            <input type="text" name="translations[en][small_title]" id="section-subtitle-en" lang="en" dir="ltr"
                                                                 class="form-control "
                                                                 placeholder="{{ app()->getLocale() === 'ar' ? 'أدخل العنوان الفرعي' : trans('Enter small title') }} "
                                                                 value="">
@@ -494,8 +500,8 @@
 
                                                         <div class="form-group mb-3 col-md-12">
                                                                 <label class=""
-                                                                for="small_title">{{ app()->getLocale() === 'ar' ? 'العنوان الفرعي' : trans('small title') }}</label>
-                                                            <input type="text" name="translations[ar][small_title]"
+                                                                for="section-subtitle-ar">{{ app()->getLocale() === 'ar' ? 'العنوان الفرعي' : trans('small title') }}</label>
+                                                            <input type="text" name="translations[ar][small_title]" id="section-subtitle-ar" lang="ar" dir="rtl"
                                                                 class="form-control "
                                                                 placeholder="{{ app()->getLocale() === 'ar' ? 'أدخل العنوان الفرعي' : trans('Enter small title') }} "
                                                                 value="">
@@ -530,10 +536,9 @@
                                                         role="tabpanel" aria-labelledby="en-tab">
 
                                                         <div class="form-group mb-3 col-md-12">
-                                                            <label class=""
-                                                                for="description">{{ trans('description') }}</label>
-                                                            <div class="editor-container">
-                                                                <div id="sections-description"
+                                                            <label id="section-description-label-en">{{ trans('description') }}</label>
+                                                            <div class="editor-container" dir="ltr" lang="en">
+                                                                <div id="sections-description-en" data-editor-label="section-description-label-en"
                                                                     name="translations[en][description]"></div>
                                                             </div>
                                                         </div>
@@ -543,10 +548,9 @@
                                                         aria-labelledby="ar-tab">
 
                                                         <div class="form-group mb-3 col-md-12">
-                                                            <label class=""
-                                                                for="description">{{ trans('description') }}</label>
-                                                            <div class="editor-container">
-                                                                <div id="sections-description"
+                                                            <label id="section-description-label-ar">{{ trans('description') }}</label>
+                                                            <div class="editor-container" dir="rtl" lang="ar">
+                                                                <div id="sections-description-ar" data-editor-label="section-description-label-ar"
                                                                     name="translations[ar][description]"></div>
                                                             </div>
                                                         </div>
@@ -574,8 +578,8 @@
 
                                             </div>
 
-                                            <div class="form-group mb-3 col-md-12">
-                                                <label class="" for="template">{{ app()->getLocale() === 'ar' ? 'القالب' : trans('template') }}</label>
+                                            <div class="form-group mb-3 col-md-12" id="section-template-field">
+                                                <label class="" for="page_id-template">{{ app()->getLocale() === 'ar' ? 'القالب' : trans('template') }}</label>
                                                 <select class="custom-select  form-select advance-select" name="template"
                                                     id="page_id-template">
                                                     <option value="">{{ trans('Select template') }}</option>
@@ -713,9 +717,6 @@
                                                 </div>
                                             @endif
                                             @if (($item?->slug ?? '') === 'home')
-                                                <div class="col-12 home-pricing-copy d-none">
-                                                    @include('pages::pages.pages.partials.home-pricing-copy')
-                                                </div>
                                                 <div class="col-12 home-stat-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'اكتب قيمة الرقم في العنوان الفرعي؛ مدة التسليم تُقرأ من إعدادات نصوص الموقع.' : 'Enter a statistic’s value in the subtitle; delivery duration comes from website settings.' }}</div>
                                                 <div class="col-12 home-hero-fact-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery في العنوان لإظهار حد التوصيل المجاني من الإعدادات.' : 'Use :free_delivery in the title to display the configured free-delivery threshold.' }}</div>
                                                 <div class="col-12 home-faq-note d-none text-muted">{{ app()->getLocale() === 'ar' ? 'استخدم :free_delivery لحد التوصيل المجاني و:clothes_duration لمدة الملابس في الإجابة.' : 'Use :free_delivery and :clothes_duration in the answer for the configured values.' }}</div>
@@ -871,6 +872,8 @@
         .gift-group-heading-edit { flex-shrink: 0; }
         .gift-group-heading-description { color: #485870; }
         #sectionsModal.page-intro-image-only :is(#title-div, #small_title-div, #description-div, #video-div) { display: none !important; }
+        #sectionsModal .editor-container[dir="rtl"] .ql-editor { text-align: right; }
+        #sectionsModal .editor-container[dir="ltr"] .ql-editor { text-align: left; }
         .page-editor-form .page-legal-editor { height: clamp(240px, 42vh, 450px); }
         .page-editor-form .page-group-resource > .card-body { padding: 12px 0 0; }
         .page-editor-form [hidden] { display: none !important; }
@@ -896,7 +899,7 @@
 @endpush
 @push('js')
     @if (in_array($item?->slug ?? '', ['home', 'faq', 'why-us', 'b2b', 'contact', 'app'], true))
-        <script src="{{ asset('control/js/custom/page-faq-editor.js') }}?v=20261207-closing-1" defer></script>
+        <script src="{{ asset('control/js/custom/page-faq-editor.js') }}?v=20261209-home-sections" defer></script>
     @endif
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
@@ -982,7 +985,6 @@
                 $('.home-stat-note').toggleClass('d-none', !['home-stat-item', 'home-duration-stat', 'home-hero-stat'].includes($('#page_id-template').val()));
                 $('.home-hero-fact-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-hero-fact');
                 $('.home-hero-items').toggleClass('d-none', $('#page_id-template').val() !== 'hero');
-                $('.home-pricing-copy').toggleClass('d-none', $('#page_id-template').val() !== 'pricing');
                 $('.home-faq-note').toggleClass('d-none', $('#page_id-template').val() !== 'home-faq-item');
             };
             $(document).on('change', '#page_id-template', updateHomeCardIcon);
@@ -1031,6 +1033,11 @@
             const introImageLabel = @json($arabic ? 'صورة المقدمة' : 'Introduction image');
             const introImageEdit = @json($arabic ? 'تعديل الصورة' : 'Edit image');
             const pageSectionHeadingEdit = @json($arabic ? 'تعديل العنوان والوصف' : 'Edit heading and description');
+            const titleOnlyEdit = @json($arabic ? 'تعديل العنوان' : 'Edit heading');
+            const titleSubtitleEdit = @json($arabic ? 'تعديل العنوان والعنوان الفرعي' : 'Edit heading and subtitle');
+            const mobileMessageEdit = @json($arabic ? 'تعديل الرسالة والزر' : 'Edit message and button');
+            const homeSectionDefaults = @json($homeSectionDefaults);
+            const isHome = @json($isHome);
             const giftHeadingTemplates = Object.fromEntries(Object.entries(editorGroups).filter(([, group]) => group[3]).map(([key, group]) => [key, group[3]]));
             const updateOrderControls = () => {
                 if (!sectionTableBody) return;
@@ -1056,7 +1063,7 @@
                     const template = sectionTemplate(row);
                     if (@json(($item?->slug ?? '') === 'home') && template === 'home-closing-cta') { row.hidden = true; return; }
                     if (@json(($item?->slug ?? '') === 'home') && ['home-hero-fact', 'home-hero-stat'].includes(template)) { row.hidden = true; return; }
-                    if (@json(($item?->slug ?? '') === 'home') && template === 'home-pricing-copy' && [...sectionTableBody.querySelectorAll('tr')].some(candidate => sectionTemplate(candidate) === 'pricing')) { row.hidden = true; return; }
+                    if (isHome && template === 'home-pricing-copy') { row.hidden = true; return; }
                     const group = Object.keys(giftGroups).find(key => giftGroups[key].includes(template)) || 'other';
                     if (introTemplate && template === introTemplate) {
                         if (introHasImage && group === selectedGiftGroup && !giftHeadingRow) giftHeadingRow = row;
@@ -1074,18 +1081,28 @@
                 if (giftHeading) {
                     giftHeading.classList.toggle('d-none', !giftHeadingRow);
                     if (giftHeadingRow) {
-                        const titleIndex = document.documentElement.lang === 'ar' ? 0 : 3;
-                        const imageOnly = sectionTemplate(giftHeadingRow) === introTemplate;
+                        const locale = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+                        const titleIndex = locale === 'ar' ? 0 : 3;
+                        const template = sectionTemplate(giftHeadingRow);
+                        const imageOnly = template === introTemplate;
+                        const fields = isHome ? sectionsData[template]?.has : null;
+                        const defaults = homeSectionDefaults[template]?.[locale] || {};
+                        const headingText = (field, offset) => imageOnly || (fields && !fields.includes(field))
+                            ? ''
+                            : (plainText(giftHeadingRow.cells[titleIndex + offset]?.textContent) || defaults[field] || '');
                         giftHeading.querySelector('.gift-group-heading-label').hidden = imageOnly;
-                        giftHeading.querySelector('strong').textContent = imageOnly ? introImageLabel : (giftHeadingRow.cells[titleIndex]?.textContent?.trim() || '');
+                        giftHeading.querySelector('strong').textContent = imageOnly ? introImageLabel : headingText('title', 0);
                         const edit = giftHeading.querySelector('button');
                         edit.hidden = !giftHeadingRow.querySelector('.edit-item');
                         edit.textContent = imageOnly ? introImageEdit : pageSectionHeadingEdit;
+                        if (fields?.length === 1) edit.textContent = titleOnlyEdit;
+                        if (fields?.includes('small_title') && !fields.includes('description')) edit.textContent = titleSubtitleEdit;
+                        if (isHome && template === 'home-mobile-cta') edit.textContent = mobileMessageEdit;
                         const subtitle = giftHeading.querySelector('.gift-group-heading-subtitle');
-                        subtitle.textContent = imageOnly ? '' : (giftHeadingRow.cells[titleIndex + 1]?.textContent?.trim() || '');
+                        subtitle.textContent = headingText('small_title', 1);
                         subtitle.hidden = !subtitle.textContent;
                         const description = giftHeading.querySelector('.gift-group-heading-description');
-                        description.textContent = imageOnly ? '' : plainText(giftHeadingRow.cells[titleIndex + 2]?.textContent);
+                        description.textContent = headingText('description', 2);
                         description.hidden = !description.textContent;
                     }
                 }
@@ -1124,12 +1141,28 @@
             }
             $('#sectionsModal').on('shown.bs.modal', function () {
                 const select = $('#page_id-template');
-                $(this).toggleClass('page-intro-image-only', introHasImage && select.val() === introTemplate && $(this).data('mode') === 'edit');
-                if ($(this).data('mode') !== 'create') return;
-                const existingHeading = giftHeadingRow ? giftHeadingTemplates[selectedGiftGroup] : null;
-                const candidates = availableTemplates().filter(template => template !== existingHeading);
-                if (candidates.length === 1 && select.find('option').toArray().some(option => option.value === candidates[0])) {
-                    select.val(candidates[0]).trigger('change');
+                const editing = $(this).data('mode') === 'edit';
+                $(this).toggleClass('page-intro-image-only', introHasImage && select.val() === introTemplate && editing);
+                if (!editing) {
+                    const existingHeading = giftHeadingRow ? giftHeadingTemplates[selectedGiftGroup] : null;
+                    const candidates = availableTemplates().filter(template => template !== existingHeading);
+                    if (candidates.length === 1 && select.find('option').toArray().some(option => option.value === candidates[0])) {
+                        select.val(candidates[0]).trigger('change');
+                    }
+                }
+                const template = select.val();
+                $('#section-template-field').toggleClass('d-none', isHome && editing && giftHeadingTemplates[selectedGiftGroup] === template);
+                const translations = editing ? $(sectionTableBody?.querySelector('tr.active')).data('data')?.translations : null;
+                for (const [locale, defaults] of Object.entries(homeSectionDefaults[template] || {})) {
+                    for (const [field, fallback] of Object.entries(defaults)) {
+                        const input = this.querySelector(`[name="translations[${locale}][${field}]"]`);
+                        if (!input || plainText(translations?.[locale]?.[field])) continue;
+                        if (field === 'description') {
+                            window.Quill?.find(input)?.setText(fallback);
+                        } else {
+                            input.value = fallback;
+                        }
+                    }
                 }
             });
             document.querySelectorAll('.page-group-resource .page-faq-list').forEach(list => {
@@ -1333,6 +1366,11 @@
 
             $('#page_id-template').change(function() {
                 var template = $(this).val();
+                if (isHome) {
+                    const buttonText = template === 'home-mobile-cta';
+                    $('#small_title-div label').text(buttonText ? @json($arabic ? 'عنوان الزر' : 'Button label') : @json($arabic ? 'العنوان الفرعي' : trans('small title')));
+                    $('#small_title-div input').attr('placeholder', buttonText ? @json($arabic ? 'أدخل عنوان الزر' : 'Enter button label') : @json($arabic ? 'أدخل العنوان الفرعي' : trans('Enter small title')));
+                }
                 var fields = ['title', 'small_title', 'description', 'image', 'video'];
                 fields.forEach(function (field) {
                     var omit = sectionsData[template] && !sectionsData[template].has.includes(field);

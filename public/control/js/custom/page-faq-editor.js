@@ -90,8 +90,10 @@ document.querySelectorAll('.page-faq-editor').forEach(editor => {
             } else {
                 entry.dataset.id = response.entity.id;
                 if (editor.dataset.staticTemplate) document.dispatchEvent(new CustomEvent('page-hero-item-change', { detail: { entity: response.entity } }));
-                const summaryInput = entry.querySelector(`[data-field="${editor.dataset.summaryField}"][data-locale="${ar ? 'ar' : 'en'}"]`) || entry.querySelector(`[data-plain-field="${editor.dataset.summaryField}"]`);
-                entry.querySelector('.page-faq-summary').textContent = summaryInput.value;
+                if (editor.dataset.summaryField) {
+                    const summaryInput = entry.querySelector(`[data-field="${editor.dataset.summaryField}"][data-locale="${ar ? 'ar' : 'en'}"]`) || entry.querySelector(`[data-plain-field="${editor.dataset.summaryField}"]`);
+                    entry.querySelector('.page-faq-summary').textContent = summaryInput.value;
+                }
                 const deleteButton = entry.querySelector('.page-faq-delete');
                 if (deleteButton) deleteButton.hidden = false;
                 if (editor.dataset.canEdit !== '1') button.remove();

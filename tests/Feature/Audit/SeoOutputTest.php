@@ -5,6 +5,10 @@ namespace Tests\Feature\Audit;
 use App\Http\Controllers\PageController;
 use App\Support\WebsiteServicePages;
 use Carbon\Carbon;
+use Core\Pages\Models\Page;
+use Core\Pages\Models\Section;
+use Core\Pages\Models\Testimonial;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -58,6 +62,58 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $data['freeDeliveryMin'] = 0;
         $html = view('landing.land', $data)->render();
         $this->assertTrue(str_contains($html, 'بـ0 ريال') || str_contains($html, 'SAR 0'));
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
+    public function test_homepage_uses_editable_section_copy_in_both_languages(): void
+    {
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+        $this->withoutVite();
+        $page = (new Page(['slug' => 'home']))->setRelation('translations', new Collection);
+        $page->setRelation('sections', new Collection);
+        $review = (new Testimonial)->setRelation('translations', new Collection);
+        $publicCopy = [
+            'pricing' => ['description' => ['وصف الحقائب من المحرّر', 'Bags description from the editor']],
+            'why-us' => ['small_title' => ['عنوان لماذا الفرعي', 'Custom why subtitle']],
+            'services' => ['small_title' => ['عنوان الرحلة الفرعي', 'Custom journey subtitle']],
+            'app-features' => ['small_title' => ['عنوان التطبيق الفرعي', 'Custom app subtitle']],
+            'testimonials' => ['small_title' => ['عنوان الآراء الفرعي', 'Custom reviews subtitle']],
+            'faq' => ['title' => ['قبل أن تطلب', 'Before you order']],
+            'home-mobile-cta' => ['small_title' => ['نزّل التطبيق الآن', 'Get the app now']],
+        ];
+        foreach ($publicCopy as $template => $values) {
+            $section = (new Section(['template' => $template]))->setRelation('translations', new Collection);
+            foreach (['ar', 'en'] as $index => $locale) {
+                foreach ($values as $field => $translations) {
+                    $section->translateOrNew($locale)->{$field} = $translations[$index];
+                }
+                if ($template === 'faq') {
+                    $section->translateOrNew($locale)->description = 'Legacy FAQ description';
+                }
+            }
+            $page->sections->push($section);
+        }
+        $data = [
+            'heroImageUrl' => '', 'page' => $page, 'bags' => collect(), 'extraPrices' => [],
+            'sampleProducts' => [], 'testimonials' => collect([$review]), 'freeDeliveryMin' => null,
+        ];
+
+        foreach (['ar', 'en'] as $index => $locale) {
+            app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale($locale);
+            $html = view('landing.land', $data)->render();
+            foreach ($publicCopy as $values) {
+                foreach ($values as $translations) {
+                    $this->assertStringContainsString($translations[$index], $html);
+                }
+            }
+            $this->assertStringNotContainsString('Legacy FAQ description', $html);
+        }
+        app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale('ar');
+        $page->sections->firstWhere('template', 'pricing')->translate('ar')->description = '<p><br></p>';
+        $this->assertStringContainsString('عبّ الحقيبة بملابسك وادفع سعر ثابت يوفّر عليك، والقطع الزايدة بسعر رمزي', view('landing.land', $data)->render());
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
     }
 
