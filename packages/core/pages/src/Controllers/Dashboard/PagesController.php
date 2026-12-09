@@ -3,6 +3,7 @@
 namespace Core\Pages\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use Core\Blog\Services\BlogsService;
 use Core\Settings\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -64,6 +65,9 @@ class PagesController extends Controller
         $pageContactRequests = ($item?->slug === 'contact' && $request->user()?->can('dashboard.contact-requests.index'))
             ? ContactRequest::latest('id')->paginate(20, ['*'], 'contact_page')->withQueryString()
             : null;
+        $pageArticles = in_array($item?->slug, ['blog', 'blogs'], true) && $request->user()?->can('dashboard.blogs.index')
+            ? app(BlogsService::class)->pageEditorArticles()
+            : null;
 
         $canEditWebsitePageSettings = WebsitePageSettings::canEdit($request->user());
         $bagCatalog = in_array($item?->slug, ['home', 'pricing'], true) && $request->user()?->can('dashboard.products.edit')
@@ -77,7 +81,7 @@ class PagesController extends Controller
         }
 
 
-        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests','canEditWebsitePageSettings','websitePageSettings','bagCatalog')
+        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests','pageArticles','canEditWebsitePageSettings','websitePageSettings','bagCatalog')
             + $this->pagesService->hierarchy($item));
     }
 

@@ -56,7 +56,6 @@
             <div id="kt_content_container" class="container-fluid">
                 <!--begin::Card-->
                 <div class="card show-page">
-                    @include('pages::pages.pages.partials.child-pages')
 
             <div class="card">
                 <div class="card-body row">
@@ -171,6 +170,7 @@
         </div>
 
                 </div>
+                @include('pages::pages.pages.partials.child-pages')
                 <div class="card-footer">
                     <a href="{{ isset($parentPage) ? route('dashboard.pages.show', $parentPage->id).'#child-pages' : route('dashboard.pages.index') }}"
                         class="btn btn-secondary"><i class="fas fa-arrow-left"></i> {{ trans('Back') }}</a>

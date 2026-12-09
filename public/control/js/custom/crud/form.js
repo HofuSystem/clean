@@ -181,6 +181,11 @@ const fullToolbar = [
         disableSubmitButton(form);
       },
       success: function (response) {
+        const saveEvent = form.attr('data-save-event');
+        if (saveEvent) {
+          form.trigger(saveEvent, [response]);
+          return;
+        }
         Swal.fire({
           text: response.message,
           icon: "success",
@@ -284,7 +289,11 @@ const fullToolbar = [
         .replace(/\]/g, '') // Remove closing brackets
         .split('['); // Split by opening brackets
 
-      setNestedValue(formData, keys, $(this).find('.ql-editor').html());
+      const initialHtml = this.getAttribute('data-initial-html');
+      const value = initialHtml !== null && !this.hasAttribute('data-content-changed')
+        ? initialHtml
+        : $(this).find('.ql-editor').html();
+      setNestedValue(formData, keys, value);
     });
 
     return formData;
@@ -855,14 +864,14 @@ const fullToolbar = [
     }
     return `<div style="width: 25px; height: 25px; border-radius: 50%; background-color: ${color}; display: inline-block; vertical-align: middle; border: 1px solid #ddd; margin-right: 5px;"></div> <span>${color}</span>`;
   }
-  $(document).ready(function () {
+  function initializeCrudEditors(root) {
     var select2ArLanguage = {
       noResults: function () { return "لا توجد نتائج"; },
       searching: function () { return "جاري البحث..."; },
       inputTooShort: function () { return "الرجاء كتابة حروف أكثر للبحث"; },
       inputTooLong: function () { return "الرجاء تقليل عدد الحروف"; }
     };
-    $('.advance-select').each(function (index, element) {
+    $(root).find('.advance-select').not('.select2-hidden-accessible').each(function (index, element) {
       let emptyOptionText = $(this).find('option[value=""]').first().text().trim();
       let dataPlaceholder = $(this).attr('data-placeholder');
       let placeholderText = emptyOptionText || dataPlaceholder || "اختر من القائمة";
@@ -886,19 +895,27 @@ const fullToolbar = [
     });
 
     // Loop through all elements with the class 'editor-container'
-    document.querySelectorAll('.editor-container').forEach(function (container) {
+    root.querySelectorAll('.editor-container').forEach(function (container) {
       // Find the first inner div inside the container
       var editorElement = container.querySelector('div');
 
 
       // Initialize Quill for the editor element
-      if (editorElement) {
+      if (editorElement && !editorElement.classList.contains('ql-container')) {
         var quill = new Quill(editorElement, {
           theme: 'snow',
           modules: {
             toolbar: fullToolbar
           }
         });
+
+        if (editorElement.hasAttribute('data-initial-html')) {
+          quill.setContents(quill.clipboard.convert({ html: editorElement.dataset.initialHtml }), 'silent');
+          quill.on('text-change', function () { editorElement.setAttribute('data-content-changed', ''); });
+        }
+        if (editorElement.dataset.editorLabel) {
+          quill.root.setAttribute('aria-labelledby', editorElement.dataset.editorLabel);
+        }
 
         // Custom image handler
         var toolbar = quill.getModule('toolbar');
@@ -968,6 +985,13 @@ const fullToolbar = [
       }
     });
 
+  }
+  $(document).ready(function () {
+    initializeCrudEditors(document);
+  });
+  $(document).on('crud:initialize-editors', function (event, root) {
+    initializeCrudEditors(root);
+    if (typeof drawMediaCenters === 'function') drawMediaCenters($(root));
   });
   $(document).ready(function () {
     $('.map-container').each(function () {

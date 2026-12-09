@@ -113,6 +113,13 @@ class BlogsService
     public function totalCount(){
         return Blog::count();
     }
+
+    public function pageEditorArticles(): \Illuminate\Contracts\Pagination\Paginator
+    {
+        return Blog::with('translations:id,blog_id,locale,title')->latest('id')
+            ->simplePaginate(12, ['id', 'slug', 'status', 'published_at', 'created_at'], 'article_page');
+    }
+
     public function trashCount(){
         return Blog::onlyTrashed()->count();
     }

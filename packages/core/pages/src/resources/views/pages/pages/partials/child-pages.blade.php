@@ -6,36 +6,55 @@
             ? ($services ? 'صفحات الخدمات' : 'صفحات الأحياء والمناطق')
             : ($services ? 'Service pages' : 'Area and district pages');
     @endphp
-    <section id="child-pages" class="card-body border-bottom" aria-labelledby="child-pages-heading">
-        <h2 id="child-pages-heading" class="h5 mb-3" tabindex="-1">{{ $heading }}</h2>
-        <ul class="list-group list-group-flush">
-            @foreach ($childPages as $child)
-                @php($childTitle = $child->title ?: $child->slug)
-                <li class="list-group-item d-flex align-items-center flex-wrap justify-content-between gap-2 px-0">
-                    <div class="d-flex align-items-center flex-wrap gap-2">
-                        <span class="fw-semibold">{{ $childTitle }}</span>
-                        <span class="badge {{ $child->is_active ? 'bg-label-success' : 'bg-label-secondary' }}">
-                            {{ $child->is_active ? ($arabic ? 'نشطة' : 'Active') : ($arabic ? 'غير نشطة' : 'Inactive') }}
-                        </span>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        @can('dashboard.pages.show')
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ route('dashboard.pages.show', $child->id) }}"
-                                aria-label="{{ ($arabic ? 'عرض ' : 'View ').$childTitle }}">{{ $arabic ? 'عرض' : 'View' }}</a>
-                        @endcan
-                        @can('dashboard.pages.edit')
-                            <a class="btn btn-sm btn-outline-primary" href="{{ route('dashboard.pages.edit', $child->id) }}"
-                                aria-label="{{ ($arabic ? 'تعديل ' : 'Edit ').$childTitle }}">{{ $arabic ? 'تعديل' : 'Edit' }}</a>
-                        @endcan
-                        @can('dashboard.pages.delete')
-                            <button type="button" class="btn btn-sm btn-outline-danger" data-page-delete-url="{{ route('dashboard.pages.delete', $child->id) }}"
-                                aria-label="{{ ($arabic ? 'حذف ' : 'Delete ').$childTitle }}">{{ $arabic ? 'حذف' : 'Delete' }}</button>
-                        @endcan
-                    </div>
-                </li>
-            @endforeach
-        </ul>
-        <p id="child-pages-empty" class="text-muted mb-0" hidden>{{ $arabic ? 'لا توجد صفحات تابعة.' : 'There are no child pages.' }}</p>
+    <section id="child-pages" class="card-body border-top" aria-labelledby="child-pages-heading">
+        <h3 id="child-pages-heading" class="mb-3" tabindex="-1">{{ $heading }}</h3>
+        <div class="table-responsive">
+            <table class="table table-striped table-hover text-center align-middle mb-0" aria-labelledby="child-pages-heading">
+                <thead class="table-primary">
+                    <tr>
+                        <th scope="col" class="text-start">{{ trans('title') }}</th>
+                        <th scope="col">{{ trans('is active') }}</th>
+                        <th scope="col">{{ trans('Actions') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($childPages as $child)
+                        @php($childTitle = $child->title ?: $child->slug)
+                        <tr>
+                            <th scope="row" class="text-start">{{ $childTitle }}</th>
+                            <td>
+                                <span class="badge {{ $child->is_active ? 'bg-label-success' : 'bg-label-secondary' }}">
+                                    {{ $child->is_active ? ($arabic ? 'نشطة' : 'Active') : ($arabic ? 'غير نشطة' : 'Inactive') }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap justify-content-center gap-2">
+                                    @can('dashboard.pages.show')
+                                        <a class="btn-operation d-inline-flex align-items-center justify-content-center" href="{{ route('dashboard.pages.show', $child->id) }}"
+                                            title="{{ $arabic ? 'عرض' : 'View' }}" aria-label="{{ ($arabic ? 'عرض ' : 'View ').$childTitle }}">
+                                            <i class="fas fa-eye" aria-hidden="true"></i>
+                                        </a>
+                                    @endcan
+                                    @can('dashboard.pages.edit')
+                                        <a class="btn-operation d-inline-flex align-items-center justify-content-center" href="{{ route('dashboard.pages.edit', $child->id) }}"
+                                            title="{{ $arabic ? 'تعديل' : 'Edit' }}" aria-label="{{ ($arabic ? 'تعديل ' : 'Edit ').$childTitle }}">
+                                            <i class="fas fa-pencil-alt" aria-hidden="true"></i>
+                                        </a>
+                                    @endcan
+                                    @can('dashboard.pages.delete')
+                                        <button type="button" class="btn-operation" data-page-delete-url="{{ route('dashboard.pages.delete', $child->id) }}"
+                                            title="{{ $arabic ? 'حذف' : 'Delete' }}" aria-label="{{ ($arabic ? 'حذف ' : 'Delete ').$childTitle }}">
+                                            <i class="fas fa-trash" aria-hidden="true"></i>
+                                        </button>
+                                    @endcan
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        <p id="child-pages-empty" class="text-muted mb-0 mt-3" hidden>{{ $arabic ? 'لا توجد صفحات تابعة.' : 'There are no child pages.' }}</p>
     </section>
 
     @can('dashboard.pages.delete')
@@ -63,8 +82,8 @@
                             }
                         });
                         if (!response.ok || response.redirected) throw new Error('Could not delete page');
-                        button.closest('li').remove();
-                        const remaining = document.querySelector('#child-pages li');
+                        button.closest('tr').remove();
+                        const remaining = document.querySelector('#child-pages tbody tr');
                         document.getElementById('child-pages-empty').hidden = Boolean(remaining);
                         document.getElementById('child-pages-heading').focus();
                     } catch (_) {

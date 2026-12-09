@@ -54,16 +54,6 @@
             <div id="kt_content_container" class="container-fluid">
                 <!--begin::Card-->
                 <div class="card page-editor-card">
-                    @include('pages::pages.pages.partials.child-pages')
-                    @if (in_array($item?->slug ?? '', ['blog', 'blogs'], true))
-                        @can('dashboard.blogs.index')
-                            <div class="card-body border-bottom">
-                                <a class="btn btn-outline-primary" href="{{ route('dashboard.blogs.index') }}">
-                                    {{ app()->getLocale() === 'ar' ? 'إدارة المقالات' : 'Manage articles' }}
-                                </a>
-                            </div>
-                        @endcan
-                    @endif
 
                     <form class="form page-editor-form" method="POST" id="operation-form" data-id="{{ $item->id ?? null }}"
                         @if (isset($item)) action="{{ route('dashboard.pages.edit', $item->id) }}"
@@ -465,6 +455,10 @@
                             </div>
                         </div>
                     </form>
+                    @include('pages::pages.pages.partials.child-pages')
+                    @isset($pageArticles)
+                        @include('pages::pages.pages.partials.article-manager')
+                    @endisset
 
                     <div class="modal fade" id="pageContentPreview" tabindex="-1" aria-hidden="true" aria-labelledby="pageContentPreviewLabel">
                         <div class="modal-dialog modal-dialog-scrollable modal-lg">
@@ -986,7 +980,10 @@
     @endif
     <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/TableDnD/1.0.5/jquery.tablednd.js"></script>
-    <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261206-3"></script>
+    <script src="{{ asset('control') }}/js/custom/crud/form.js?v=20261209-article"></script>
+    @isset($pageArticles)
+        <script src="{{ asset('control/js/custom/blog-article-editor.js') }}?v=20261209" defer></script>
+    @endisset
     <script src="{{ asset('control/assets/vendor/libs/sortablejs/sortable.js') }}"></script>
     <script>
         $(document).ready(function() {

@@ -22,7 +22,11 @@ class BlogsController extends Controller
     use ApiResponse;
     public function __construct(protected BlogsService $blogsService,protected BlogCategoriesService $blogCategoriesService){}
 
-    public function index(){
+    public function index(Request $request){
+        if ($request->boolean('embedded')) {
+            return view('blog::pages.blogs.partials.article-rows', ['articles' => $this->blogsService->pageEditorArticles()]);
+        }
+
         $title      = trans('blog index');
         $screen     = 'blogs-index';
         $total      = $this->blogsService->totalCount();
@@ -35,10 +39,14 @@ class BlogsController extends Controller
 
     public function createOrEdit(Request $request,$id = null){
         $item       = isset($id)    ? $this->blogsService->get($id) : null;
+
+        if ($request->boolean('embedded')) {
+            return view('blog::pages.blogs.partials.article-form', ['item' => $item, 'embedded' => true]);
+        }
+
         $screen     = isset($item)  ? 'blog-edit'          : 'blog-create';
         $title      = isset($item)  ? trans("blog  edit")  : trans("blog  create");
 		$categories = $this->blogCategoriesService->selectable('id','title');
-
 
         return view('blog::pages.blogs.edit', compact('item','title','screen','categories') );
     }
