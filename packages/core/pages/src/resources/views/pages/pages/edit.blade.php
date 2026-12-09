@@ -75,10 +75,11 @@
         };
         if ($editorGroups) $editorGroups['other'] = ['أقسام أخرى', 'Other sections', []];
         $isHome = $pageSlug === 'home';
+        $homeSectionDefaults = [];
         if ($isHome) {
             $sectionsData = \Core\Pages\Services\HomepageSectionCopy::editorFields($item->sections ?? collect(), $sectionsData);
+            $homeSectionDefaults = \Core\Pages\Services\HomepageSectionCopy::editorDefaults($item->sections ?? collect());
         }
-        $homeSectionDefaults = $isHome ? \Core\Pages\Services\HomepageSectionCopy::DEFAULTS : [];
         $introFields = \Core\Pages\Services\WebsitePageIntroduction::fields($pageSlug);
         $introTemplate = \Core\Pages\Services\WebsitePageIntroduction::legacyTemplate($pageSlug);
         $introHasImage = in_array($pageSlug, ['home', 'gifts', 'app'], true);
@@ -182,10 +183,10 @@
                                                 @include('pages::pages.pages.partials.home-hero-list', ['kind' => 'home-hero-stat'])
                                             </div>
                                             <div class="page-group-resource" data-group="pricing" hidden>
-                                                @include('pages::pages.pages.partials.home-pricing-copy')
                                                 @if(isset($bagCatalog))
                                                     @include('pages::pages.pages.partials.bag-catalog')
                                                 @endif
+                                                @include('pages::pages.pages.partials.home-pricing-copy')
                                             </div>
                                             <div class="page-group-resource" data-group="closing" hidden>
                                                 @include('pages::pages.pages.partials.home-closing-editor')
@@ -371,7 +372,6 @@
                         <div class="card-footer">
                             <div class="row">
                                 <div class="col-lg-9 ml-lg-auto">
-                                    <button type="button" class="btn btn-light-primary mr-2" data-bs-toggle="modal" data-bs-target="#pageContentPreview">{{ app()->getLocale() === 'ar' ? 'معاينة المحتوى' : 'Preview content' }}</button>
                                     <button type="submit"
                                         class="btn btn-primary font-weight-bold mr-2">{{ $arabic ? 'حفظ الصفحة' : 'Save page' }}</button>
                                 </div>
@@ -382,22 +382,6 @@
                     @isset($pageArticles)
                         @include('pages::pages.pages.partials.article-manager')
                     @endisset
-
-                    <div class="modal fade" id="pageContentPreview" tabindex="-1" aria-hidden="true" aria-labelledby="pageContentPreviewLabel">
-                        <div class="modal-dialog modal-dialog-scrollable modal-lg">
-                            <div class="modal-content">
-                                <div class="modal-header">
-                                    <h2 class="modal-title fs-5" id="pageContentPreviewLabel">{{ app()->getLocale() === 'ar' ? 'معاينة المحتوى قبل الحفظ' : 'Preview content before saving' }}</h2>
-                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ app()->getLocale() === 'ar' ? 'إغلاق' : 'Close' }}"></button>
-                                </div>
-                                <div class="modal-body">
-                                    <p class="text-muted">{{ app()->getLocale() === 'ar' ? 'مراجعة نصوص الصفحة والأقسام باللغتين؛ قد يختلف تنسيقها في الموقع.' : 'Review page and section text in both languages; the website layout may differ.' }}</p>
-                                    <div id="pageContentPreviewBody"></div>
-                                </div>
-                                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ app()->getLocale() === 'ar' ? 'إغلاق' : 'Close' }}</button></div>
-                            </div>
-                        </div>
-                    </div>
 
                     @if ($hasContentSections)
                     <div class="modal fade" id="sectionsModal" aria-hidden="true" aria-labelledby="sectionsModalLabel"
@@ -921,44 +905,6 @@
             document.querySelectorAll('.page-legal-copy').forEach(editor => {
                 window.Quill?.find(editor)?.on('text-change', () => {
                     editor.closest('.page-legal-editor').dataset.cmsOmit = 'false';
-                });
-            });
-            $('#pageContentPreview').on('show.bs.modal', function () {
-                const container = document.getElementById('pageContentPreviewBody');
-                container.replaceChildren();
-                const addText = (parent, tag, value, className) => {
-                    const element = document.createElement(tag);
-                    element.textContent = value || '';
-                    if (className) element.className = className;
-                    parent.appendChild(element);
-                };
-                ['ar', 'en'].forEach(locale => {
-                    const language = document.createElement('section');
-                    language.dir = locale === 'ar' ? 'rtl' : 'ltr';
-                    language.className = 'border rounded p-4 mb-4';
-                    addText(language, 'h3', locale === 'ar' ? 'العربية' : 'English', 'fs-5');
-                    addText(language, 'h4', document.getElementById('title-' + locale)?.value, 'fs-6');
-                    addText(language, 'p', document.getElementById('subtitle-' + locale)?.value);
-                    addText(language, 'p', plainText(document.getElementById('description-' + locale)?.value));
-                    addText(language, 'p', document.querySelector('#legal-copy-' + locale + ' .ql-editor')?.textContent);
-                    const seoTitle = document.querySelector('#operation-form [name="translations[' + locale + '][meta_title]"]')?.value;
-                    const seoDescription = document.querySelector('#operation-form [name="translations[' + locale + '][meta_description]"]')?.value;
-                    if (seoTitle) addText(language, 'p', (locale === 'ar' ? 'عنوان نتائج البحث: ' : 'Search title: ') + seoTitle, 'mb-1 text-muted');
-                    if (seoDescription) addText(language, 'p', (locale === 'ar' ? 'وصف نتائج البحث: ' : 'Search description: ') + seoDescription, 'mb-1 text-muted');
-                    document.querySelectorAll('#page-sections-table tbody tr').forEach(row => {
-                        const data = $(row).data('data');
-                        const translation = data?.translations?.[locale];
-                        if (!translation) return;
-                        const section = document.createElement('div');
-                        section.className = 'border-top pt-3 mt-3';
-                        addText(section, 'strong', translation.title);
-                        if (translation.small_title) addText(section, 'p', translation.small_title, 'mb-1 text-muted');
-                        if (translation.description) addText(section, 'p', plainText(translation.description), 'mb-1');
-                        if (translation.link_text) addText(section, 'p', translation.link_text, 'mb-1');
-                        if (translation.steps_text) addText(section, 'p', translation.steps_text.split('|').join(' · '), 'mb-1');
-                        language.appendChild(section);
-                    });
-                    container.appendChild(language);
                 });
             });
             const updateServiceCardFields = () => $('.service-card-fields').toggleClass('d-none', $('#page_id-template').val() !== 'service-card');

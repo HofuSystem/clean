@@ -39,7 +39,8 @@ class PageSectionFieldsTest extends IsolatedAuditTestCase
         $fields = HomepageSectionCopy::editorFields(collect([$why, $journey]), ToolHelper::sectionsData());
 
         foreach ([
-            'pricing' => ['title', 'description'],
+            'order-modes' => ['title'],
+            'pricing' => ['title', 'small_title', 'description'],
             'why-us' => ['title', 'small_title', 'description'],
             'services' => ['title', 'small_title'],
             'app-features' => ['title', 'small_title'],

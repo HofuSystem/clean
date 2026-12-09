@@ -8,8 +8,8 @@ class HomepageSectionCopy
 {
     public const DEFAULTS = [
         'pricing' => [
-            'ar' => ['title' => 'الحقائب الاقتصادية', 'description' => 'عبّ الحقيبة بملابسك وادفع سعر ثابت يوفّر عليك، والقطع الزايدة بسعر رمزي'],
-            'en' => ['title' => 'Value laundry bags', 'description' => 'Fill the bag and pay one fixed price that saves you more, with extra items at a small fee'],
+            'ar' => ['title' => 'الحقائب الاقتصادية', 'small_title' => 'الأسعار', 'description' => 'عبّ الحقيبة بملابسك وادفع سعر ثابت يوفّر عليك، والقطع الزايدة بسعر رمزي'],
+            'en' => ['title' => 'Value laundry bags', 'small_title' => 'Pricing', 'description' => 'Fill the bag and pay one fixed price that saves you more, with extra items at a small fee'],
         ],
         'why-us' => [
             'ar' => ['title' => 'كلهم يغسلون... بس كلين ستيشن غير الكل', 'small_title' => 'ليش كلين ستيشن؟'],
@@ -37,17 +37,46 @@ class HomepageSectionCopy
         ],
     ];
 
+    public const PRICE_TABLE_DEFAULTS = [
+        'ar' => ['small_title' => 'أو بالقطعة، حسب الخدمة', 'description' => 'قائمة الأسعار كاملة'],
+        'en' => ['small_title' => 'Or per item, by service', 'description' => 'Full price list'],
+    ];
+
+    public static function editorDefaults(Collection $sections): array
+    {
+        $defaults = self::DEFAULTS;
+        $legacyPricing = $sections->firstWhere('template', 'home-pricing-copy');
+
+        foreach (['ar', 'en'] as $locale) {
+            $defaults['pricing'][$locale]['small_title'] = self::pricingSubtitle($locale, null, $legacyPricing?->translate($locale, false)?->title);
+        }
+
+        return $defaults;
+    }
+
+    public static function pricingSubtitle(string $locale, ?string $subtitle, ?string $legacyTitle): string
+    {
+        return $subtitle ?: ($legacyTitle ?: self::DEFAULTS['pricing'][$locale]['small_title']);
+    }
+
+    public static function priceTableLinkLabel(string $locale, ?string $label): string
+    {
+        $text = trim(preg_replace('/\s*[←→]\s*$/u', '', $label ?? '') ?? '');
+
+        return $text ?: self::PRICE_TABLE_DEFAULTS[$locale]['description'];
+    }
+
     public static function editorFields(Collection $sections, array $templates): array
     {
         $fields = [
-            'pricing' => ['title', 'description'],
+            'pricing' => ['title', 'small_title', 'description'],
             'testimonials' => ['title', 'small_title', 'description'],
             'faq' => ['title'],
             'home-mobile-cta' => ['title', 'small_title'],
         ];
 
         foreach (['order-modes', 'why-us', 'services', 'app-features'] as $template) {
-            $fields[$template] = ['title', 'small_title'];
+            $fields[$template] = $template === 'order-modes' ? ['title'] : ['title', 'small_title'];
             $section = $sections->firstWhere('template', $template);
 
             if ($section?->translations->contains(fn ($translation) => self::hasDescription($translation->description))) {

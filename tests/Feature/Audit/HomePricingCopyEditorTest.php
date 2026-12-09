@@ -3,6 +3,7 @@
 namespace Tests\Feature\Audit;
 
 use Core\Pages\Models\Section;
+use Core\Pages\Services\HomepageSectionCopy;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Blade;
@@ -36,6 +37,14 @@ class HomePricingCopyEditorTest extends IsolatedAuditTestCase
         $html = view('pages::pages.pages.partials.home-pricing-copy', compact('item'))->render();
         $this->assertStringContainsString('تفاصيل الأسعار', $html);
         $this->assertStringContainsString('data-id="12"', $html);
+        $this->assertStringContainsString('type="hidden" data-field="title" data-locale="ar" value="عرض جديد"', $html);
+        $this->assertStringNotContainsString('الشارة أعلى العنوان', $html);
+        $this->assertStringNotContainsString('Full price list →', $html);
+
+        $defaults = HomepageSectionCopy::editorDefaults($item->sections);
+        $this->assertSame('عرض جديد', $defaults['pricing']['ar']['small_title']);
+        $this->assertSame('New offer', $defaults['pricing']['en']['small_title']);
+        $this->assertSame('قائمة الأسعار كاملة', HomepageSectionCopy::priceTableLinkLabel('ar', 'قائمة الأسعار كاملة ←'));
     }
 
     public function test_public_pricing_text_uses_saved_copy_and_escapes_it(): void
@@ -44,7 +53,7 @@ class HomePricingCopyEditorTest extends IsolatedAuditTestCase
         $line = collect(explode("\n", $view))->first(fn ($line) => str_contains($line, "home-pricing-copy')?->description"));
         $this->assertNotNull($line);
         $homeCopy = fn ($template) => (object) ['description' => '<script>alert(1)</script>'];
-        $html = Blade::render($line, ['homeCopy' => $homeCopy, 'isRtl' => true]);
+        $html = Blade::render("@php use Core\\Pages\\Services\\HomepageSectionCopy; @endphp\n".$line, ['homeCopy' => $homeCopy, 'isRtl' => true, 'lang' => 'ar']);
         $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $html);
         $this->assertStringNotContainsString('<script>', $html);
     }

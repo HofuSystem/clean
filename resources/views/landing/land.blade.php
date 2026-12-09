@@ -668,7 +668,7 @@ p,q,li,.desc,.fit{text-wrap:balance}
 
 .ptbl{margin-top:24px;border:1px solid var(--line);border-radius:18px;overflow:hidden}
 .ptbl .cap{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;background:var(--bg-2);font-size:14px;font-weight:600}
-.ptbl .cap a{font-size:13px;font-weight:600;color:var(--blue);min-height:48px;display:inline-flex;align-items:center;padding:4px 8px}
+.ptbl .cap a{font-size:13px;font-weight:600;color:var(--blue);min-height:48px;display:inline-flex;align-items:center;gap:.3em;padding:4px 8px}
 .ptbl table{width:100%;border-collapse:collapse;font-size:14px}
 .ptbl th{font-weight:500;color:var(--muted);font-size:12px;text-align:center;padding:10px 8px;border-bottom:1px solid var(--line)}
 .ptbl th:first-child,.ptbl td:first-child{text-align:start;padding-inline-start:18px}
@@ -1230,7 +1230,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <!-- Prices Section (Economy Bags + Per Piece) -->
   <section class="pricing-section" id="pricing">
     <div class="wrap">
-      <span class="kicker">{{ $homeCopy('home-pricing-copy')?->title ?: ($isRtl ? 'الأسعار' : 'Pricing') }}</span>
+      <span class="kicker">{{ HomepageSectionCopy::pricingSubtitle($lang, $homeCopy('pricing')?->small_title, $homeCopy('home-pricing-copy')?->title) }}</span>
       <h2>{{ $homeSectionText('pricing', 'title') }}</h2>
       <div class="sub">{!! $homeSectionText('pricing', 'description') !!}</div>
 
@@ -1256,8 +1256,8 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       <!-- Dynamic Per-Piece Table from Backend (5 Sample Items) -->
       <div class="ptbl">
         <div class="cap">
-          <span>{{ $homeCopy('home-pricing-copy')?->small_title ?: ($isRtl ? 'أو بالقطعة، حسب الخدمة' : 'Or per item, by service') }}</span>
-          <a href="{{ route('pricing') }}">{{ $homeCopy('home-pricing-copy')?->description ?: ($isRtl ? 'قائمة الأسعار كاملة ←' : 'Full price list →') }}</a>
+          <span>{{ $homeCopy('home-pricing-copy')?->small_title ?: HomepageSectionCopy::PRICE_TABLE_DEFAULTS[$lang]['small_title'] }}</span>
+          <a href="{{ route('pricing') }}"><span>{{ HomepageSectionCopy::priceTableLinkLabel($lang, $homeCopy('home-pricing-copy')?->description) }}</span><span aria-hidden="true">{{ $isRtl ? '←' : '→' }}</span></a>
         </div>
         <table aria-label="{{ $isRtl ? 'جدول عينات أسعار القطع' : 'Sample per-item pricing table' }}">
           <thead>

@@ -99,6 +99,7 @@ class WebsitePageEditorLayoutTest extends IsolatedAuditTestCase
             }
             $this->assertStringContainsString('name="is_active"', $html, $slug);
             $this->assertStringContainsString('name="translations[ar][meta_title]"', $html, $slug);
+            $this->assertStringNotContainsString('pageContentPreview', $html, $slug);
             if ($fields) {
                 foreach (['small_title', 'description'] as $field) {
                     $this->assertSame(in_array($field, $fields, true), str_contains($html, 'name="page_introduction[ar]['.$field.']"'), $slug);

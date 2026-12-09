@@ -76,7 +76,11 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $page->setRelation('sections', new Collection);
         $review = (new Testimonial)->setRelation('translations', new Collection);
         $publicCopy = [
-            'pricing' => ['description' => ['وصف الحقائب من المحرّر', 'Bags description from the editor']],
+            'pricing' => [
+                'small_title' => ['أسعار الحقائب للعائلات', 'Family bag prices'],
+                'description' => ['وصف الحقائب من المحرّر', 'Bags description from the editor'],
+            ],
+            'home-pricing-copy' => ['title' => ['شارة الأسعار القديمة', 'Old pricing label']],
             'why-us' => ['small_title' => ['عنوان لماذا الفرعي', 'Custom why subtitle']],
             'services' => ['small_title' => ['عنوان الرحلة الفرعي', 'Custom journey subtitle']],
             'app-features' => ['small_title' => ['عنوان التطبيق الفرعي', 'Custom app subtitle']],
@@ -104,12 +108,19 @@ class SeoOutputTest extends IsolatedAuditTestCase
         foreach (['ar', 'en'] as $index => $locale) {
             app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale($locale);
             $html = view('landing.land', $data)->render();
-            foreach ($publicCopy as $values) {
+            foreach ($publicCopy as $template => $values) {
                 foreach ($values as $translations) {
-                    $this->assertStringContainsString($translations[$index], $html);
+                    if ($template === 'home-pricing-copy') {
+                        $this->assertStringNotContainsString($translations[$index], $html);
+                    } else {
+                        $this->assertStringContainsString($translations[$index], $html);
+                    }
                 }
             }
             $this->assertStringNotContainsString('Legacy FAQ description', $html);
+            $pricing = $page->sections->firstWhere('template', 'pricing')->translate($locale);
+            $pricing->small_title = null;
+            $this->assertStringContainsString($publicCopy['home-pricing-copy']['title'][$index], view('landing.land', $data)->render());
         }
         app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale('ar');
         $page->sections->firstWhere('template', 'pricing')->translate('ar')->description = '<p><br></p>';
