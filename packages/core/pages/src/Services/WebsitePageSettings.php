@@ -13,6 +13,8 @@ class WebsitePageSettings
         ],
         'coverage' => ['website_pickup_window_ar', 'website_pickup_window_en'],
         'riyadh' => ['website_pickup_window_ar', 'website_pickup_window_en'],
+        'privacy' => ['policy_ar', 'policy_en'],
+        'terms' => ['terms_ar', 'terms_en'],
     ];
 
     public static function keys(string $slug): array

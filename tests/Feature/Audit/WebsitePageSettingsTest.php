@@ -41,6 +41,21 @@ class WebsitePageSettingsTest extends IsolatedAuditTestCase
         $this->assertStringNotContainsString('<input', $denied);
     }
 
+    public function test_legal_editors_use_only_the_existing_settings_owned_by_the_page(): void
+    {
+        $policy = ['policy_ar' => '<p>سياسة الخصوصية</p>'];
+        $terms = ['terms_en' => '<p>Terms and conditions</p>'];
+        $this->assertSame($policy, WebsitePageSettings::allowedValues('privacy', $policy));
+        $this->assertSame($terms, WebsitePageSettings::allowedValues('terms', $terms));
+        $denied = view('pages::pages.pages.partials.legal-copy-editor', [
+            'pageSlug' => 'privacy', 'arabic' => true, 'canEditWebsitePageSettings' => false,
+        ])->render();
+        $this->assertStringNotContainsString('website_page_settings[', $denied);
+
+        $this->expectException(ValidationException::class);
+        WebsitePageSettings::allowedValues('privacy', $terms);
+    }
+
     public function test_settings_save_requires_general_settings_permission(): void
     {
         $service = Mockery::mock(PagesService::class);

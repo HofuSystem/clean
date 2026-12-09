@@ -1,7 +1,83 @@
 @extends('admin::layouts.dashboard')
 @section('content')
     @php
+        $arabic = app()->isLocale('ar');
+        $pageSlug = $item?->slug ?? '';
         $isBlogIndex = $item?->isBlogIndex() ?? false;
+        $legalPage = in_array($pageSlug, ['privacy', 'terms'], true);
+        $districtPage = str_starts_with($pageSlug, 'riyadh/') &&
+            isset(\App\Support\WebsiteRiyadhDistricts::content()[substr($pageSlug, 7)]);
+        $hasContentSections = !$isBlogIndex && !$legalPage && !$districtPage;
+        $editorGroups = match ($pageSlug) {
+            'gifts' => [
+                'intro' => ['المقدمة', 'Introduction', ['gifts-hero'], 'gifts-hero'],
+                'collections' => ['تشكيلتنا', 'Collections', ['gifts-collections', 'gifts-collection-bouquet', 'gifts-collection-vase', 'gift-collection-item'], 'gifts-collections'],
+                'occasions' => ['المناسبات', 'Occasions', ['gifts-occasions', 'gift-occasion-item'], 'gifts-occasions'],
+                'benefits' => ['مميزات الإهداء والمواعيد', 'Gift features and times', ['gifts-benefits', 'gift-benefit-item', 'gift-delivery-item', 'gift-slot-item'], 'gifts-benefits'],
+                'steps' => ['خطوات الطلب', 'Ordering steps', ['gifts-steps', 'gift-step-item'], 'gifts-steps'],
+                'faq' => ['الأسئلة الشائعة', 'FAQs', ['gifts-faq', 'gift-faq-item'], 'gifts-faq'],
+                'cta' => ['الرسالة الختامية', 'Closing message', ['gifts-cta']],
+            ],
+            'home' => [
+                'intro' => ['المقدمة', 'Introduction', ['hero', 'home-hero-stat', 'home-hero-fact'], 'hero'],
+                'orders' => ['طرق الطلب', 'Ordering methods', ['order-modes', 'home-order-item'], 'order-modes'],
+                'pricing' => ['الحقائب الاقتصادية', 'Laundry bags', ['pricing', 'home-pricing-copy']],
+                'why' => ['لماذا كلين ستيشن', 'Why Clean Station', ['why-us', 'home-why-item'], 'why-us'],
+                'journey' => ['رحلة العناية', 'Care journey', ['services', 'home-journey-item'], 'services'],
+                'stats' => ['الإحصائيات', 'Statistics', ['home-stat-item', 'home-duration-stat']],
+                'app' => ['التطبيق', 'App', ['app-features', 'home-app-item'], 'app-features'],
+                'reviews' => ['آراء العملاء', 'Testimonials', ['testimonials']],
+                'faq' => ['الأسئلة الشائعة', 'FAQs', ['faq', 'home-faq-item'], 'faq'],
+                'closing' => ['البطاقة الختامية', 'Closing banner', ['home-closing-cta']],
+                'cta' => ['رسالة الجوال', 'Mobile message', ['home-mobile-cta']],
+            ],
+            'b2b' => [
+                'intro' => ['المقدمة وقطاعات الأعمال', 'Introduction and sectors', ['b2b'], 'b2b'],
+                'lms' => ['نظام إدارة الغسيل', 'Laundry management', ['b2b-lms-copy', 'b2b-lms-feature-item'], 'b2b-lms-copy'],
+                'demo' => ['نموذج لوحة الأعمال', 'Dashboard example', ['b2b-demo-copy', 'b2b-demo-metric', 'b2b-demo-batch'], 'b2b-demo-copy'],
+                'hosts' => ['مضيفو الشقق', 'Apartment hosts', ['b2b-host-copy', 'b2b-host-demo-copy', 'b2b-host-feature-item'], 'b2b-host-copy'],
+                'contract' => ['طلب عقد الأعمال', 'Business contract', ['b2b-contract-item']],
+            ],
+            'pricing' => [
+                'intro' => ['المقدمة والمميزات', 'Introduction and highlights', ['pricing', 'pricing-highlight-item'], 'pricing'],
+                'delivery' => ['الاستلام والتوصيل', 'Pickup and delivery', ['pricing-policy-copy', 'pricing-slots-copy', 'pricing-slot-item']],
+                'carpets' => ['حاسبة السجاد', 'Carpet calculator', ['pricing-carpet-copy']],
+                'bags' => ['الحقائب والقطع الإضافية', 'Bags and extra items', ['pricing-extra-bag-copy']],
+            ],
+            'coverage', 'riyadh' => [
+                'intro' => ['المقدمة والمميزات', 'Introduction and highlights', ['coverage', 'coverage-highlight-item'], 'coverage'],
+                'areas' => ['المدن والأحياء', 'Cities and districts', ['coverage-soon', 'coverage-soon-tab', 'coverage-not-found']],
+                'cta' => ['الرسالة الختامية', 'Closing message', ['coverage-bottom-copy']],
+            ],
+            'services' => [
+                'intro' => ['المقدمة وبطاقات الخدمات', 'Introduction and service cards', ['services', 'service-card'], 'services'],
+                'pages' => ['صفحات الخدمات', 'Service pages', []],
+            ],
+            'faq' => [
+                'intro' => ['الأسئلة الشائعة', 'FAQs', ['faq'], 'faq'],
+            ],
+            'why-us' => [
+                'intro' => ['لماذا تختارنا والمقارنة', 'Why choose us and comparison', ['why-us'], 'why-us'],
+            ],
+            'app' => [
+                'intro' => ['مقدمة التطبيق', 'App introduction', ['app-features'], 'app-features'],
+                'features' => ['بطاقات التطبيق', 'App feature cards', []],
+            ],
+            'contact' => [
+                'intro' => ['مقدمة التواصل', 'Contact introduction', ['contact'], 'contact'],
+                'requests' => ['طلبات الاتصال', 'Contact requests', []],
+            ],
+            default => in_array($pageSlug, \App\Support\WebsiteServicePages::SLUGS, true)
+                ? [
+                    'items' => ['القطع المناسبة', 'Suitable items', ['service-item']],
+                    'content' => ['فقرات الخدمة', 'Service descriptions', ['service-section']],
+                    'faq' => ['أسئلة الخدمة', 'Service FAQs', ['service-faq']],
+                ]
+                : [],
+        };
+        if ($editorGroups) $editorGroups['other'] = ['أقسام أخرى', 'Other sections', []];
+        $copyInSettings = $legalPage || ($pageSlug !== 'why-us' && isset($editorGroups['intro'][3]) &&
+            $item?->sections->contains('template', $editorGroups['intro'][3]));
     @endphp
     <!--end::Header-->
     <!--begin::Content-->
@@ -70,241 +146,31 @@
 
                             @if ($isBlogIndex)
                                 <input type="hidden" name="slug" value="{{ $item->slug }}">
-                            @else
-                            <div class="form-group mb-3 col-12 col-xl-6">
-                                <label class="required" for="slug">{{ trans('slug') }}</label>
-                                <input type="text" name="slug" class="form-control "
-                                    placeholder="{{ trans('Enter slug') }} "
-                                    value="@if (isset($item)) {{ $item->slug }} @endif">
-
-                            </div>
                             @endif
-
-                            <div class="col-12 mt-3">
-                                <ul class="nav nav-tabs page-main-language-tabs" role="tablist">
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link active" id="page-main-ar-tab" data-bs-toggle="tab" data-bs-target="#page-main-ar" type="button" role="tab" aria-controls="page-main-ar" aria-selected="true">العربية</button>
-                                    </li>
-                                    <li class="nav-item" role="presentation">
-                                        <button class="nav-link" id="page-main-en-tab" data-bs-toggle="tab" data-bs-target="#page-main-en" type="button" role="tab" aria-controls="page-main-en" aria-selected="false">English</button>
-                                    </li>
-                                </ul>
-                                <div class="tab-content mt-3">
-                                    @foreach (['ar', 'en'] as $locale)
-                                        <div class="tab-pane fade {{ $locale === 'ar' ? 'show active' : '' }}" id="page-main-{{ $locale }}" role="tabpanel" aria-labelledby="page-main-{{ $locale }}-tab">
-                                            <div class="row g-3">
-                                                @if ($isBlogIndex)
-                                                    @php
-                                                        $introduction = $item->blogIntroduction($locale);
-                                                    @endphp
-                                                    <div class="form-group mb-3 col-12">
-                                                        <label class="required" for="title-{{ $locale }}">{{ app()->isLocale('ar') ? 'العنوان الرئيسي' : 'Main heading' }}</label>
-                                                        <input id="title-{{ $locale }}" type="text" name="blog_intro[{{ $locale }}][title]" class="form-control"
-                                                            maxlength="255" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" value="{{ old("blog_intro.$locale.title", $introduction['title']) }}">
-                                                    </div>
-                                                    <div class="form-group mb-3 col-12">
-                                                        <label for="description-{{ $locale }}">{{ app()->isLocale('ar') ? 'العنوان الفرعي' : 'Subtitle' }}</label>
-                                                        <input id="description-{{ $locale }}" type="text" name="blog_intro[{{ $locale }}][subtitle]" class="form-control"
-                                                            maxlength="255" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" value="{{ old("blog_intro.$locale.subtitle", $introduction['subtitle']) }}">
-                                                    </div>
-                                                @else
-                                                <div class="form-group mb-3 col-12">
-                                                    <label class="required" for="title-{{ $locale }}">{{ trans('title') }}</label>
-                                                    <input id="title-{{ $locale }}" type="text" name="translations[{{ $locale }}][title]" class="form-control" placeholder="{{ trans('Enter title') }}" value="{{ old("translations.$locale.title", $item?->translate($locale)?->title) }}">
-                                                </div>
-                                                <div class="form-group mb-3 col-12">
-                                                    <label for="description-{{ $locale }}">{{ trans('description') }}</label>
-                                                    <textarea id="description-{{ $locale }}" rows="4" name="translations[{{ $locale }}][description]" class="form-control" placeholder="{{ trans('Enter description') }}">{{ old("translations.$locale.description", $item?->translate($locale)?->description) }}</textarea>
-                                                </div>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    @endforeach
+                            @unless ($copyInSettings)
+                                @include('pages::pages.pages.partials.page-main-copy')
+                            @endunless
+                            @if ($legalPage)
+                                <div class="col-12">
+                                    @include('pages::pages.pages.partials.legal-copy-editor')
                                 </div>
-                            </div>
-                            @if ($isBlogIndex)
-                                <details class="col-12 gift-advanced-settings">
-                                    <summary>{{ app()->isLocale('ar') ? 'إعدادات الصفحة والبحث والمشاركة' : 'Page, search and sharing settings' }}</summary>
-                                    <div class="row mt-3">
                             @endif
-                            <div class="form-group mb-3 col-12 col-xl-6">
-                                <label class="required" for="image">{{ trans('image') }}</label>
-                                <div class="media-center-group form-control" data-max="1" data-type="image">
-                                    <input type="text" hidden="hidden" class="form-control" name="image"
-                                        value="{{ old('image', $item->image ?? null) }}">
-                                    <button type="button" class="btn btn-secondary media-center-load"
-                                        style="margin-top: 10px;"><i class="fa fa-file-upload"></i></button>
-                                    <div class="input-gallery"></div>
-                                </div>
-                            </div>
-
-                            <div class="form-group mb-3 col-12 col-xl-6">
-                                <div class="form-check form-switch">
-                                    <input class="form-check-input" type="checkbox" id="is_active" name="is_active"
-                                        @checked(isset($item) and $item->is_active)>
-                                    <label class="form-check-label" for="is_active">{{ trans('is active') }}</label>
-                                </div>
-
-                            </div>
-
-                            <div class="col-12 mt-3">
-                                @if (($item?->slug ?? '') === 'gifts')
-                                    <details class="gift-advanced-settings">
-                                        <summary>{{ app()->getLocale() === 'ar' ? 'إعدادات البحث والمشاركة' : 'Search and sharing settings' }}</summary>
-                                @endif
-                                <div class="card page-seo-card border border-dashed border-primary-subtle">
-                                    <div class="card-header py-2">
-                                        <div>
-                                            <h3 class="card-title mb-1">إعدادات الظهور في البحث والمشاركة</h3>
-                                            <div class="text-muted">تحكم مستقل بعنوان ووصف وصورة نتائج البحث، وببيانات معاينة الرابط عند مشاركته.</div>
-                                        </div>
-                                    </div>
-                                    <div class="card-body p-3">
-                                        <ul class="nav nav-tabs nav-line-tabs mb-3 fs-6" role="tablist">
-                                            <li class="nav-item" role="presentation">
-                                                <button class="nav-link active" id="page-seo-ar-tab" data-bs-toggle="tab" data-bs-target="#page-seo-ar" type="button" role="tab" aria-selected="true">العربية</button>
-                                            </li>
-                                            <li class="nav-item" role="presentation">
-                                                <button class="nav-link" id="page-seo-en-tab" data-bs-toggle="tab" data-bs-target="#page-seo-en" type="button" role="tab" aria-selected="false">English</button>
-                                            </li>
-                                        </ul>
-                                        <div class="tab-content">
-                                            @foreach (['ar', 'en'] as $locale)
-                                                @php $pageTranslation = $item?->translate($locale); @endphp
-                                                <div class="tab-pane fade {{ $locale === 'ar' ? 'show active' : '' }}" id="page-seo-{{ $locale }}" role="tabpanel">
-                                                    <div class="row g-3">
-                                                        <div class="col-12 col-xl-6">
-                                                            <h4 class="mb-3">نتائج البحث في Google</h4>
-                                                            <div class="mb-3">
-                                                                <label class="form-label">عنوان SEO</label>
-                                                                <input type="text" name="translations[{{ $locale }}][meta_title]" class="form-control" maxlength="500" value="{{ old("translations.$locale.meta_title", $pageTranslation?->meta_title) }}">
-                                                            </div>
-                                                            <div class="mb-3">
-                                                                <label class="form-label">وصف SEO</label>
-                                                                <textarea name="translations[{{ $locale }}][meta_description]" class="form-control" rows="3" maxlength="1000">{{ old("translations.$locale.meta_description", $pageTranslation?->meta_description) }}</textarea>
-                                                            </div>
-                                                            <div>
-                                                                <label class="form-label">صورة نتائج البحث</label>
-                                                                <div class="media-center-group form-control" data-max="1" data-type="image">
-                                                                    <input type="text" hidden name="translations[{{ $locale }}][seo_image]" value="{{ old("translations.$locale.seo_image", $pageTranslation?->seo_image) }}">
-                                                                    <button type="button" class="btn btn-secondary media-center-load mt-2"><i class="fa fa-file-upload"></i></button>
-                                                                    <div class="input-gallery"></div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div class="col-12 col-xl-6">
-                                                            <h4 class="mb-3">معاينة الرابط عند المشاركة</h4>
-                                                            <div class="mb-3">
-                                                                <label class="form-label">عنوان المشاركة</label>
-                                                                <input type="text" name="translations[{{ $locale }}][social_share_title]" class="form-control" maxlength="500" value="{{ old("translations.$locale.social_share_title", $pageTranslation?->social_share_title ?: ($pageTranslation?->meta_title ?: $pageTranslation?->title)) }}">
-                                                            </div>
-                                                            <div class="mb-3">
-                                                                <label class="form-label">وصف المشاركة</label>
-                                                                <textarea name="translations[{{ $locale }}][social_share_description]" class="form-control" rows="3" maxlength="1000">{{ old("translations.$locale.social_share_description", $pageTranslation?->social_share_description ?: ($pageTranslation?->meta_description ?: $pageTranslation?->description)) }}</textarea>
-                                                            </div>
-                                                            <div>
-                                                                <label class="form-label">صورة المشاركة</label>
-                                                                <div class="media-center-group form-control" data-max="1" data-type="image">
-                                                                    <input type="text" hidden name="translations[{{ $locale }}][social_share_image]" value="{{ old("translations.$locale.social_share_image", $pageTranslation?->social_share_image ?: ($pageTranslation?->seo_image ?: ($item?->image))) }}">
-                                                                    <button type="button" class="btn btn-secondary media-center-load mt-2"><i class="fa fa-file-upload"></i></button>
-                                                                    <div class="input-gallery"></div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            @endforeach
-                                        </div>
-                                    </div>
-                                </div>
-                                @if (($item?->slug ?? '') === 'gifts')</details>@endif
-                            </div>
-                            @if ($isBlogIndex)
-                                    </div>
-                                </details>
-                            @endif
-                            @if (($item?->slug ?? '') === 'app')
-                                @can('dashboard.features.index')
-                                    <div class="col-12 mb-4">@include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageAppFeatures, 'featureMode' => 'b2c'])</div>
-                                @endcan
-                            @endif
-                            @if (($item?->slug ?? '') === 'contact')
-                                @can('dashboard.contact-requests.index')
-                                    <div class="col-12 mb-4">@include('pages::pages.pages.partials.contact-inbox', ['pageContactRequests' => $pageContactRequests])</div>
-                                @endcan
-                            @endif
-                            @unless ($isBlogIndex)
-                            <div class="form-group mb-3 col-md-12">
-                                <div class="mt-3 items-container" data-items-on       =   "page_id"
-                                    data-items-name     =   "sections" data-items-from     =   "sections">
-
-                                    <h3>{{ trans('sections') }}</h3>
-                                    @php
-                                        $editorGroups = match ($item?->slug ?? '') {
-                                            'gifts' => [
-                                                'intro' => ['المقدمة', 'Introduction', ['gifts-hero']],
-                                                'collections' => ['تشكيلتنا', 'Collections', ['gifts-collections', 'gifts-collection-bouquet', 'gifts-collection-vase', 'gift-collection-item'], 'gifts-collections'],
-                                                'occasions' => ['المناسبات', 'Occasions', ['gifts-occasions', 'gift-occasion-item'], 'gifts-occasions'],
-                                                'benefits' => ['مميزات الإهداء والمواعيد', 'Gift features and times', ['gifts-benefits', 'gift-benefit-item', 'gift-delivery-item', 'gift-slot-item'], 'gifts-benefits'],
-                                                'steps' => ['خطوات الطلب', 'Ordering steps', ['gifts-steps', 'gift-step-item'], 'gifts-steps'],
-                                                'faq' => ['الأسئلة الشائعة', 'FAQs', ['gifts-faq', 'gift-faq-item'], 'gifts-faq'],
-                                                'cta' => ['الرسالة الختامية', 'Closing message', ['gifts-cta']],
-                                            ],
-                                            'home' => [
-                                                'intro' => ['المقدمة', 'Introduction', ['hero', 'home-hero-stat', 'home-hero-fact']],
-                                                'orders' => ['طرق الطلب', 'Ordering methods', ['order-modes', 'home-order-item'], 'order-modes'],
-                                                'pricing' => ['الحقائب الاقتصادية', 'Laundry bags', ['pricing', 'home-pricing-copy']],
-                                                'why' => ['لماذا كلين ستيشن', 'Why Clean Station', ['why-us', 'home-why-item'], 'why-us'],
-                                                'journey' => ['رحلة العناية', 'Care journey', ['services', 'home-journey-item'], 'services'],
-                                                'stats' => ['الإحصائيات', 'Statistics', ['home-stat-item', 'home-duration-stat']],
-                                                'app' => ['التطبيق', 'App', ['app-features', 'home-app-item'], 'app-features'],
-                                                'reviews' => ['آراء العملاء', 'Testimonials', ['testimonials']],
-                                                'faq' => ['الأسئلة الشائعة', 'FAQs', ['faq', 'home-faq-item'], 'faq'],
-                                                'closing' => ['البطاقة الختامية', 'Closing banner', ['home-closing-cta']],
-                                                'cta' => ['رسالة الجوال', 'Mobile message', ['home-mobile-cta']],
-                                            ],
-                                            'b2b' => [
-                                                'intro' => ['المقدمة وقطاعات الأعمال', 'Introduction and sectors', ['b2b']],
-                                                'lms' => ['نظام إدارة الغسيل', 'Laundry management', ['b2b-lms-copy', 'b2b-lms-feature-item'], 'b2b-lms-copy'],
-                                                'demo' => ['نموذج لوحة الأعمال', 'Dashboard example', ['b2b-demo-copy', 'b2b-demo-metric', 'b2b-demo-batch'], 'b2b-demo-copy'],
-                                                'hosts' => ['مضيفو الشقق', 'Apartment hosts', ['b2b-host-copy', 'b2b-host-demo-copy', 'b2b-host-feature-item'], 'b2b-host-copy'],
-                                                'contract' => ['طلب عقد الأعمال', 'Business contract', ['b2b-contract-item']],
-                                            ],
-                                            'pricing' => [
-                                                'intro' => ['المقدمة والمميزات', 'Introduction and highlights', ['pricing', 'pricing-highlight-item'], 'pricing'],
-                                                'delivery' => ['الاستلام والتوصيل', 'Pickup and delivery', ['pricing-policy-copy', 'pricing-slots-copy', 'pricing-slot-item']],
-                                                'carpets' => ['حاسبة السجاد', 'Carpet calculator', ['pricing-carpet-copy']],
-                                                'bags' => ['الحقائب والقطع الإضافية', 'Bags and extra items', ['pricing-extra-bag-copy']],
-                                            ],
-                                            'coverage', 'riyadh' => [
-                                                'intro' => ['المقدمة والمميزات', 'Introduction and highlights', ['coverage', 'coverage-highlight-item'], 'coverage'],
-                                                'areas' => ['المدن والأحياء', 'Cities and districts', ['coverage-soon', 'coverage-soon-tab', 'coverage-not-found']],
-                                                'cta' => ['الرسالة الختامية', 'Closing message', ['coverage-bottom-copy']],
-                                            ],
-                                            'services' => [
-                                                'intro' => ['المقدمة والخدمات', 'Introduction and services', ['services', 'service-card'], 'services'],
-                                            ],
-                                            'faq' => [
-                                                'intro' => ['الأسئلة الشائعة', 'FAQs', ['faq'], 'faq'],
-                                            ],
-                                            'why-us' => [
-                                                'intro' => ['لماذا تختارنا والمقارنة', 'Why choose us and comparison', ['why-us'], 'why-us'],
-                                            ],
-                                            default => in_array($item?->slug ?? '', \App\Support\WebsiteServicePages::SLUGS, true)
-                                                ? ['content' => ['محتوى الخدمة', 'Service content', ['service-item', 'service-section', 'service-faq']]]
-                                                : [],
-                                        };
-                                        if ($editorGroups) $editorGroups['other'] = ['أقسام أخرى', 'Other sections', []];
-                                    @endphp
+                            @if ($hasContentSections)
+                            <section class="col-12 mt-3" aria-labelledby="page-content-sections-heading">
+                                    <h3 id="page-content-sections-heading">{{ $arabic ? 'محتوى الصفحة' : 'Page content' }}</h3>
                                     @if ($editorGroups)
-                                        <p class="gift-section-intro">{{ app()->getLocale() === 'ar' ? 'اختر جزء الصفحة الذي تريد تعديله، وستظهر عناصره فقط.' : 'Choose a page section to see and edit its content.' }}</p>
-                                        <div class="gift-section-nav" aria-label="{{ app()->getLocale() === 'ar' ? 'أقسام صفحة الهدايا' : 'Gift page sections' }}">
+                                        <div class="gift-section-nav" aria-label="{{ app()->getLocale() === 'ar' ? 'أقسام الصفحة' : 'Page sections' }}">
                                             @foreach ($editorGroups as $group => $groupLabel)
                                                 <button type="button" class="gift-section-tab" data-gift-group="{{ $group }}" aria-pressed="false">{{ $groupLabel[app()->getLocale() === 'ar' ? 0 : 1] }} <span class="gift-section-count"></span></button>
                                             @endforeach
                                         </div>
                                         <div class="gift-group-heading d-none">
-                                            <div><span class="gift-group-heading-label">{{ app()->getLocale() === 'ar' ? 'عنوان القسم' : 'Section heading' }}</span><strong></strong></div>
+                                            <div>
+                                                <span class="gift-group-heading-label">{{ $arabic ? 'عنوان القسم' : 'Section heading' }}</span>
+                                                <strong></strong>
+                                                <p class="gift-group-heading-subtitle mb-0 mt-1" hidden></p>
+                                                <p class="gift-group-heading-description mb-0 mt-1" hidden></p>
+                                            </div>
                                             <button type="button" class="btn btn-outline-primary gift-group-heading-edit">{{ app()->getLocale() === 'ar' ? 'تعديل العنوان والوصف' : 'Edit heading and description' }}</button>
                                         </div>
                                         @if (($item?->slug ?? '') === 'home')
@@ -320,6 +186,18 @@
                                                 <div class="page-group-resource" data-group="reviews" hidden>
                                                     <p>{{ app()->getLocale() === 'ar' ? 'هذه الآراء محفوظة في قاعدة البيانات وتظهر هنا من سجل آراء العملاء.' : 'These reviews come from the customer reviews database.' }}</p>
                                                     @include('pages::pages.pages.partials.testimonial-editor', ['testimonials' => $testimonials])
+                                                </div>
+                                            @endcan
+                                        @elseif ($pageSlug === 'app')
+                                            @can('dashboard.features.index')
+                                                <div class="page-group-resource" data-group="features" hidden>
+                                                    @include('pages::pages.pages.partials.sector-editor', ['pageSectors' => $pageAppFeatures, 'featureMode' => 'b2c'])
+                                                </div>
+                                            @endcan
+                                        @elseif ($pageSlug === 'contact')
+                                            @can('dashboard.contact-requests.index')
+                                                <div class="page-group-resource" data-group="requests" hidden>
+                                                    @include('pages::pages.pages.partials.contact-inbox', ['pageContactRequests' => $pageContactRequests])
                                                 </div>
                                             @endcan
                                         @elseif (($item?->slug ?? '') === 'b2b')
@@ -345,7 +223,19 @@
                                             <div class="page-group-resource" data-group="intro" hidden>
                                                 @include('pages::pages.pages.partials.website-page-settings', ['settingsGroup' => 'coverage'])
                                             </div>
-                                            <div class="page-group-resource" data-group="areas" hidden>{{ app()->getLocale() === 'ar' ? 'المدن والأحياء المعروضة تأتي من بيانات التغطية في النظام.' : 'Cities and districts come from the system’s coverage data.' }}</div>
+                                            <div class="page-group-resource" data-group="areas" hidden>
+                                                @if (isset($childPages) && $childPages->isNotEmpty())
+                                                    @include('pages::pages.pages.partials.child-pages')
+                                                @else
+                                                    <p class="text-muted mb-3">{{ $arabic ? 'لا توجد صفحات أحياء تابعة.' : 'There are no district pages.' }}</p>
+                                                @endif
+                                            </div>
+                                        @elseif ($pageSlug === 'services')
+                                            @if (isset($childPages) && $childPages->isNotEmpty())
+                                                <div class="page-group-resource" data-group="pages" hidden>
+                                                    @include('pages::pages.pages.partials.child-pages')
+                                                </div>
+                                            @endif
                                         @elseif (($item?->slug ?? '') === 'faq')
                                             @can('dashboard.faqs.index')
                                                 <div class="page-group-resource" data-group="intro" hidden>
@@ -363,12 +253,14 @@
                                         @endif
                                         <p class="gift-section-empty d-none">{{ app()->getLocale() === 'ar' ? 'لا توجد عناصر في هذا القسم.' : 'There are no items in this section.' }}</p>
                                     @endif
-                                    <p class="section-order-hint">{{ app()->getLocale() === 'ar' ? 'اسحب علامة الترتيب لنقل القسم، ثم اضغط إرسال لحفظ الترتيب.' : 'Drag the reorder handle to move a section, then submit to save the order.' }}</p>
-                                    <button type="button" class="btn btn-operation create-new-items"><i
-                                            class="fas fa-plus"></i></button>
-                                    <hr>
-                                    <div class="table-responsive ">
-                                        <table class="table table-striped table-hover text-center {{ $editorGroups ? 'gift-section-table gift-section-table-'.app()->getLocale() : '' }}" id="page-sections-table">
+                                    <div class="items-container" data-items-on="page_id" data-items-name="sections" data-items-from="sections">
+                                    <p class="section-order-hint d-none">{{ $arabic ? 'اسحب علامة الترتيب لنقل القسم، ثم احفظ ترتيب الصفحة.' : 'Drag the reorder handle, then save the page to keep the order.' }}</p>
+                                    <div class="d-flex justify-content-end mb-3">
+                                        <button type="button" class="btn btn-operation create-new-items" aria-label="{{ $arabic ? 'إضافة عنصر في القسم' : 'Add a section item' }}"
+                                            title="{{ $arabic ? 'إضافة عنصر في القسم' : 'Add a section item' }}"><i class="fas fa-plus" aria-hidden="true"></i></button>
+                                    </div>
+                                    <div class="table-responsive page-section-table-wrap">
+                                        <table class="table table-striped table-hover text-center gift-section-table gift-section-table-{{ $arabic ? 'ar' : 'en' }}" id="page-sections-table">
                                             <thead class="table-primary">
                                                 <tr>
 
@@ -400,10 +292,10 @@
 
                                                         <td>{{ $sItem?->translate('ar')?->title }}</td>
                                                         <td>{{ $sItem?->translate('ar')?->small_title }}</td>
-                                                        <td>{{ ($item?->slug ?? '') === 'gifts' ? strip_tags($sItem?->translate('ar')?->description ?? '') : $sItem?->translate('ar')?->description }}</td>
+                                                        <td>{{ strip_tags($sItem?->translate('ar')?->description ?? '') }}</td>
                                                         <td>{{ $sItem?->translate('en')?->title }}</td>
                                                         <td>{{ $sItem?->translate('en')?->small_title }}</td>
-                                                        <td>{{ ($item?->slug ?? '') === 'gifts' ? strip_tags($sItem?->translate('en')?->description ?? '') : $sItem?->translate('en')?->description }}</td>
+                                                        <td>{{ strip_tags($sItem?->translate('en')?->description ?? '') }}</td>
                                                         <td>{!! \Core\MediaCenter\Helpers\MediaCenterHelper::getImagesHtml($sItem->images) !!}</td>
                                                         <td>
                                                             @php
@@ -474,23 +366,21 @@
                                         </table>
                                     </div>
                                     <div id="section-order-inputs"></div>
-                                </div>
-
-                            </div>
-                            @endunless
-
+                                    </div>
+                            </section>
+                            @endif
+                            @include('pages::pages.pages.partials.page-advanced-settings')
                         </div>
                         <div class="card-footer">
                             <div class="row">
                                 <div class="col-lg-9 ml-lg-auto">
                                     <button type="button" class="btn btn-light-primary mr-2" data-bs-toggle="modal" data-bs-target="#pageContentPreview">{{ app()->getLocale() === 'ar' ? 'معاينة المحتوى' : 'Preview content' }}</button>
                                     <button type="submit"
-                                        class="btn btn-primary font-weight-bold mr-2">{{ trans('Submit') }}</button>
+                                        class="btn btn-primary font-weight-bold mr-2">{{ $arabic ? 'حفظ الصفحة' : 'Save page' }}</button>
                                 </div>
                             </div>
                         </div>
                     </form>
-                    @include('pages::pages.pages.partials.child-pages')
                     @isset($pageArticles)
                         @include('pages::pages.pages.partials.article-manager')
                     @endisset
@@ -511,7 +401,7 @@
                         </div>
                     </div>
 
-                    @unless ($isBlogIndex)
+                    @if ($hasContentSections)
                     <div class="modal fade" id="sectionsModal" aria-hidden="true" aria-labelledby="sectionsModalLabel"
                         data-store="{{ route('dashboard.sections.create') }}">
                         <div class="modal-dialog modal-fullscreen">
@@ -947,7 +837,7 @@
                             </div>
                         </div>
                     </div>
-                    @endunless
+                    @endif
 
 
 
@@ -979,18 +869,23 @@
         .page-editor-form .editor-container .ql-editor { min-height: 130px; }
         .page-editor-form .card-footer { position: sticky; bottom: 0; z-index: 3; background: rgba(255,255,255,.96); border-top: 1px solid #edf0f5; padding: 12px 24px; }
         .page-editor-form .card-footer .col-lg-9 { width: 100%; text-align: end; }
-        .gift-section-intro { color: #68758b; margin: 6px 0 14px; }
-        .gift-advanced-settings { border: 1px solid #e5eaf2; border-radius: 10px; padding: 12px 16px; }
-        .gift-advanced-settings > summary { cursor: pointer; color: #344b6a; font-weight: 600; }
-        .gift-advanced-settings[open] > summary { margin-bottom: 14px; }
+        .page-advanced-settings { border: 1px solid #e5eaf2; border-radius: 10px; padding: 12px 16px; }
+        .page-advanced-settings > summary { cursor: pointer; color: #344b6a; font-weight: 600; }
+        .page-advanced-settings[open] > summary { margin-bottom: 14px; }
         .gift-section-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
         .gift-section-tab { border: 1px solid #dbe4f1; background: #fff; color: #344b6a; border-radius: 9px; padding: 9px 14px; font-weight: 600; }
         .gift-section-tab:hover, .gift-section-tab[aria-pressed="true"] { background: #edf4ff; border-color: #4e7dbb; color: #315d9b; }
         .gift-section-tab:focus-visible { outline: 2px solid #315d9b; outline-offset: 2px; }
         .gift-section-count { color: #7185a2; font-size: 12px; margin-inline-start: 4px; }
         .gift-section-empty { color: #68758b; margin: 12px 0; }
-        .gift-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid #dbe4f1; border-radius: 9px; background: #f6f9fe; }
+        .gift-group-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; margin-bottom: 16px; border: 1px solid #dbe4f1; border-radius: 9px; background: #f6f9fe; }
+        .gift-group-heading > div { flex: 1 1 280px; }
         .gift-group-heading-label { display: block; color: #68758b; font-size: 12px; margin-bottom: 4px; }
+        .gift-group-heading-edit { flex-shrink: 0; }
+        .gift-group-heading-description { color: #485870; }
+        .page-editor-form .page-legal-editor { height: clamp(240px, 42vh, 450px); }
+        .page-editor-form .page-group-resource > .card-body { padding: 12px 0 0; }
+        .page-editor-form [hidden] { display: none !important; }
         .gift-slot-entry { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px; border-bottom: 1px solid #dbe4f1; }
         .gift-slot-entry-actions { display: flex; gap: 8px; }
         .gift-slot-inputs { display: flex; flex: 1; flex-wrap: wrap; gap: 8px; }
@@ -1025,6 +920,12 @@
     <script>
         $(document).ready(function() {
             var sectionsData = {!! json_encode($sectionsData) !!};
+            const plainText = value => new DOMParser().parseFromString(String(value || ''), 'text/html').body.textContent.trim();
+            document.querySelectorAll('.page-legal-copy').forEach(editor => {
+                window.Quill?.find(editor)?.on('text-change', () => {
+                    editor.closest('.page-legal-editor').dataset.cmsOmit = 'false';
+                });
+            });
             $('#pageContentPreview').on('show.bs.modal', function () {
                 const container = document.getElementById('pageContentPreviewBody');
                 container.replaceChildren();
@@ -1034,14 +935,16 @@
                     if (className) element.className = className;
                     parent.appendChild(element);
                 };
-                const plainText = value => new DOMParser().parseFromString(String(value || ''), 'text/html').body.textContent.trim();
                 ['ar', 'en'].forEach(locale => {
                     const language = document.createElement('section');
                     language.dir = locale === 'ar' ? 'rtl' : 'ltr';
                     language.className = 'border rounded p-4 mb-4';
                     addText(language, 'h3', locale === 'ar' ? 'العربية' : 'English', 'fs-5');
-                    addText(language, 'h4', document.getElementById('title-' + locale)?.value, 'fs-6');
-                    addText(language, 'p', plainText(document.getElementById('description-' + locale)?.value));
+                    if (!@json($copyInSettings)) {
+                        addText(language, 'h4', document.getElementById('title-' + locale)?.value, 'fs-6');
+                        addText(language, 'p', plainText(document.getElementById('description-' + locale)?.value));
+                    }
+                    addText(language, 'p', document.querySelector('#legal-copy-' + locale + ' .ql-editor')?.textContent);
                     const seoTitle = document.querySelector('#operation-form [name="translations[' + locale + '][meta_title]"]')?.value;
                     const seoDescription = document.querySelector('#operation-form [name="translations[' + locale + '][meta_description]"]')?.value;
                     if (seoTitle) addText(language, 'p', (locale === 'ar' ? 'عنوان نتائج البحث: ' : 'Search title: ') + seoTitle, 'mb-1 text-muted');
@@ -1142,6 +1045,9 @@
             const giftGroups = Object.fromEntries(Object.entries(editorGroups).map(([key, group]) => [key, group[2]]));
             let selectedGiftGroup = Object.keys(giftGroups)[0] || 'other';
             const sectionTemplate = row => row.dataset.sectionTemplate || $(row).data('data')?.template;
+            const groupResources = [...document.querySelectorAll('.page-group-resource')];
+            const sectionTable = sectionTableBody?.closest('.page-section-table-wrap');
+            const addSectionButton = sectionTableBody?.closest('.items-container').querySelector('.create-new-items');
             const refreshGiftGroups = () => {
                 if (!giftNav || !sectionTableBody) return;
                 const counts = {};
@@ -1169,9 +1075,15 @@
                         const titleIndex = document.documentElement.lang === 'ar' ? 0 : 3;
                         giftHeading.querySelector('strong').textContent = giftHeadingRow.cells[titleIndex]?.textContent?.trim() || '';
                         giftHeading.querySelector('button').hidden = !giftHeadingRow.querySelector('.edit-item');
+                        const subtitle = giftHeading.querySelector('.gift-group-heading-subtitle');
+                        subtitle.textContent = giftHeadingRow.cells[titleIndex + 1]?.textContent?.trim() || '';
+                        subtitle.hidden = !subtitle.textContent;
+                        const description = giftHeading.querySelector('.gift-group-heading-description');
+                        description.textContent = plainText(giftHeadingRow.cells[titleIndex + 2]?.textContent);
+                        description.hidden = !description.textContent;
                     }
                 }
-                document.querySelectorAll('.page-group-resource').forEach(panel => {
+                groupResources.forEach(panel => {
                     counts[panel.dataset.group] = (counts[panel.dataset.group] || 0) + panel.querySelectorAll('.page-faq-entry').length;
                     panel.hidden = panel.dataset.group !== selectedGiftGroup;
                 });
@@ -1179,9 +1091,15 @@
                     const group = button.dataset.giftGroup;
                     button.setAttribute('aria-pressed', group === selectedGiftGroup ? 'true' : 'false');
                     button.querySelector('.gift-section-count').textContent = `(${counts[group] || 0})`;
-                    if (group === 'other') button.hidden = !counts[group];
+                    if (group === 'other') button.hidden = !counts[group] && selectedGiftGroup !== group;
+                    else if (!giftGroups[group]?.length) button.hidden = !groupResources.some(panel => panel.dataset.group === group);
                 });
-                document.querySelector('.gift-section-empty')?.classList.toggle('d-none', shown > 0 || !!document.querySelector('.page-group-resource:not([hidden])'));
+                const hasResource = groupResources.some(panel => !panel.hidden);
+                const templates = giftGroups[selectedGiftGroup] || [];
+                sectionTable.hidden = shown === 0;
+                addSectionButton.hidden = selectedGiftGroup !== 'other' &&
+                    (!templates.length || (templates.length === 1 && giftHeadingRow !== null));
+                document.querySelector('.gift-section-empty')?.classList.toggle('d-none', shown > 0 || giftHeadingRow !== null || hasResource);
                 updateOrderControls();
             };
             giftHeading?.querySelector('button').addEventListener('click', () => giftHeadingRow?.querySelector('.edit-item')?.click());
@@ -1190,6 +1108,26 @@
                 if (!button) return;
                 selectedGiftGroup = button.dataset.giftGroup;
                 refreshGiftGroups();
+            });
+            const revealChildPages = () => {
+                if (window.location.hash !== '#child-pages') return;
+                const group = document.getElementById('child-pages')?.closest('.page-group-resource')?.dataset.group;
+                if (!group) return;
+                selectedGiftGroup = group;
+                refreshGiftGroups();
+                document.getElementById('child-pages-heading')?.focus({ preventScroll: true });
+                document.getElementById('child-pages')?.scrollIntoView();
+            };
+            window.addEventListener('hashchange', revealChildPages);
+            revealChildPages();
+            $('#sectionsModal').on('shown.bs.modal', function () {
+                if ($(this).data('mode') !== 'create') return;
+                const existingHeading = giftHeadingRow ? giftHeadingTemplates[selectedGiftGroup] : null;
+                const candidates = (giftGroups[selectedGiftGroup] || []).filter(template => template !== existingHeading);
+                const select = $('#page_id-template');
+                if (candidates.length === 1 && select.find('option').toArray().some(option => option.value === candidates[0])) {
+                    select.val(candidates[0]).trigger('change');
+                }
             });
             document.querySelectorAll('.page-group-resource .page-faq-list').forEach(list => {
                 new MutationObserver(refreshGiftGroups).observe(list, { childList: true });
