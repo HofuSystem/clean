@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Ga4AppEvents;
 use Core\Orders\Models\AnalyticsOutbox;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -43,8 +45,8 @@ class SendAnalyticsOutbox extends Command
                 $this->block($row, 'blocked_invalid_event', 'Event name is missing.');
                 continue;
             }
-            if ($row->destination === 'branch' && ! in_array($eventName, ['order_created', 'purchase', 'refund'], true)) {
-                $this->block($row, 'blocked_branch_event_not_allowed', 'Branch receives only order_created, purchase and refund.');
+            if ($row->destination === 'branch' && ! in_array($eventName, ['order_created', 'purchase', 'refund', 'b2b_lead_submit'], true)) {
+                $this->block($row, 'blocked_branch_event_not_allowed', 'Event is outside the Branch allowlist.');
                 continue;
             }
             if ($eventName === 'purchase' && (! isset($payload['value'], $payload['tax'], $payload['shipping'], $payload['items'])
@@ -67,7 +69,10 @@ class SendAnalyticsOutbox extends Command
                     $row->update(['status' => 'pending', 'locked_at' => null, 'available_at' => now()->addMinutes(5)]);
                     continue;
                 }
-                if ($purchaseStatus !== 'sent' || ! isset($payload['transaction_id'], $payload['value'], $payload['items'])) {
+                $hasFullSnapshot = isset($payload['transaction_id'], $payload['value'], $payload['items']);
+                $isBranchPartial = $row->destination === 'branch' && ($payload['refund_type'] ?? null) === 'partial'
+                    && isset($payload['transaction_id'], $payload['refund_total_amount']) && $payload['refund_total_amount'] > 0;
+                if ($purchaseStatus !== 'sent' || (!$hasFullSnapshot && !$isBranchPartial)) {
                     $this->block($row, 'blocked_financial_snapshot', 'Refund requires a sent purchase and reconciled refund amount.');
                     continue;
                 }
@@ -75,7 +80,12 @@ class SendAnalyticsOutbox extends Command
             }
 
             try {
-                if ($row->destination === 'ga4') {
+                if ($row->destination === 'branch' && $eventName === 'b2b_lead_submit') {
+                    $response = $this->sendBranchWebsiteLead($row, $payload);
+                    if (!$response) {
+                        continue;
+                    }
+                } elseif ($row->destination === 'ga4') {
                     $stream = config("analytics.ga4.{$platform}");
                     if (! in_array($platform, ['ios', 'android'], true)) {
                         $this->block($row, 'blocked_unsupported_platform', 'GA4 Measurement Protocol requires an iOS or Android app stream.');
@@ -89,19 +99,7 @@ class SendAnalyticsOutbox extends Command
                         $this->block($row, 'blocked_missing_config', 'GA4 Firebase app id or Measurement Protocol secret is missing.');
                         continue;
                     }
-                    $parameters = $payload;
-                    unset($parameters['event_name'], $parameters['app_instance_id'], $parameters['user_id'], $parameters['platform'], $parameters['developer_identity'], $parameters['branch_first'], $parameters['branch_latest']);
-                    $request = [
-                        'app_instance_id' => $payload['app_instance_id'],
-                        'timestamp_micros' => ($row->created_at ?? now())->getTimestamp() * 1_000_000,
-                        'events' => [['name' => $eventName, 'params' => $parameters]],
-                    ];
-                    if (! empty($payload['user_id'])) {
-                        $request['user_id'] = (string) $payload['user_id'];
-                    }
-                    $response = Http::acceptJson()->asJson()->timeout(10)->withOptions(['query' => [
-                        'firebase_app_id' => $stream['firebase_app_id'], 'api_secret' => $stream['api_secret'],
-                    ]])->post('https://www.google-analytics.com/mp/collect', $request);
+                    $response = Ga4AppEvents::send($stream, $eventName, $payload, ($row->created_at ?? now())->getTimestamp());
                 } else {
                     $branchKey = config('analytics.branch.' . ($platform === 'ios' ? 'ios_key' : 'android_key'));
                     if (! in_array($platform, ['ios', 'android'], true) || empty($payload['developer_identity']) || empty($branchKey)) {
@@ -165,6 +163,29 @@ class SendAnalyticsOutbox extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    private function sendBranchWebsiteLead(AnalyticsOutbox $row, array $payload): ?Response
+    {
+        $key = config('analytics.branch.web_key');
+        $fingerprint = $payload['browser_fingerprint_id'] ?? null;
+        if (blank($key) || !is_string($fingerprint) || !preg_match('/^\d{1,32}$/D', $fingerprint)) {
+            $this->block($row, 'blocked_branch_config', 'Branch website lead requires the web key and attribution identifier.');
+            return null;
+        }
+
+        return Http::acceptJson()->asJson()->timeout(10)->post('https://api2.branch.io/v2/event/custom', [
+            'branch_key' => $key,
+            'name' => 'b2b_lead_submit',
+            'user_data' => ['browser_fingerprint_id' => $fingerprint],
+            'custom_data' => [
+                'event_source' => 'backend',
+                'event_id' => $payload['event_id'] ?? $row->event_key,
+                'form_page' => 'b2b',
+                'page_type' => 'b2b',
+                'language' => ($payload['language'] ?? null) === 'en' ? 'en' : 'ar',
+            ],
+        ]);
     }
 
     private function block(AnalyticsOutbox $row, string $status, string $reason): void

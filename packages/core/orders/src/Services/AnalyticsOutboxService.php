@@ -4,10 +4,38 @@ namespace Core\Orders\Services;
 
 use Core\Orders\Models\AnalyticsOutbox;
 use Core\Orders\Models\Order;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class AnalyticsOutboxService
 {
+    public function recordWebsiteLead(string $eventId, ?string $fingerprint, string $language): bool
+    {
+        if (!$fingerprint || !filled(config('analytics.branch.web_key'))) {
+            return false;
+        }
+
+        try {
+            AnalyticsOutbox::firstOrCreate(['event_key' => 'branch:b2b_lead_submit:'.$eventId], [
+                'destination' => 'branch',
+                'event_name' => 'b2b_lead_submit',
+                'status' => 'pending',
+                'available_at' => now(),
+                'payload' => [
+                    'event_name' => 'b2b_lead_submit',
+                    'event_id' => $eventId,
+                    'platform' => 'web',
+                    'browser_fingerprint_id' => $fingerprint,
+                    'language' => $language,
+                ],
+            ]);
+            return true;
+        } catch (Throwable $exception) {
+            Log::warning('Unable to queue confirmed website lead analytics.', ['exception_type' => get_class($exception)]);
+            return false;
+        }
+    }
+
     /** Report confirmed returns using the original destination's purchase and attribution. */
     public function recordCancellationRefund(Order $order, float $refunded): void
     {
@@ -22,8 +50,11 @@ class AnalyticsOutboxService
 
             foreach ($purchases as $purchase) {
                 $original = $purchase->payload;
-                $full = isset($original['value'], $original['tax'], $original['shipping'], $original['items'], $original['transaction_id'])
-                    && abs(round($original['value'] + $original['tax'] + $original['shipping'], 2) - $refunded) < 0.005;
+                $hasSnapshot = isset($original['value'], $original['tax'], $original['shipping'], $original['items'], $original['transaction_id']);
+                $purchasedAmount = $hasSnapshot ? round($original['value'] + $original['tax'] + $original['shipping'], 2) : 0;
+                $full = $hasSnapshot && abs($purchasedAmount - $refunded) < 0.005;
+                $partial = $hasSnapshot && $refunded < $purchasedAmount && !$full;
+                $canSend = $full || ($partial && $purchase->destination === 'branch');
                 $eventId = 'refund:' . $order->id . ':cancellation';
                 $payload = array_intersect_key($original, array_flip([
                     'transaction_id', 'currency', 'user_id', 'developer_identity', 'app_instance_id', 'platform',
@@ -35,14 +66,17 @@ class AnalyticsOutboxService
                 if ($full) {
                     $payload += array_intersect_key($original, array_flip(['value', 'tax', 'shipping', 'items']));
                 }
+                if ($canSend) {
+                    $payload['refund_type'] = $full ? 'full' : 'partial';
+                }
 
                 AnalyticsOutbox::query()->firstOrCreate(
                     ['event_key' => $purchase->destination . ':' . $eventId],
                     [
                         'order_id' => $order->id, 'destination' => $purchase->destination, 'event_name' => 'refund',
                         'payload' => $payload, 'available_at' => now(),
-                        'status' => $full ? 'pending' : 'blocked_financial_snapshot',
-                        'last_error' => $full ? null : 'Cancellation amount does not reconcile with the full purchase. A partial refund requires an item allocation.',
+                        'status' => $canSend ? 'pending' : 'blocked_financial_snapshot',
+                        'last_error' => $canSend ? null : 'Cancellation amount does not reconcile with the full purchase. A partial GA4 refund requires an item allocation.',
                     ]
                 );
             }

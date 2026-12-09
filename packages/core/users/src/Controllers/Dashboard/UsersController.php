@@ -139,7 +139,8 @@ class UsersController extends Controller
         $firstOrderDate     = $item->orders()->first()?->created_at;
         $lastOrderDate      = $item->orders()->latest()->first()?->created_at;
         $customerTire       = OrderHelper::getCustomerTier($totalOrders);
-        return view('users::pages.users.show', compact('title','screen','item','totalSpent','customerTire','totalOrders','firstOrderDate','lastOrderDate','comments'));
+        $companyLead        = \Core\B2B\Models\B2bLead::where('user_id', $item->id)->first();
+        return view('users::pages.users.show', compact('title','screen','item','totalSpent','customerTire','totalOrders','firstOrderDate','lastOrderDate','comments','companyLead'));
     }
 
 

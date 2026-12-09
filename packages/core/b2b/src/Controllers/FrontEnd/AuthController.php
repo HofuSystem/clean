@@ -3,14 +3,17 @@
 namespace Core\B2B\Controllers\FrontEnd;
 
 use App\Http\Controllers\Controller;
+use Core\B2B\Models\B2bLead;
 use Core\B2B\Requests\FrontEnd\LoginRequest;
 use Core\B2B\Requests\FrontEnd\RegisterRequest;
+use Core\Orders\Services\AnalyticsOutboxService;
 use Core\Users\Models\Role;
 use Core\Users\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 
@@ -33,9 +36,9 @@ class AuthController extends Controller
     public function registerStore(RegisterRequest $request)
     {
         try {
-            DB::transaction(function () use ($request): void {
+            $lead = DB::transaction(function () use ($request): B2bLead {
                 $user = User::create([
-                    'fullname' => $request->company_name . ' ' . $request->contact_person . ' ' . $request->monthly_items,
+                    'fullname' => mb_substr($request->company_name . ' ' . $request->contact_person . ' ' . $request->monthly_items, 0, 255),
                     'phone' => $request->phone,
                     'password' => \Str::random(10),
                     'business_field' => $request->type,
@@ -56,15 +59,28 @@ class AuthController extends Controller
                     ]);
                 }
                 $user->roles()->attach($role->id);
+
+                return B2bLead::create([
+                    'user_id' => $user->id,
+                    'event_id' => (string) Str::uuid(),
+                    'company_name' => $request->company_name,
+                    'contact_person' => $request->contact_person,
+                    'sector' => $request->type,
+                    'volume_band' => $request->monthly_items,
+                    'language' => app()->getLocale() === 'en' ? 'en' : 'ar',
+                    'campaign' => $request->campaign() ?: null,
+                ]);
             });
-            session()->flash('success_message', trans('auth.account_review_message'));
-            return redirect()->route('home')->with([
+            $queued = app(AnalyticsOutboxService::class)->recordWebsiteLead($lead->event_id, $request->branchFingerprint(), $lead->language);
+
+            return redirect()->to(route('b2b').'#b2b-form')->with([
                 'success' => trans('auth.account_review_message'),
-                'b2b_lead_event_id' => (string) Str::uuid(),
+                'b2b_lead_event_id' => $lead->event_id,
+                'b2b_lead_branch_queued' => $queued,
             ]);
         }
         catch (\Exception $e) {
-            report($e);
+            Log::warning('Website company registration failed.', ['exception_type' => get_class($e), 'exception_code' => $e->getCode()]);
             return back()->withErrors(['error' => trans('auth.registration_failed')])->withInput();
         }
     }

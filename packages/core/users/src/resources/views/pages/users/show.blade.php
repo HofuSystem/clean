@@ -98,6 +98,22 @@
                             <div class="tab-content" id="pills-tabContent">
                                 <div class="tab-pane fade show active" id="pills-home" role="tabpanel"
                                     aria-labelledby="pills-home-tab" tabindex="0">
+                                    @isset($companyLead)
+                                        <section class="border rounded p-4 mb-4" aria-labelledby="company-lead-heading">
+                                            @php($arabicLeadView = app()->getLocale() === 'ar')
+                                            <h2 class="fs-5 mb-3" id="company-lead-heading">{{ $arabicLeadView ? 'طلب الشركة من الموقع' : 'Website company inquiry' }}</h2>
+                                            <dl class="row mb-0">
+                                                <dt class="col-sm-4">{{ $arabicLeadView ? 'الشركة' : 'Company' }}</dt><dd class="col-sm-8">{{ $companyLead->company_name }}</dd>
+                                                <dt class="col-sm-4">{{ $arabicLeadView ? 'مسؤول التواصل' : 'Contact person' }}</dt><dd class="col-sm-8">{{ $companyLead->contact_person }}</dd>
+                                                <dt class="col-sm-4">{{ $arabicLeadView ? 'القطاع' : 'Sector' }}</dt><dd class="col-sm-8">{{ $companyLead->sector }}</dd>
+                                                <dt class="col-sm-4">{{ $arabicLeadView ? 'القطع شهريًا' : 'Monthly items' }}</dt><dd class="col-sm-8">{{ $companyLead->volume_band }}</dd>
+                                                <dt class="col-sm-4">{{ $arabicLeadView ? 'تاريخ الطلب' : 'Submitted' }}</dt><dd class="col-sm-8">{{ $companyLead->created_at }}</dd>
+                                                @foreach ($companyLead->campaign ?? [] as $key => $value)
+                                                    <dt class="col-sm-4"><bdi>{{ $key }}</bdi></dt><dd class="col-sm-8"><bdi>{{ $value }}</bdi></dd>
+                                                @endforeach
+                                            </dl>
+                                        </section>
+                                    @endisset
                                     <div class="row">
                                         <div class="form-group mb-3 col-md-6">
                                             <label>{{ trans('avatar') }}</label>

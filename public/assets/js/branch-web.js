@@ -1,7 +1,31 @@
 (function (window, document) {
     'use strict';
     var script = document.currentScript;
-    var key = script && script.getAttribute('data-branch-key');
+    if (!script || window.cleanBranchWebStarted) return;
+    window.cleanBranchWebStarted = true;
+    var language = document.documentElement.lang === 'en' ? 'en' : 'ar';
+    var leadEventId = script.getAttribute('data-b2b-lead-event-id');
+    var confirmedLead = false;
+    if (leadEventId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(leadEventId)) {
+        var storageKey = 'b2b-lead:' + leadEventId;
+        confirmedLead = true;
+        try {
+            confirmedLead = window.sessionStorage.getItem(storageKey) !== '1';
+            if (confirmedLead) window.sessionStorage.setItem(storageKey, '1');
+        } catch (_) { /* The server flash limits normal navigation to one render. */ }
+        if (confirmedLead) {
+            window.dataLayer = window.dataLayer || [];
+            window.dataLayer.push({
+                event: 'web_b2b_lead_submit',
+                event_id: leadEventId,
+                form_page: 'b2b',
+                page_path: '/' + language + '/b2b',
+                language: language
+            });
+        }
+    }
+
+    var key = script.getAttribute('data-branch-key');
     if (!key || !/^key_(live|test)_[a-zA-Z0-9]+$/.test(key) || window.cleanBranchWeb) return;
 
     // Branch's documented asynchronous queue: events are held until the SDK loads.
@@ -16,7 +40,14 @@
     }, { _q: [], _v: 1 }, 'addListener banner closeBanner closeJourney data deepview deepviewCta first init link logout removeListener setBranchViewData setIdentity track trackCommerceEvent logEvent disableTracking getBrowserFingerprintId crossPlatformIds lastAttributedTouchData setAPIResponseCallback qrCode setRequestMetaData setAPIUrl getAPIUrl setDMAParamsForEEA'.split(' '), 0);
 
     window.branch.init(key, { no_journeys: true });
-    var language = document.documentElement.lang === 'en' ? 'en' : 'ar';
+    var fingerprintField = document.querySelector('form[data-branch-form="b2b"] input[name="branch_fingerprint"]');
+    if (fingerprintField && typeof window.branch.getBrowserFingerprintId === 'function') {
+        window.branch.getBrowserFingerprintId(function (error, fingerprint) {
+            if (!error && typeof fingerprint === 'string' && /^\d{1,32}$/.test(fingerprint)) {
+                fingerprintField.value = fingerprint;
+            }
+        });
+    }
     var page = window.location.pathname.split('/').filter(Boolean);
     if (page[0] === 'ar' || page[0] === 'en') page.shift();
     if (page[0] === 'contact-us') page[0] = 'contact';
@@ -29,15 +60,8 @@
     }
     window.cleanBranchWeb = { track: track };
 
-    var leadEventId = script.getAttribute('data-b2b-lead-event-id');
-    if (leadEventId && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(leadEventId)) {
-        var storageKey = 'b2b-lead:' + leadEventId;
-        var alreadySeen = false;
-        try {
-            alreadySeen = window.sessionStorage.getItem(storageKey) === '1';
-            if (!alreadySeen) window.sessionStorage.setItem(storageKey, '1');
-        } catch (_) { /* The server flash still restricts normal navigation to one render. */ }
-        if (!alreadySeen) track('b2b_lead_submit', { event_id: leadEventId, form_page: 'b2b' });
+    if (confirmedLead && script.getAttribute('data-b2b-lead-branch-queued') !== '1') {
+        track('b2b_lead_submit', { event_id: leadEventId, form_page: 'b2b' });
     }
 
     document.addEventListener('click', function (event) {
@@ -64,15 +88,18 @@
     }, true);
 
     // Foreground time on this page only; these thresholds are not session duration.
-    var elapsed = 0, last = Date.now(), milestones = [30, 60, 180];
+    var elapsed = 0, last = Date.now(), visible = !document.hidden, milestones = [30, 60, 180];
     function tick() {
         var now = Date.now();
-        if (!document.hidden) elapsed += Math.max(0, now - last);
+        if (visible) elapsed += Math.max(0, now - last);
         last = now;
         while (milestones.length && elapsed >= milestones[0] * 1000) {
             track('website_page_engagement', { seconds_threshold: milestones.shift() });
         }
     }
-    document.addEventListener('visibilitychange', function () { last = Date.now(); });
+    document.addEventListener('visibilitychange', function () {
+        tick();
+        visible = !document.hidden;
+    });
     window.setInterval(tick, 1000);
 })(window, document);

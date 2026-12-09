@@ -27,7 +27,7 @@ class B2bRegistrationTest extends IsolatedAuditTestCase
         });
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
         Schema::create('users', function (Blueprint $table): void {
-            $table->id(); $table->string('fullname'); $table->string('phone');
+            $table->id(); $table->string('fullname'); $table->string('phone')->unique();
             $table->string('password'); $table->string('business_field'); $table->boolean('is_active');
             $table->string('referral_code')->nullable(); $table->timestamps(); $table->softDeletes();
         });
@@ -40,6 +40,8 @@ class B2bRegistrationTest extends IsolatedAuditTestCase
         Schema::create('model_has_roles', function (Blueprint $table): void {
             $table->integer('role_id'); $table->string('model_type'); $table->integer('model_id');
         });
+        (require database_path('migrations/2026_12_08_000020_create_b2b_leads_table.php'))->up();
+        (require base_path('packages/core/orders/src/database/migrations/2026_10_12_140000_create_analytics_outbox_table.php'))->up();
     }
 
     private function request(): RegisterRequest
@@ -57,6 +59,11 @@ class B2bRegistrationTest extends IsolatedAuditTestCase
         $this->assertSame(1, DB::table('roles')->where('name', 'company')->count());
         $this->assertSame(1, DB::table('model_has_roles')->count());
         $this->assertTrue(\Illuminate\Support\Str::isUuid(session('b2b_lead_event_id')));
+        $this->assertDatabaseHas('b2b_leads', [
+            'user_id' => DB::table('users')->value('id'),
+            'event_id' => session('b2b_lead_event_id'),
+            'company_name' => 'Example Co', 'contact_person' => 'Manager',
+        ]);
     }
 
     public function test_failure_to_attach_role_rolls_back_user_and_role(): void
@@ -65,6 +72,8 @@ class B2bRegistrationTest extends IsolatedAuditTestCase
         app(AuthController::class)->registerStore($this->request());
         $this->assertSame(0, DB::table('users')->count());
         $this->assertSame(0, DB::table('roles')->count());
+        $this->assertDatabaseCount('b2b_leads', 0);
+        $this->assertDatabaseCount('analytics_outbox', 0);
         $this->assertFalse(session()->has('b2b_lead_event_id'));
     }
 
@@ -83,5 +92,27 @@ class B2bRegistrationTest extends IsolatedAuditTestCase
             'company_name', 'contact_person', 'phone', 'type', 'monthly_items',
         ]);
         $this->assertSame(0, DB::table('users')->count());
+        $this->assertDatabaseCount('b2b_leads', 0);
+    }
+
+    public function test_public_submit_saves_campaign_and_duplicate_phone_cannot_create_a_second_lead(): void
+    {
+        config(['analytics.branch.web_key' => 'key_test_1234']);
+        $input = $this->request()->all() + ['campaign' => [
+            'utm_source' => 'linkedin', 'utm_campaign' => 'hotel-pickup',
+            'utm_content' => 'not-a-campaign@example.test', 'outside_allowlist' => 'ignored',
+        ], 'branch_fingerprint' => '1234567890123456789'];
+        $this->post(route('client.register.store'), $input)
+            ->assertRedirect(route('b2b').'#b2b-form')->assertSessionHas('b2b_lead_branch_queued', true);
+        $lead = \Core\B2B\Models\B2bLead::sole();
+        $this->assertSame(['utm_source' => 'linkedin', 'utm_campaign' => 'hotel-pickup'], $lead->campaign);
+        $this->assertSame($lead->event_id, session('b2b_lead_event_id'));
+        $this->assertSame([
+            'event_name' => 'b2b_lead_submit', 'event_id' => $lead->event_id, 'platform' => 'web',
+            'browser_fingerprint_id' => '1234567890123456789', 'language' => $lead->language,
+        ], \Core\Orders\Models\AnalyticsOutbox::sole()->payload);
+        $this->post(route('client.register.store'), $input)->assertSessionHasErrors('phone');
+        $this->assertDatabaseCount('b2b_leads', 1);
+        $this->assertDatabaseCount('analytics_outbox', 1);
     }
 }

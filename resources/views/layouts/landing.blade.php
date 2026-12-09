@@ -789,24 +789,6 @@
         },
 
         /**
-         * b2b_lead_submit — after B2B form is successfully sent.
-         * @param {string} sector     - e.g. 'hotel', 'restaurant'
-         * @param {string} volumeBand - e.g. 'small', 'medium', 'large'
-         */
-        b2bLeadSubmit: function(sector, volumeBand) {
-            dataLayer.push({
-                'event': 'b2b_lead_submit',
-                'lead_sector': sector || 'unknown',
-                'volume_band': volumeBand || 'unknown',
-                'page_path': window.location.pathname,
-                'language': document.documentElement.lang || 'ar'
-            });
-            if (typeof ttq !== 'undefined') {
-                ttq.track('SubmitForm', { description: 'b2b_lead_' + (sector || '') });
-            }
-        },
-
-        /**
          * contact_form_confirmed — only after user confirms sending via WhatsApp/form backend.
          */
         contactFormConfirmed: function() {

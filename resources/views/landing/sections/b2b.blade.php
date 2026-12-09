@@ -387,6 +387,13 @@
 
                 <form action="{{ route('client.register.store') }}" method="POST" class="space-y-4 sm:space-y-5" data-branch-form="b2b">
                     @csrf
+                    <input type="hidden" name="branch_fingerprint" value="">
+                    @foreach (\Core\B2B\Models\B2bLead::CAMPAIGN_FIELDS as $campaignField)
+                        @php($campaignValue = old('campaign.'.$campaignField, request()->query($campaignField)))
+                        @if (is_string($campaignValue) && mb_strlen($campaignValue) <= 100)
+                            <input type="hidden" name="campaign[{{ $campaignField }}]" value="{{ $campaignValue }}">
+                        @endif
+                    @endforeach
 
                     <div class="grid md:grid-cols-2 gap-4 sm:gap-5">
                         <div class="space-y-1.5">
