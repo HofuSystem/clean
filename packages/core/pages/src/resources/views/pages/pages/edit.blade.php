@@ -26,9 +26,16 @@
                         <!--end::Item-->
 
                         <!--begin::Item-->
-                        <li class="breadcrumb-item text-muted">@lang('pages')</li>
+                        <li class="breadcrumb-item text-muted">
+                            <a href="{{ route('dashboard.pages.index') }}" class="text-muted text-hover-primary">@lang('pages')</a>
+                        </li>
                         <!--end::Item-->
 
+                        @isset($parentPage)
+                            <li class="breadcrumb-item text-muted">
+                                <a href="{{ route('dashboard.pages.edit', $parentPage->id) }}#child-pages">{{ $parentPage->title ?: $parentPage->slug }}</a>
+                            </li>
+                        @endisset
                         <!--begin::Item-->
                         <li class="breadcrumb-item text-dark">{{ $title }}</li>
                         <!--end::Item-->
@@ -47,7 +54,7 @@
             <div id="kt_content_container" class="container-fluid">
                 <!--begin::Card-->
                 <div class="card page-editor-card">
-
+                    @include('pages::pages.pages.partials.child-pages')
 
                     <form class="form page-editor-form" method="POST" id="operation-form" data-id="{{ $item->id ?? null }}"
                         @if (isset($item)) action="{{ route('dashboard.pages.edit', $item->id) }}"

@@ -28,9 +28,16 @@
                         <!--end::Item-->
 
                         <!--begin::Item-->
-                        <li class="breadcrumb-item text-muted">@lang("pages")</li>
+                        <li class="breadcrumb-item text-muted">
+                            <a href="{{ route('dashboard.pages.index') }}" class="text-muted text-hover-primary">@lang('pages')</a>
+                        </li>
                         <!--end::Item-->
 
+                        @isset($parentPage)
+                            <li class="breadcrumb-item text-muted">
+                                <a href="{{ route('dashboard.pages.show', $parentPage->id) }}#child-pages">{{ $parentPage->title ?: $parentPage->slug }}</a>
+                            </li>
+                        @endisset
                         <!--begin::Item-->
                         <li class="breadcrumb-item text-dark">{{ $title }}</li>
                         <!--end::Item-->
@@ -49,6 +56,7 @@
             <div id="kt_content_container" class="container-fluid">
                 <!--begin::Card-->
                 <div class="card show-page">
+                    @include('pages::pages.pages.partials.child-pages')
 
             <div class="card">
                 <div class="card-body row">
@@ -164,7 +172,8 @@
 
                 </div>
                 <div class="card-footer">
-                    <a href="{{ route('dashboard.pages.index') }}" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> {{ trans('Back') }}</a>
+                    <a href="{{ isset($parentPage) ? route('dashboard.pages.show', $parentPage->id).'#child-pages' : route('dashboard.pages.index') }}"
+                        class="btn btn-secondary"><i class="fas fa-arrow-left"></i> {{ trans('Back') }}</a>
                 </div>
             </div>
 

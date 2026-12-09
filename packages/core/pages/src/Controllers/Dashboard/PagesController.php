@@ -77,7 +77,8 @@ class PagesController extends Controller
         }
 
 
-        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests','canEditWebsitePageSettings','websitePageSettings','bagCatalog') );
+        return view('pages::pages.pages.edit', compact('item','title','screen','pages','sectionsData','testimonials','pageFaqs','pageComparisons','pageSectors','pageAppFeatures','pageContactRequests','canEditWebsitePageSettings','websitePageSettings','bagCatalog')
+            + $this->pagesService->hierarchy($item));
     }
 
     public function storeOrUpdate(PagesRequest $request, $id = null){
@@ -113,7 +114,7 @@ class PagesController extends Controller
         $screen     = 'pages-show';
         $item       = $this->pagesService->get($id);;
         $comments   = $item->comments()->where('parent_id',null)->get();
-        return view('pages::pages.pages.show', compact('title','screen','item','comments'));
+        return view('pages::pages.pages.show', compact('title','screen','item','comments') + $this->pagesService->hierarchy($item));
     }
 
 

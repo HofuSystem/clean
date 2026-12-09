@@ -2,9 +2,12 @@
 
 namespace Core\Pages\Services;
 
+use App\Support\WebsiteRiyadhDistricts;
+use App\Support\WebsiteServicePages;
 use Core\Comments\Services\CommentingService;
 use Core\Pages\Models\Page;
 use Core\Pages\DataResources\PagesResource;
+use Illuminate\Database\Eloquent\Builder;
 
 class PagesService
 {
@@ -83,10 +86,10 @@ class PagesService
     }
 
     public function dataTable($draw){
-
-        $recordsTotal       = Page::underMyControl()->count();
-        $recordsFiltered    = Page::underMyControl()->search()->count();
-        $records            = Page::underMyControl()->with('translations')->select(['id','image','is_active'])
+        $pages = request()->boolean('trash') ? Page::underMyControl()->onlyTrashed() : $this->primaryPages();
+        $recordsTotal       = (clone $pages)->count();
+        $recordsFiltered    = (clone $pages)->search()->count();
+        $records            = $pages->with('translations')->select(['id','image','is_active'])
         ->search()->dataTable()->get();
         
         return [
@@ -95,6 +98,54 @@ class PagesService
             'recordsFiltered'   => $recordsFiltered,
             'data'              => PagesResource::collection($records)
         ];
+    }
+
+    private function primaryPages(): Builder
+    {
+        $childSlugs = array_merge(...array_values($this->childGroups()));
+
+        return Page::underMyControl()->whereNotIn('slug', $childSlugs);
+    }
+
+    /** Resolve the existing CMS parents without changing any public slugs. */
+    private function childGroups(): array
+    {
+        $parents = Page::underMyControl()->whereIn('slug', ['services', 'coverage', 'riyadh'])
+            ->orderByDesc('is_active')->orderBy('id')->get(['id', 'slug']);
+
+        $groups = [];
+        $services = $parents->firstWhere('slug', 'services');
+        if ($services) {
+            $groups[$services->id] = WebsiteServicePages::SLUGS;
+        }
+        $coverage = $parents->first(fn (Page $page) => in_array($page->slug, ['coverage', 'riyadh'], true));
+        if ($coverage) {
+            $groups[$coverage->id] = array_map(fn (string $slug) => 'riyadh/'.$slug, array_keys(WebsiteRiyadhDistricts::content()));
+        }
+
+        return $groups;
+    }
+
+    public function hierarchy(?Page $page): array
+    {
+        $parentPage = null;
+        $childPages = collect();
+        if ($page) {
+            $groups = $this->childGroups();
+            if (isset($groups[$page->id])) {
+                $childPages = Page::underMyControl()->whereIn('slug', $groups[$page->id])
+                    ->with('translations')->orderBy('id')->get();
+            } else {
+                foreach ($groups as $parentId => $slugs) {
+                    if (in_array($page->slug, $slugs, true)) {
+                        $parentPage = Page::underMyControl()->with('translations')->find($parentId);
+                        break;
+                    }
+                }
+            }
+        }
+
+        return compact('parentPage', 'childPages');
     }
 
     public function order(array $list,$orderBy='order'){
@@ -118,7 +169,7 @@ class PagesService
        );
     }
     public function totalCount(){
-        return Page::underMyControl()->count();
+        return $this->primaryPages()->count();
     }
     public function trashCount(){
         return Page::underMyControl()->onlyTrashed()->count();
