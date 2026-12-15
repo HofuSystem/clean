@@ -1,6 +1,7 @@
 ﻿<?php
 
 return [
+    'web_download_url' => 'https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download',
     'ga4' => [
         'ios' => [
             'firebase_app_id' => env('GA4_FIREBASE_APP_ID_IOS'),

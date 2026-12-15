@@ -39,6 +39,7 @@ class UsersResource extends JsonResource
                     ? \Carbon\Carbon::parse($this->last_app_seen_at)->format('Y-m-d H:i')
                     : $this->last_app_seen_at->format('Y-m-d H:i'))
                 : '--',
+            "acq_source"      => DashboardDataTableFormatter::text($this->acq_source ?? ''),
             "actions"         => $this->actions,
             "select_switch"   => $this->select_switch,
             "showActions"     => $this->show_actions,

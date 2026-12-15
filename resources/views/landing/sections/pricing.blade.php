@@ -448,7 +448,7 @@
 
         <!-- Bottom CTA -->
         <div class="text-center py-12 mt-6">
-            <a href="https://cleanstation.app.link/?channel=pricing" data-app-cta class="inline-flex items-center gap-3 bg-[#008bd2] text-white px-10 py-4 rounded-full font-bold text-base shadow-lg hover:bg-sky-600 transition hover:-translate-y-1">
+            <a href="{{ config('analytics.web_download_url') }}" data-app-cta class="inline-flex items-center gap-3 bg-[#008bd2] text-white px-10 py-4 rounded-full font-bold text-base shadow-lg hover:bg-sky-600 transition hover:-translate-y-1">
                 <i class="fa-solid fa-mobile-screen"></i>
                 {{ $isRtl ? 'اطلب عبر التطبيق الحين' : 'Order via App Now' }}
             </a>

@@ -38,6 +38,8 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'is_allow_notify_confirmed_at' => 'datetime',
+        'acq_raw' => 'array',
+        'acq_at' => 'datetime',
     ];
 
 
@@ -84,6 +86,10 @@ class User extends Authenticatable
         //filter text on  phone
         if ((request()->has("filters.phone")) and !empty(request("filters.phone"))) {
             $query->where("phone", "LIKE", "%" . request("filters.phone") . "%");
+        }
+
+        if (filled(request('filters.acq_source'))) {
+            $query->where('users.acq_source', 'LIKE', '%' . request('filters.acq_source') . '%');
         }
 
         //filter date on  phone_verified_at

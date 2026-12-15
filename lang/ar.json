@@ -1,6 +1,8 @@
 {
     "Attribution": "مصدر اكتساب العميل",
     "Acquisition": "مصدر اكتساب العميل",
+    "Source": "المصدر",
+    "Platform": "المنصة",
     "Paid": "مدفوع",
     "Organic / Unknown": "وصول مباشر / غير معروف",
     "Branch Identity": "معرّف المستخدم",
@@ -15,7 +17,7 @@
     "First Seen": "أول ظهور",
     "Last Updated": "آخر تحديث",
     "No attribution data available for this user.": "لا توجد بيانات لمصدر اكتساب هذا العميل.",
-    "N/A": "N/A",
+    "N/A": "غير متوفر",
     "ID:": "المعرّف:",
     "Notification Queue Monitor": "مراقبة طابور الإشعارات",
     "Customer & Device Health": "صحة العملاء والأجهزة",

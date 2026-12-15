@@ -9,7 +9,6 @@ use Core\B2B\Controllers\FrontEnd\ScheduleController;
 use Core\B2B\Controllers\FrontEnd\EmployeeController;
 
 
-
 Route::group(
 [
     'prefix' => LaravelLocalization::setLocale(),

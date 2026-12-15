@@ -180,14 +180,12 @@
         <div class="border-t border-gray-900 pt-8 flex flex-col md:flex-row justify-center md:justify-between items-center gap-6 text-center">
             <p class="text-gray-400 text-xs md:text-sm">© {{ date('Y') }} {{ config('app.name') }}. {{ \Core\Settings\Services\SettingsService::getDataBaseSetting('website_copyright_' . ($isRtl ? 'ar' : 'en')) ?: trans('all_rights_reserved') }}</p>
             <div class="flex flex-row items-center gap-3 justify-center">
-                <a href="https://cleanstation.app.link/?channel=footer" target="_blank" rel="noopener" 
-                   onclick="typeof gtag === 'function' && gtag('event', 'click_download', { app_store: 'apple', campaign_source: 'website_footer' });" 
+                <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-store="ios" data-placement="website_footer" target="_blank" rel="noopener"
                    class="inline-flex items-center justify-center min-h-[48px] hover:scale-105 transition-transform duration-200" aria-label="App Store">
                     <img width="144" height="48" src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" 
                          class="store-badge store-badge-apple" alt="{{ $isRtl ? 'حمله من App Store' : 'App Store' }}">
                 </a>
-                <a href="https://cleanstation.app.link/?channel=footer" target="_blank" rel="noopener" 
-                   onclick="typeof gtag === 'function' && gtag('event', 'click_download', { app_store: 'google', campaign_source: 'website_footer' });" 
+                <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-store="android" data-placement="website_footer" target="_blank" rel="noopener"
                    class="inline-flex items-center justify-center min-h-[48px] hover:scale-105 transition-transform duration-200" aria-label="Google Play">
                     <img width="161" height="48" src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" 
                          class="store-badge store-badge-google" alt="{{ $isRtl ? 'احصل عليه من Google Play' : 'Google Play' }}">

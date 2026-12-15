@@ -72,8 +72,8 @@
     $logoVal = config('app.logo');
     $logoSrc = $logoVal ? (Str::startsWith($logoVal, 'http') ? $logoVal : asset('storage/' . $logoVal)) : asset('assets/logo-main.png');
     $whatsappPhone = setting('whatsapp') ?: '966559098685';
-    $appStoreLink = setting('app_store_app') ?: 'https://cleanstation.app.link/?channel=navbar';
-    $gPlayLink = setting('g_play_app') ?: 'https://play.google.com/store/apps/details?id=com.googansolutions.cleanstation';
+    $appStoreLink = config('analytics.web_download_url');
+    $gPlayLink = config('analytics.web_download_url');
 
     // Social Media Links
     $twitter = setting('twitter');
@@ -133,6 +133,7 @@
 <!doctype html>
 <html lang="{{ $lang }}" dir="{{ $dir }}" class="scroll-smooth">
 <head>
+@include('layouts.partials.gtm')
 @include('landing.partials.bag-option-assets')
 @include('layouts.partials.branch-web')
 <meta charset="utf-8">
@@ -290,9 +291,9 @@
       "alternateName": "Clean Station",
       "operatingSystem": "iOS, Android",
       "applicationCategory": "LifestyleApplication",
-      "url": "https://cleanstation.app.link/?channel=website",
-      "installUrl": "https://cleanstation.app.link/?channel=website",
-      "downloadUrl": "https://cleanstation.app.link/?channel=website",
+      "url": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+      "installUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+      "downloadUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
       "description": "تطبيق كلين ستيشن يقدم خدمات الغسيل، الكوي، الدراي كلين، البطانيات، السجاد، الاستلام والتوصيل المجاني داخل الرياض.",
       "areaServed": { "@type": "City", "name": "Riyadh" },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SAR" }
@@ -439,9 +440,9 @@
       "alternateName": "كلين ستيشن",
       "operatingSystem": "iOS, Android",
       "applicationCategory": "LifestyleApplication",
-      "url": "https://cleanstation.app.link/?channel=website",
-      "installUrl": "https://cleanstation.app.link/?channel=website",
-      "downloadUrl": "https://cleanstation.app.link/?channel=website",
+      "url": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+      "installUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+      "downloadUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
       "description": "Clean Station app offers laundry, ironing, dry cleaning, blanket cleaning, carpet cleaning, and doorstep pickup and delivery in Riyadh.",
       "areaServed": { "@type": "City", "name": "Riyadh" },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SAR" }
@@ -1053,6 +1054,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
 </style>
 </head>
 <body>
+@include('layouts.partials.gtm-noscript')
 
   <!-- Skip Link for Accessibility -->
   <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:start-3 focus:z-[9999] focus:bg-[#01659f] focus:text-white focus:px-4 focus:py-2 focus:rounded-lg focus:shadow-lg focus:outline-none">
@@ -1124,10 +1126,10 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
 
         <!-- Official App Store & Google Play Badges -->
         <div class="stores">
-          <a href="{{ $gPlayLink }}" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
+          <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
             <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img" width="161" height="48" fetchpriority="high" decoding="async">
           </a>
-          <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
+          <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
             <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img" width="144" height="48" fetchpriority="high" decoding="async">
           </a>
         </div>
@@ -1307,7 +1309,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       <p class="foot-info">
         <span>{{ $isRtl ? 'الطلب من تطبيق كلين ستيشن' : 'Order in the Clean Station app' }}</span>
         @if($freeDeliveryMin !== null)<span>{{ $isRtl ? "توصيل مجاني للطلبات بـ{$freeDeliveryMin} ريال وما فوق" : "Free delivery on orders of SAR {$freeDeliveryMin} and above" }}</span>@endif
-        <a href="{{ $appStoreLink }}" target="_blank" rel="noopener">{{ $isRtl ? 'حمّل التطبيق' : 'Download the app' }}</a>
+        <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="home_inline_cta" target="_blank" rel="noopener">{{ $isRtl ? 'حمّل التطبيق' : 'Download the app' }}</a>
       </p>
     </div>
   </section>
@@ -1510,10 +1512,10 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
         @endif
       </div>
       <div class="stores" style="justify-content:center;margin-top:28px">
-        <a href="{{ $gPlayLink }}" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
+        <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
           <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img" width="161" height="48" loading="lazy" decoding="async">
         </a>
-        <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
+        <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
           <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img" width="144" height="48" loading="lazy" decoding="async">
         </a>
       </div>
@@ -1642,10 +1644,10 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
           @endif
         </div>
         <div class="stores" style="justify-content:center">
-          <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
+          <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
             <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img" width="144" height="48" loading="lazy" decoding="async">
           </a>
-          <a href="{{ $gPlayLink }}" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
+          <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
             <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img" width="161" height="48" loading="lazy" decoding="async">
           </a>
         </div>
@@ -1675,7 +1677,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
         {{ $homeSectionText('home-mobile-cta', 'title') }}
       </div>
     </div>
-    <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="sticky-mobile-cta-btn">
+    <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="mobile_sticky" target="_blank" rel="noopener" class="sticky-mobile-cta-btn">
       {{ $homeSectionText('home-mobile-cta', 'small_title') }}
     </a>
   </div>
@@ -1726,5 +1728,6 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
     });
   </script>
 
+    <script src="{{ asset('assets/js/site-tracking.js') }}?v=20261215-1" defer></script>
 </body>
 </html>

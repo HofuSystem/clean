@@ -73,7 +73,17 @@
         var host = url.hostname.toLowerCase();
         if (anchor.hasAttribute('data-app-cta') || host === 'cleanstation.app.link' || host === 'play.google.com' || host === 'apps.apple.com') {
             var destination = host === 'play.google.com' ? 'google_play' : host === 'apps.apple.com' ? 'app_store' : 'app_link';
-            track('website_app_download_click', { destination: destination });
+            var eventId = typeof window.cleanTrackingEventId === 'function'
+                ? window.cleanTrackingEventId(anchor)
+                : null;
+            var clickDetails = {
+                destination: destination,
+                store: anchor.getAttribute('data-store') || (destination === 'google_play' ? 'android' : destination === 'app_store' ? 'ios' : 'smart'),
+                channel: url.searchParams.get('channel') || 'website',
+                link_position: anchor.getAttribute('data-placement') || anchor.id || 'unknown'
+            };
+            if (eventId) clickDetails.event_id = eventId;
+            track('website_app_download_click', clickDetails);
         } else if (host === 'wa.me' || host === 'api.whatsapp.com' || url.protocol === 'tel:' || url.protocol === 'mailto:') {
             track('website_contact_click', { method: url.protocol === 'tel:' ? 'phone' : url.protocol === 'mailto:' ? 'email' : 'whatsapp' });
         }

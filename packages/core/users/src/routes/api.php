@@ -8,6 +8,7 @@ use Core\Users\Controllers\Api\PointsController;
 use Core\Users\Controllers\Api\Technical\AuthController as TechnicalAuthController;
 use Core\Users\Controllers\Api\UserController;
 use Core\Users\Controllers\Api\UserAttributionController;
+use Core\Users\Controllers\Api\UserAcquisitionController;
 use Core\Users\Controllers\Api\BranchWebhookController;
 use Core\Users\Controllers\Api\DeviceSyncController;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,12 @@ Route::group([
     Route::apiResource('addresses', AddressesController::class);
     Route::post('addresses/{id}/delete', [AddressesController::class, 'destroy']);
     Route::post('addresses/delete/{id}', [AddressesController::class, 'destroy']);
+});
+
+Route::group([
+    'middleware' => ['auth:sanctum', 'role:client']
+], function () {
+    Route::post('user/acquisition', [UserAcquisitionController::class, 'store']);
 });
 
 //all client routes

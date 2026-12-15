@@ -3,191 +3,10 @@
     class="scroll-smooth">
 
 <head>
+    @include('layouts.partials.gtm')
     @include('layouts.partials.branch-web')
     <meta charset="UTF-8">
     @stack('preloads')
-    {{-- ============================================================ --}}
-    {{-- Unified Lazy-Loaded Tracking Pixels (GTM, GA, Snap, TikTok, Linktree) --}}
-    {{-- ============================================================ --}}
-    <script>
-        // 1. Google Tag Manager & Google Analytics stubs
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        
-        // 2. Facebook/Meta Pixel stub (GTM template requires fbq defined globally)
-        window.fbq = window.fbq || function() {
-            (fbq.q = fbq.q || []).push(arguments);
-        };
-        fbq.q = fbq.q || [];
-
-        // 3. Snap Pixel stub
-        window.snaptr = function() {
-            snaptr.handleRequest ? snaptr.handleRequest.apply(snaptr, arguments) : snaptr.queue.push(arguments);
-        };
-        snaptr.queue = [];
-
-        // 4. TikTok Pixel stub (Robust environment configuration to prevent setting '_env' of undefined)
-        window.TiktokAnalyticsObject = 'ttq';
-        window.ttq = window.ttq || [];
-        ttq.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie"];
-        ttq.setAndDefer = function(t, e) {
-            t[e] = function() {
-                t.push([e].concat(Array.prototype.slice.call(arguments, 0)))
-            }
-        };
-        for (var i = 0; i < ttq.methods.length; i++) ttq.setAndDefer(ttq, ttq.methods[i]);
-        ttq.instance = function(t) {
-            for (var e = ttq._i[t] || [], n = 0; n < ttq.methods.length; n++) ttq.setAndDefer(e, ttq.methods[n]);
-            return e;
-        };
-        var raw_i = {};
-        var proxy_i = new Proxy(raw_i, {
-            get: function(target, prop) {
-                if (!(prop in target)) {
-                    target[prop] = [];
-                    target[prop]._u = "https://analytics.tiktok.com/i18n/pixel/events.js";
-                }
-                return target[prop];
-            }
-        });
-
-        Object.defineProperty(ttq, '_i', {
-            get: function() { return proxy_i; },
-            set: function(val) {
-                if (val && typeof val === 'object') {
-                    for (var key in val) {
-                        if (val.hasOwnProperty(key)) {
-                            raw_i[key] = val[key];
-                        }
-                    }
-                }
-            },
-            configurable: true,
-            enumerable: true
-        });
-
-        var raw_o = {};
-        Object.defineProperty(ttq, '_o', {
-            get: function() { return raw_o; },
-            set: function(val) {
-                if (val && typeof val === 'object') {
-                    for (var key in val) {
-                        if (val.hasOwnProperty(key)) {
-                            raw_o[key] = val[key];
-                        }
-                    }
-                }
-            },
-            configurable: true,
-            enumerable: true
-        });
-
-        var raw_t = {};
-        Object.defineProperty(ttq, '_t', {
-            get: function() { return raw_t; },
-            set: function(val) {
-                if (val && typeof val === 'object') {
-                    for (var key in val) {
-                        if (val.hasOwnProperty(key)) {
-                            raw_t[key] = val[key];
-                        }
-                    }
-                }
-            },
-            configurable: true,
-            enumerable: true
-        });
-
-        // Pre-populate default pixel timestamp and options
-        var defaultPixelId = 'CKPTFQ3C77U1BIIGBE10';
-        raw_t[defaultPixelId] = +new Date();
-        raw_o[defaultPixelId] = {};
-
-        var ttqPixelsToLoad = [];
-        ttq.load = function(e, n) {
-            ttq._i[e] = [];
-            ttq._i[e]._u = "https://analytics.tiktok.com/i18n/pixel/events.js";
-            ttq._t[e] = +new Date();
-            ttq._o[e] = n || {};
-            if (ttqPixelsToLoad.indexOf(e) === -1) {
-                ttqPixelsToLoad.push(e);
-            }
-            if (window.trackingActive) {
-                injectTikTokScript(e);
-            }
-        };
-
-        function injectTikTokScript(e) {
-            var i = "https://analytics.tiktok.com/i18n/pixel/events.js";
-            var scr = document.createElement("script");
-            scr.type = "text/javascript";
-            scr.async = true;
-            scr.src = i + "?sdkid=" + e + "&lib=ttq";
-            var firstScr = document.getElementsByTagName("script")[0];
-            firstScr.parentNode.insertBefore(scr, firstScr);
-        }
-
-        // 5. Linktree stub
-        window.lti = window.lti || function() {
-            (lti.q = lti.q || []).push(arguments);
-        };
-        lti.l = 1 * new Date();
-
-        (function() {
-            var trackingLoaded = false;
-            function initTracking() {
-                if (trackingLoaded) return;
-                trackingLoaded = true;
-                window.trackingActive = true;
-
-                // 1. Google Tag Manager
-                (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-                new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-                j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-                'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-                })(window,document,'script','dataLayer','GTM-WQTQ9CV');
-
-                // 2. Snap Pixel
-                var snapScript = document.createElement('script');
-                snapScript.async = true;
-                snapScript.src = 'https://sc-static.net/scevent.min.js';
-                var firstScript = document.getElementsByTagName('script')[0];
-                firstScript.parentNode.insertBefore(snapScript, firstScript);
-                snaptr('init', '3da29568-b309-48dd-86d1-84323f2e2699', {
-                    'user_email': '__INSERT_USER_EMAIL__'
-                });
-                snaptr('track', 'PAGE_VIEW');
-
-                // 3. TikTok Pixel
-                for (var k = 0; k < ttqPixelsToLoad.length; k++) {
-                    injectTikTokScript(ttqPixelsToLoad[k]);
-                }
-                if (ttqPixelsToLoad.length === 0) {
-                    ttq.load('CKPTFQ3C77U1BIIGBE10');
-                }
-                ttq.page();
-
-                // 4. Linktree
-                var ltScript = document.createElement('script');
-                ltScript.async = true;
-                ltScript.src = 'https://assets.production.linktr.ee/ltpixel/ltpix.min.js?t=' + 864e5 * Math.ceil(new Date / 864e5);
-                var firstScrLt = document.getElementsByTagName('script')[0];
-                firstScrLt.parentNode.insertBefore(ltScript, firstScrLt);
-                lti('init', 'LTU-446620bc-c895-4910-b5de-3b2053381f18');
-                lti('pageloaded');
-
-                // 5. Google Analytics (gtag.js)
-                // GA4 tags removed to prevent double page_view. GTM (GTM-WQTQ9CV) is the primary management layer.
-            }
-
-            // Keep third-party pixels out of the critical 10-second load window.
-            // Interaction still starts tracking immediately when intent is clear.
-            var trackingTimeout = setTimeout(initTracking, 12000);
-            window.addEventListener('scroll', initTracking, { passive: true });
-            window.addEventListener('touchstart', initTracking, { passive: true });
-        })();
-    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
@@ -417,9 +236,9 @@
                   "alternateName": "Clean Station",
                   "operatingSystem": "iOS, Android",
                   "applicationCategory": "LifestyleApplication",
-                  "url": "https://cleanstation.app.link/?channel=website",
-                  "installUrl": "https://cleanstation.app.link/?channel=website",
-                  "downloadUrl": "https://cleanstation.app.link/?channel=website",
+                  "url": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+                  "installUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+                  "downloadUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
                   "description": "تطبيق كلين ستيشن يقدم خدمات الغسيل، الكوي، الدراي كلين، البطانيات، السجاد، الاستلام والتوصيل، والخدمة المنزلية لطلب الورود والهدايا داخل الرياض.",
                   "areaServed": { "@type": "City", "name": "Riyadh" },
                   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SAR" }
@@ -561,9 +380,9 @@
                   "alternateName": "كلين ستيشن",
                   "operatingSystem": "iOS, Android",
                   "applicationCategory": "LifestyleApplication",
-                  "url": "https://cleanstation.app.link/?channel=website",
-                  "installUrl": "https://cleanstation.app.link/?channel=website",
-                  "downloadUrl": "https://cleanstation.app.link/?channel=website",
+                  "url": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+                  "installUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
+                  "downloadUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
                   "description": "Clean Station app offers laundry, ironing, dry cleaning, blanket cleaning, carpet cleaning, doorstep pickup and delivery, plus a separate flowers and gifts ordering service in Riyadh.",
                   "areaServed": { "@type": "City", "name": "Riyadh" },
                   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SAR" }
@@ -632,11 +451,7 @@
 
 <body
     class="bg-gray-50 text-gray-900 antialiased selection:bg-brand-200 selection:text-brand-900 flex flex-col min-h-screen">
-
-    {{-- Google Tag Manager (noscript) - immediately after <body> --}}
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WQTQ9CV"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
-    {{-- End Google Tag Manager (noscript) --}}
+    @include('layouts.partials.gtm-noscript')
 
     @if (setting('whatsapp'))
         <a href="https://wa.me/{{ setting('whatsapp') }}" target="_blank" rel="noopener" aria-label="{{ trans('Contact us on WhatsApp') }}" class="floating-wa"
@@ -700,9 +515,6 @@
                 'button_location': location || 'unknown'
             });
             // Mirror to TikTok Pixel
-            if (typeof ttq !== 'undefined') {
-                ttq.track('ClickButton', { description: 'app_download_' + platform });
-            }
         },
 
         /**
@@ -714,9 +526,6 @@
                 'event': 'contact_click',
                 'contact_method': method || 'unknown'
             });
-            if (typeof ttq !== 'undefined') {
-                ttq.track('Contact', { description: 'contact_' + method });
-            }
         },
 
         /**
@@ -797,13 +606,11 @@
                 'page_path': window.location.pathname,
                 'language': document.documentElement.lang || 'ar'
             });
-            if (typeof ttq !== 'undefined') {
-                ttq.track('Contact', { description: 'contact_form_confirmed' });
-            }
         }
     };
 
     </script>
+    <script src="{{ asset('assets/js/site-tracking.js') }}?v=20261215-1" defer></script>
     
     {{-- SweetAlert flash messages: success, error, or validation errors --}}
     @if (session('success_message') || session('success') || session('error') || $errors->any())
@@ -862,7 +669,7 @@
                 @endif
             </div>
         </div>
-        <a href="https://cleanstation.app.link/?channel=mobile_sticky" class="sticky-mobile-cta-btn btn-glow-pulse">
+        <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-placement="mobile_sticky" class="sticky-mobile-cta-btn btn-glow-pulse">
             @if(LaravelLocalization::getCurrentLocale() === 'ar')
                 حمّل التطبيق
             @else

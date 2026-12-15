@@ -2,8 +2,8 @@
     $lang = $lang ?? (app()->getLocale() ?: 'ar');
     $isRtl = $isRtl ?? ($lang === 'ar');
     $whatsappPhone = \App\Support\WebsiteContact::whatsapp();
-    $appStoreLink = 'https://cleanstation.app.link/?channel=gifts';
-    $gPlayLink = function_exists('setting') ? (setting('g_play_app') ?: 'https://play.google.com/store/apps/details?id=com.googansolutions.cleanstation') : 'https://play.google.com/store/apps/details?id=com.googansolutions.cleanstation';
+    $appStoreLink = config('analytics.web_download_url');
+    $gPlayLink = config('analytics.web_download_url');
     $pageTranslation = $page?->translate($lang);
     $sectionFor = fn (string $template) => $page?->sections?->firstWhere('template', $template);
     $copyFor = fn (string $template) => $sectionFor($template)?->translate($lang);
@@ -40,6 +40,7 @@
 <!DOCTYPE html>
 <html lang="{{ $lang }}" dir="{{ $isRtl ? 'rtl' : 'ltr' }}">
 <head>
+    @include('layouts.partials.gtm')
     @include('layouts.partials.branch-web')
     <meta charset="utf-8">
     <meta name="apple-itunes-app" content="app-id=1670950492">
@@ -514,6 +515,7 @@
     </style>
 </head>
 <body>
+    @include('layouts.partials.gtm-noscript')
 
     <!-- Main Navigation (Preserved exactly as requested) -->
     @include('layouts.partials.navbar')
@@ -537,10 +539,10 @@
                         @endif
                     </div>
                     <div class="stores">
-                        <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
+                        <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="gifts_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
                             <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img">
                         </a>
-                        <a href="{{ $gPlayLink }}" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
+                        <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="gifts_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
                             <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img">
                         </a>
                     </div>
@@ -802,10 +804,10 @@
                     <span>{{ filled($copyFor('gifts-cta')?->description) ? html_entity_decode(strip_tags($copyFor('gifts-cta')->description), ENT_QUOTES | ENT_HTML5, 'UTF-8') : ($isRtl ? 'اطلبها الحين من قسم الهدايا في التطبيق' : 'Order now from the Gifts section in the app') }}</span>
                 </div>
                 <div class="stores" style="justify-content:center">
-                    <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
+                    <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="gifts_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
                         <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img">
                     </a>
-                    <a href="{{ $gPlayLink }}" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
+                    <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="gifts_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
                         <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img">
                     </a>
                 </div>
@@ -830,10 +832,11 @@
                 {{ $isRtl ? 'أسرع تطبيق غسيل بالرياض' : 'Fastest Laundry App in Riyadh' }}
             </div>
         </div>
-        <a href="{{ $appStoreLink }}" target="_blank" rel="noopener" class="sticky-mobile-cta-btn">
+        <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="gifts_mobile_sticky" target="_blank" rel="noopener" class="sticky-mobile-cta-btn">
             {{ $isRtl ? 'حمّل التطبيق' : 'Download App' }}
         </a>
     </div>
 
+    <script src="{{ asset('assets/js/site-tracking.js') }}?v=20261215-1" defer></script>
 </body>
 </html>

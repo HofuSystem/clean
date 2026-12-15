@@ -521,6 +521,21 @@
                                 <div class="mt-3">
                                     <h3 class="text-dark">{{ trans('مصدر الاكتساب / Attribution') }}</h3>
                                     <div class="row mt-4">
+                                        <div class="col-12 mb-3">
+                                            <h4 class="text-dark">{{ trans('Acquisition') }}</h4>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="fw-bold">{{ trans('Source') }}</label>
+                                            <p>{{ $item->acq_source ?: trans('N/A') }}</p>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="fw-bold">{{ trans('Campaign') }}</label>
+                                            <p>{{ $item->acq_campaign ?: trans('N/A') }}</p>
+                                        </div>
+                                        <div class="col-md-4 mb-3">
+                                            <label class="fw-bold">{{ trans('Platform') }}</label>
+                                            <p>{{ $item->acq_platform ?: trans('N/A') }}</p>
+                                        </div>
                                         @if($item->attribution)
                                             <div class="col-md-6 mb-3">
                                                 <label class="fw-bold">{{ trans('Acquisition') }}</label>

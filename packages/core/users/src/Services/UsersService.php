@@ -133,6 +133,7 @@ class UsersService
                 DB::raw('(SELECT COUNT(*) FROM orders o WHERE o.client_id = users.id AND o.status IN ("finished","delivered")) as orders_count'),
                 DB::raw('(' . User::latestDeviceFieldSql('app_version') . ') as latest_app_version'),
                 DB::raw('(' . User::latestDeviceFieldSql('last_seen_at') . ') as last_app_seen_at'),
+                'users.acq_source',
             ])
             ->search()
             ->dataTable()

@@ -41,16 +41,14 @@
                 </div>
 
                 <div class="flex flex-row items-center gap-3 justify-center lg:justify-start w-full">
-                    <a href="https://cleanstation.app.link/?channel=home" target="_blank" rel="noopener"
+                    <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-store="ios" data-placement="home_hero" target="_blank" rel="noopener"
                        id="hero-appstore-btn"
-                       onclick="window.cleanTrack && window.cleanTrack.appDownload('ios', 'hero')"
                        class="inline-block hover:scale-105 transition-transform duration-200" aria-label="App Store">
                         <img width="144" height="48" src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" decoding="async" alt="{{ $isRtl ? 'حمله من App Store' : 'Download Clean Station on the App Store' }}"
                              class="store-badge store-badge-apple">
                     </a>
-                    <a href="https://cleanstation.app.link/?channel=home" target="_blank" rel="noopener"
+                    <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-store="android" data-placement="home_hero" target="_blank" rel="noopener"
                        id="hero-googleplay-btn"
-                       onclick="window.cleanTrack && window.cleanTrack.appDownload('android', 'hero')"
                        class="inline-block hover:scale-105 transition-transform duration-200" aria-label="Google Play">
                         <img width="161" height="48" src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" decoding="async" alt="{{ $isRtl ? 'احصل عليه من Google Play' : 'Download Clean Station on Google Play' }}"
                              class="store-badge store-badge-google">
@@ -269,7 +267,7 @@
 
         <!-- زر الطلب (تحميل التطبيق مباشرة عبر رابط الفرع الذكي) -->
         <div class="text-center relative z-10">
-            <a href="https://cleanstation.app.link/?channel=home" target="_blank" rel="noopener" class="btn-shimmer inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-sm md:text-base w-full md:w-auto text-decoration-none text-white">
+            <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-placement="home_cta" target="_blank" rel="noopener" class="btn-shimmer inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-sm md:text-base w-full md:w-auto text-decoration-none text-white">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
                 <span>اطلب هديتك عبر التطبيق</span>
             </a>
@@ -336,7 +334,7 @@
 
         <!-- Call to Action Button -->
         <div class="text-center relative z-10">
-            <a href="https://cleanstation.app.link/?channel=home" target="_blank" rel="noopener" class="btn-shimmer inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-sm md:text-base w-full md:w-auto text-decoration-none text-white">
+            <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-placement="home_cta" target="_blank" rel="noopener" class="btn-shimmer inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-sm md:text-base w-full md:w-auto text-decoration-none text-white">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
                 <span>Order Your Gift via App</span>
             </a>

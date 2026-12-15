@@ -215,6 +215,12 @@
                                             placeholder="@lang('search for phone') " value="{{ request('phone') }}">
                                     </div>
                                     <div class="col-md-6 mb-1">
+                                        <label for="acq_source">@lang('Acquisition')</label>
+                                        <input type="text" name="acq_source" id="acq_source"
+                                            class="form-control filter-input" placeholder="@lang('Acquisition')"
+                                            value="{{ request('acq_source') }}">
+                                    </div>
+                                    <div class="col-md-6 mb-1">
                                         <label for="roles">@lang('roles')</label>
                                         <select class="custom-select filter-input form-select advance-select"
                                             name="roles" id="roles">
@@ -351,6 +357,7 @@
                                 <th class="text-center p-0" data-name="latest_order_at">@lang('last order date')</th>
                                 <th class="text-center p-0" data-name="latest_app_version">@lang('app version')</th>
                                 <th class="text-center p-0" data-name="last_app_seen_at">@lang('last app open')</th>
+                                <th class="text-center p-0" data-name="acq_source">@lang('Acquisition')</th>
                                 <th class="text-center p-0" data-name="class">@lang('class')</th>
                                 <th class="text-center p-0" data-name="actions">@lang('Actions')</th>
 

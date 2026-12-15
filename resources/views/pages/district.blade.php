@@ -19,7 +19,7 @@
                 </ul>
             @endif
             <div class="flex flex-wrap items-center gap-4">
-                <a href="https://cleanstation.app.link/?channel=coverage" data-app-cta class="bg-sky-700 rounded-full px-6 py-3 text-white font-bold">{{ $rtl ? 'اطلب عبر التطبيق' : 'Order in the App' }}</a>
+                <a href="{{ config('analytics.web_download_url') }}" data-app-cta class="bg-sky-700 rounded-full px-6 py-3 text-white font-bold">{{ $rtl ? 'اطلب عبر التطبيق' : 'Order in the App' }}</a>
                 <a href="{{ route('services') }}" class="text-sky-700 underline">{{ $rtl ? 'استعرض الخدمات' : 'Browse Services' }}</a>
                 <a href="{{ route('pricing') }}" class="text-sky-700 underline">{{ $rtl ? 'قائمة الأسعار' : 'Price List' }}</a>
             </div>

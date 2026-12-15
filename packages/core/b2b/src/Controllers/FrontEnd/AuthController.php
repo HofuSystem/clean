@@ -60,7 +60,7 @@ class AuthController extends Controller
                 }
                 $user->roles()->attach($role->id);
 
-                return B2bLead::create([
+                $lead = B2bLead::create([
                     'user_id' => $user->id,
                     'event_id' => (string) Str::uuid(),
                     'company_name' => $request->company_name,
@@ -70,6 +70,8 @@ class AuthController extends Controller
                     'language' => app()->getLocale() === 'en' ? 'en' : 'ar',
                     'campaign' => $request->campaign() ?: null,
                 ]);
+
+                return $lead;
             });
             $queued = app(AnalyticsOutboxService::class)->recordWebsiteLead($lead->event_id, $request->branchFingerprint(), $lead->language);
 
