@@ -12,7 +12,7 @@
     <title>{{ $title }} | {{ config('app.name') }}</title>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('newWeb/clean-station-logo-circle.png') }}?v=20261216" />
+    <link rel="icon" href="{{ config('app.icon') }}" />
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
 
