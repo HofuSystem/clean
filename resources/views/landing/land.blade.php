@@ -184,7 +184,7 @@
 <meta name="twitter:description" content="{{ $socialShareDescription ?: $actualDesc }}">
 <meta name="twitter:image" content="{{ $socialShareImageUrl }}">
 <script type="application/ld+json">
-{!! json_encode(['@context' => 'https://schema.org', '@type' => 'WebPage', 'url' => $resolvedCanonicalUrl, 'name' => $seoTitle, 'description' => $actualDesc, 'primaryImageOfPage' => ['@type' => 'ImageObject', 'url' => $seoImageUrl]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
+{!! json_encode(['@context' => 'https://schema.org', '@type' => 'WebPage', '@id' => $resolvedCanonicalUrl . '#webpage', 'url' => $resolvedCanonicalUrl, 'name' => $seoTitle, 'description' => $actualDesc, 'inLanguage' => $isRtl ? 'ar-SA' : 'en-SA', 'isPartOf' => ['@id' => 'https://cleanstation.app/#website'], 'publisher' => ['@id' => 'https://cleanstation.app/#organization'], 'primaryImageOfPage' => ['@type' => 'ImageObject', 'url' => $seoImageUrl]], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
 </script>
 
 <!-- Structured Data (JSON-LD) - Complete Schema from Original Landing -->
@@ -201,7 +201,10 @@
       "url": "https://cleanstation.app",
       "logo": @json($organizationLogo),
       "sameAs": @json($officialSameAs),
-      "areaServed": { "@type": "City", "name": "Riyadh" },
+      "areaServed": [
+        { "@type": "City", "name": "Riyadh" },
+        { "@type": "City", "name": "Al-Mubarraz" }
+      ],
       "contactPoint": {
         "@type": "ContactPoint",
         "telephone": "+966559098685",
@@ -305,7 +308,8 @@
       "name": "{{ $seoTitle }}",
       "description": "{{ $actualDesc }}",
       "inLanguage": "ar-SA",
-      "isPartOf": { "@id": "https://cleanstation.app/#website" }
+      "isPartOf": { "@id": "https://cleanstation.app/#website" },
+      "publisher": { "@id": "https://cleanstation.app/#organization" }
     }
   ]
 }
@@ -350,7 +354,10 @@
       "url": "https://cleanstation.app",
       "logo": @json($organizationLogo),
       "sameAs": @json($officialSameAs),
-      "areaServed": { "@type": "City", "name": "Riyadh" },
+      "areaServed": [
+        { "@type": "City", "name": "Riyadh" },
+        { "@type": "City", "name": "Al-Mubarraz" }
+      ],
       "contactPoint": {
         "@type": "ContactPoint",
         "telephone": "+966559098685",
@@ -454,7 +461,8 @@
       "name": "{{ $seoTitle }}",
       "description": "{{ $actualDesc }}",
       "inLanguage": "en-SA",
-      "isPartOf": { "@id": "https://cleanstation.app/#website" }
+      "isPartOf": { "@id": "https://cleanstation.app/#website" },
+      "publisher": { "@id": "https://cleanstation.app/#organization" }
     }
   ]
 }
