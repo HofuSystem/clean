@@ -518,6 +518,12 @@
                                 </div>
                             </div>
                             <div class="tab-pane fade" id="pills-attribution" role="tabpanel" aria-labelledby="pills-attribution-tab" tabindex="0">
+                                @php
+                                    $acquisition = \Illuminate\Support\Facades\Schema::hasTable('user_acquisitions')
+                                        ? $item->acquisition
+                                        : null;
+                                    $hasLegacyAcquisitionColumns = \Illuminate\Support\Facades\Schema::hasColumn('users', 'acq_source');
+                                @endphp
                                 <div class="mt-3">
                                     <h3 class="text-dark">{{ trans('مصدر الاكتساب / Attribution') }}</h3>
                                     <div class="row mt-4">
@@ -526,15 +532,15 @@
                                         </div>
                                         <div class="col-md-4 mb-3">
                                             <label class="fw-bold">{{ trans('Source') }}</label>
-                                            <p>{{ $item->acq_source ?: trans('N/A') }}</p>
+                                            <p>{{ $acquisition?->acq_source ?: ($hasLegacyAcquisitionColumns ? ($item->acq_source ?: trans('N/A')) : trans('N/A')) }}</p>
                                         </div>
                                         <div class="col-md-4 mb-3">
                                             <label class="fw-bold">{{ trans('Campaign') }}</label>
-                                            <p>{{ $item->acq_campaign ?: trans('N/A') }}</p>
+                                            <p>{{ $acquisition?->acq_campaign ?: ($hasLegacyAcquisitionColumns ? ($item->acq_campaign ?: trans('N/A')) : trans('N/A')) }}</p>
                                         </div>
                                         <div class="col-md-4 mb-3">
                                             <label class="fw-bold">{{ trans('Platform') }}</label>
-                                            <p>{{ $item->acq_platform ?: trans('N/A') }}</p>
+                                            <p>{{ $acquisition?->acq_platform ?: ($hasLegacyAcquisitionColumns ? ($item->acq_platform ?: trans('N/A')) : trans('N/A')) }}</p>
                                         </div>
                                         @if($item->attribution)
                                             <div class="col-md-6 mb-3">

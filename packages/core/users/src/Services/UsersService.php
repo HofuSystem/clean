@@ -117,8 +117,11 @@ class UsersService
         $recordsFiltered = $hasFilters ? (clone $countQuery)->search()->count() : $recordsTotal;
 
         // Actual data query — paginated, with relations only after LIMIT is applied by dataTable scope
-        $records = User::underMyControl()
-            ->select([
+        $hasAcquisitionTable = \Illuminate\Support\Facades\Schema::hasTable('user_acquisitions');
+        $hasLegacyAcquisitionColumns = \Illuminate\Support\Facades\Schema::hasColumn('users', 'acq_source');
+        $recordsQuery = User::underMyControl();
+
+        $select = [
                 'users.id',
                 'users.image',
                 'users.fullname',
@@ -133,8 +136,15 @@ class UsersService
                 DB::raw('(SELECT COUNT(*) FROM orders o WHERE o.client_id = users.id AND o.status IN ("finished","delivered")) as orders_count'),
                 DB::raw('(' . User::latestDeviceFieldSql('app_version') . ') as latest_app_version'),
                 DB::raw('(' . User::latestDeviceFieldSql('last_seen_at') . ') as last_app_seen_at'),
-                'users.acq_source',
-            ])
+                $hasAcquisitionTable
+                    ? DB::raw($hasLegacyAcquisitionColumns
+                        ? 'COALESCE((SELECT ua.acq_source FROM user_acquisitions ua WHERE ua.user_id = users.id), users.acq_source) as acq_source'
+                        : '(SELECT ua.acq_source FROM user_acquisitions ua WHERE ua.user_id = users.id) as acq_source')
+                    : ($hasLegacyAcquisitionColumns ? 'users.acq_source' : DB::raw('NULL as acq_source')),
+            ];
+
+        $records = $recordsQuery
+            ->select($select)
             ->search()
             ->dataTable()
             ->get();

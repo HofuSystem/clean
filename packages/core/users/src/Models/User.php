@@ -7,6 +7,7 @@ use Core\B2B\Models\Contract;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Core\Users\Observers\UserObserver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
@@ -38,8 +39,6 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'phone_verified_at' => 'datetime',
         'is_allow_notify_confirmed_at' => 'datetime',
-        'acq_raw' => 'array',
-        'acq_at' => 'datetime',
     ];
 
 
@@ -89,7 +88,35 @@ class User extends Authenticatable
         }
 
         if (filled(request('filters.acq_source'))) {
-            $query->where('users.acq_source', 'LIKE', '%' . request('filters.acq_source') . '%');
+            $source = request('filters.acq_source');
+
+            $query->where(function ($query) use ($source) {
+                $hasAcquisitionTable = \Illuminate\Support\Facades\Schema::hasTable('user_acquisitions');
+                $hasLegacyAcquisitionColumns = \Illuminate\Support\Facades\Schema::hasColumn('users', 'acq_source');
+
+                if ($hasLegacyAcquisitionColumns) {
+                    $query->where('users.acq_source', 'LIKE', '%' . $source . '%');
+                }
+
+                if ($hasAcquisitionTable) {
+                    $exists = function ($subquery) use ($source) {
+                        $subquery->selectRaw('1')
+                            ->from('user_acquisitions')
+                            ->whereColumn('user_acquisitions.user_id', 'users.id')
+                            ->where('user_acquisitions.acq_source', 'LIKE', '%' . $source . '%');
+                    };
+
+                    if ($hasLegacyAcquisitionColumns) {
+                        $query->orWhereExists($exists);
+                    } else {
+                        $query->whereExists($exists);
+                    }
+                }
+
+                if (!$hasAcquisitionTable && !$hasLegacyAcquisitionColumns) {
+                    $query->whereRaw('1 = 0');
+                }
+            });
         }
 
         //filter date on  phone_verified_at
@@ -380,6 +407,11 @@ class User extends Authenticatable
     public function addresses()
     {
         return $this->hasMany(Address::class, 'user_id', 'id');
+    }
+
+    public function acquisition(): HasOne
+    {
+        return $this->hasOne(UserAcquisition::class, 'user_id');
     }
 
     public function comments()
