@@ -9,7 +9,7 @@
     @stack('preloads')
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" href="{{ asset('newWeb/clean-station-logo-circle.png') }}?v=20261216">
 
     @php
         $seoLocale = LaravelLocalization::getCurrentLocale() === 'ar' ? 'ar' : 'en';

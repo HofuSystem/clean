@@ -9,7 +9,7 @@
     <title>{{ $title }}</title>
     <meta name="title" content="{{ $title }}">
     <meta name="description" content="{{ $description }}">
-    <link rel="icon" href="{{ config('app.icon') }}">
+    <link rel="icon" type="image/png" href="{{ asset('newWeb/clean-station-logo-circle.png') }}?v=20261216">
     <link rel="stylesheet" href="{{ asset('client/css/app.css') }}">
     <style>
         /* Login-specific styles */

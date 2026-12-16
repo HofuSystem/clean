@@ -8,9 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? trans('app.name') }}</title>
-    <link rel="icon" type="image/x-icon" href="{{ config('app.icon') }}" />
-
-    <link rel="icon" href="{{ asset('frontend') }}/images/fevicon.png" type="image/gif" />
+    <link rel="icon" type="image/png" href="{{ asset('newWeb/clean-station-logo-circle.png') }}?v=20261216" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet">

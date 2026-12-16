@@ -8,7 +8,7 @@
     <title>{{ $title }}</title>
     <meta name="title" content="{{ $title }}">
     <meta name="description" content="{{ $description ?? '' }}">
-    <link rel="icon" href="{{ config('app.icon') }}">
+    <link rel="icon" type="image/png" href="{{ asset('newWeb/clean-station-logo-circle.png') }}?v=20261216">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap"

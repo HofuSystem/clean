@@ -74,7 +74,7 @@
     </script>
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('control/assets/img/favicon/favicon_white.png') }}">
+    <link rel="icon" type="image/png" href="{{ asset('newWeb/clean-station-logo-circle.png') }}?v=20261216">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
