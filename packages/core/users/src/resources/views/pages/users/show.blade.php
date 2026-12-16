@@ -100,7 +100,9 @@
                                     aria-labelledby="pills-home-tab" tabindex="0">
                                     @isset($companyLead)
                                         <section class="border rounded p-4 mb-4" aria-labelledby="company-lead-heading">
-                                            @php($arabicLeadView = app()->getLocale() === 'ar')
+                                            @php
+                                                $arabicLeadView = app()->getLocale() === 'ar';
+                                            @endphp
                                             <h2 class="fs-5 mb-3" id="company-lead-heading">{{ $arabicLeadView ? 'طلب الشركة من الموقع' : 'Website company inquiry' }}</h2>
                                             <dl class="row mb-0">
                                                 <dt class="col-sm-4">{{ $arabicLeadView ? 'الشركة' : 'Company' }}</dt><dd class="col-sm-8">{{ $companyLead->company_name }}</dd>
