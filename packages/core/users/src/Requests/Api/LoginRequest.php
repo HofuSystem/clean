@@ -28,7 +28,7 @@ class LoginRequest extends FormRequest
     public function rules()
     {
         $rules = [
-            'phone' => ['required', 'regex:/^(05|5)[5|0|3|6|4|9|1|8|7][0-9]{7}$/'],
+            'phone' => ['required', 'regex:/^(?:05|5)[0-9]{8}$/'],
             'device_token' => 'nullable',
             'type' => 'nullable|in:ios,android,huawei',
             'temp_name' => 'nullable|string|max:255',
