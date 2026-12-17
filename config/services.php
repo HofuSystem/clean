@@ -39,6 +39,10 @@ return [
         'api_key' => env('GOOGLE_MAPS_API_KEY', 'AIzaSyAj9Stxz6QIHwPbRbB6XRQQS6DjW7qGC3Q'),
     ],
 
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+    ],
+
     'myfatoorah' => [
         // Never keep a production payment credential in source control.
         'api_key' => env('MYFATOORAH_API_TOKEN'),

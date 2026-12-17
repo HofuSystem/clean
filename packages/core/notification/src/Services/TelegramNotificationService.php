@@ -18,7 +18,7 @@ class TelegramNotificationService
 
     public function __construct()
     {
-        $this->botToken = "7970295502:AAHmfUgGNGPyHp8RoDKiEZ4G6vdrdiMg0B0";
+        $this->botToken = config('services.telegram.bot_token');
     }
 
     public function sendMessage(string $chatId, string $message): void
