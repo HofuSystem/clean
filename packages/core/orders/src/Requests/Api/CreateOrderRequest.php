@@ -5,7 +5,9 @@ namespace Core\Orders\Requests\Api;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Core\Orders\Models\CheckoutEvent;
 use Core\Settings\Traits\ApiResponse;
+use Illuminate\Support\Str;
 
 class CreateOrderRequest extends FormRequest
 {
@@ -199,11 +201,12 @@ class CreateOrderRequest extends FormRequest
       'district_id'                   => 'nullable|numeric|exists:districts,id',
 
       // Optional V2 attribution context. Older app versions do not send this object.
-      'analytics_context'                         => 'nullable|array:app_instance_id,app_version,session_id,platform,branch_first,branch_latest',
+      'analytics_context'                         => 'nullable|array:app_instance_id,app_version,session_id,platform,checkout_id,branch_first,branch_latest',
       'analytics_context.app_instance_id'         => 'nullable|string|max:255',
       'analytics_context.app_version'             => 'nullable|string|max:100',
       'analytics_context.session_id'               => 'nullable|integer|min:0',
       'analytics_context.platform'                 => 'nullable|string|in:ios,android',
+      'analytics_context.checkout_id'              => 'nullable|uuid',
       'analytics_context.branch_first'             => 'nullable|array:channel,feature,campaign,click_id,clicked_branch_link,click_timestamp',
       'analytics_context.branch_first.channel'     => 'nullable|string|max:255',
       'analytics_context.branch_first.feature'     => 'nullable|string|max:255',
@@ -229,6 +232,24 @@ class CreateOrderRequest extends FormRequest
 
   protected function failedValidation(Validator $validator)
   {
+    $context = $this->input('analytics_context', []);
+    $checkoutId = is_array($context) ? ($context['checkout_id'] ?? null) : null;
+    if (is_string($checkoutId) && Str::isUuid($checkoutId) && $this->user()) {
+      try {
+        CheckoutEvent::create([
+          'event_id' => (string) Str::uuid(),
+          'checkout_id' => $checkoutId,
+          'user_id' => $this->user()->id,
+          'event_name' => 'order_create_failed',
+          'checkout_step' => 'submit',
+          'failure_code' => 'request_validation',
+          'http_status' => 422,
+        ]);
+      } catch (\Throwable $exception) {
+        // Telemetry must not replace the existing validation response.
+      }
+    }
+
     throw new HttpResponseException($this->returnErrorMessage($validator->errors()->first(),$validator->errors(),['status'=>'fail'],422));
   }
 }

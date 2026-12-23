@@ -13,6 +13,7 @@ use Core\Orders\DataResources\Api\Client\Order\OrderDetailsWithOutItemsResource;
 use Core\Orders\DataResources\Api\Client\Order\OrderResource;
 use Core\Orders\DataResources\Api\Client\Order\OrderWithOutItemsResource;
 use Core\Orders\Helpers\OrderHelper;
+use Core\Orders\Models\CheckoutEvent;
 use Core\Orders\Services\DeliveryPriceResolver;
 use Core\Orders\Models\Order;
 use Core\Orders\Requests\Api\CreateOrderRequest;
@@ -24,6 +25,8 @@ use Core\Orders\Support\OrderPaymentMath;
 use Core\Settings\Traits\ApiResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Core\Orders\Services\OrdersService;
 use Core\PaymentGateways\Models\PaymentTransaction;
 use Core\Settings\Models\Setting;
@@ -125,16 +128,83 @@ class OrdersController extends Controller
                 $data['payment_url'] = $this->ordersService->createPaymentUrl($order->id, $order->card_amount_used, $request->all());
             }
             DB::commit();
+            $this->recordCheckoutOrderCreated($request, $order);
             return $this->returnData(trans('order was created'), ['status' => 'success', 'data' => $data]);
         } catch (ValidationException $e) {
             DB::rollback();
+            $this->recordCheckoutOrderFailure($request, 'business_validation', 422);
             return $this->returnErrorMessage($e->getMessage(), $e->errors(), ['status' => 'fail', 'data' => null,], 422);
         } catch (\Throwable $e) {
             DB::rollback();
             report($e);
+            $this->recordCheckoutOrderFailure($request, 'order_processing_error', 422);
             return $this->returnErrorMessage(trans('system Error please try again later'), [], ['status' => 'fail', 'data' => null,], 422);
         }
     }
+
+    private function recordCheckoutOrderCreated(Request $request, Order $order): void
+    {
+        $context = $request->input('analytics_context', []);
+        $checkoutId = is_array($context) ? ($context['checkout_id'] ?? null) : null;
+        if (!is_string($checkoutId) || !Str::isUuid($checkoutId)) {
+            return;
+        }
+
+        try {
+            CheckoutEvent::create([
+                'event_id' => (string) Str::uuid(),
+                'checkout_id' => $checkoutId,
+                'user_id' => $request->user()->id,
+                'order_id' => $order->id,
+                'event_name' => 'order_created',
+                'order_mode' => $order->type,
+                'platform' => $context['platform'] ?? null,
+                'app_version' => $context['app_version'] ?? $request->header('app_version'),
+                'city_id' => $order->city_id,
+                'district_id' => $order->district_id,
+                'cart_value' => $order->total_price,
+                'cart_item_count' => $order->items()->sum('quantity'),
+                'checkout_step' => 'submit',
+                'payment_method' => $order->pay_type,
+            ]);
+        } catch (\Throwable $exception) {
+            // Checkout observability must not change the result of a committed order.
+            Log::warning('Failed to record checkout order-created event', [
+                'exception' => get_class($exception),
+            ]);
+        }
+    }
+
+    private function recordCheckoutOrderFailure(Request $request, string $failureCode, int $httpStatus): void
+    {
+        $context = $request->input('analytics_context', []);
+        $checkoutId = is_array($context) ? ($context['checkout_id'] ?? null) : null;
+        if (!is_string($checkoutId) || !Str::isUuid($checkoutId) || !$request->user()) {
+            return;
+        }
+
+        try {
+            CheckoutEvent::create([
+                'event_id' => (string) Str::uuid(),
+                'checkout_id' => $checkoutId,
+                'user_id' => $request->user()->id,
+                'event_name' => 'order_create_failed',
+                'order_mode' => $request->input('type'),
+                'platform' => $context['platform'] ?? null,
+                'app_version' => $context['app_version'] ?? $request->header('app_version'),
+                'city_id' => $request->input('city_id'),
+                'district_id' => $request->input('district_id'),
+                'checkout_step' => 'submit',
+                'failure_code' => $failureCode,
+                'http_status' => $httpStatus,
+            ]);
+        } catch (\Throwable $exception) {
+            Log::warning('Failed to record checkout order-failed event', [
+                'exception' => get_class($exception),
+            ]);
+        }
+    }
+
     public function updateOrder(UpdateOrderRequest $request)
     {
         try {

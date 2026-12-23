@@ -1,6 +1,7 @@
 <?php
 
 use Core\Orders\Controllers\Api\Client\CartsController;
+use Core\Orders\Controllers\Api\Client\CheckoutAnalyticsController;
 use Core\Orders\Controllers\Api\Client\OrdersController;
 use Core\Orders\Controllers\Api\Client\ReportReasonController;
 use Core\Users\Controllers\Api\Driver\OrderController  as DriverOrderController;
@@ -34,6 +35,9 @@ Route::group([
     Route::group(['prefix' => 'cart'], function () {
         Route::post('', [CartsController::class, 'save']);
     });
+
+    Route::post('analytics/checkout-events', [CheckoutAnalyticsController::class, 'store'])
+        ->middleware('throttle:60,1');
 
     //all client routes on orders
     Route::group(['prefix' => 'orders'], function () {
