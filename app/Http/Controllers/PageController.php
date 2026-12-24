@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Support\WebsiteBagPrices;
 use App\Support\WebsiteServicePages;
 use App\Support\WebsiteRiyadhDistricts;
-use App\Support\WebsiteTiming;
 use Carbon\Carbon;
 use Core\Admin\Models\NewsLetter;
 use Core\Blog\Models\Blog;
@@ -84,9 +83,6 @@ class PageController extends Controller
             'isRtl'            => $isRtl,
             'lang'             => $lang,
             'page'             => $homePage,
-            'title'            => $homePage ? $homePage->title : ($isRtl ? 'كلين ستيشن — غسيلك... أذكى وأنظف!' : 'Clean Station — Your laundry, smarter and cleaner'),
-            'metaTitle'        => $homePage ? $homePage->meta_title : ($isRtl ? 'كلين ستيشن — غسيلك... أذكى وأنظف!' : 'Clean Station — Your laundry, smarter and cleaner'),
-            'metaDescription'  => $homePage ? $homePage->meta_description : null,
         ]);
     }
     /**
@@ -181,6 +177,7 @@ class PageController extends Controller
         }
  
         return view('pages.faq', [
+            'pageQuestions'     => \App\Support\WebsiteFaqs::forPage($pageData),
             'page'              => $pageData,
             'title'             => $pageData->title,
             'description'       => $pageData->description,
@@ -547,7 +544,7 @@ class PageController extends Controller
             $title = filled($translation?->meta_title) ? $translation->meta_title : $title;
             $metaDescription = filled($translation?->meta_description) ? $translation->meta_description : $metaDescription;
 
-            foreach (['service-item' => 'suitable_items', 'service-section' => 'sections', 'service-faq' => 'faqs'] as $template => $key) {
+            foreach (['service-item' => 'suitable_items', 'service-section' => 'sections'] as $template => $key) {
                 $sections = $pageData->sections->where('template', $template);
                 if ($pageData->service_content_managed || $sections->isNotEmpty()) {
                     $serviceConfig[$key] = $sections->map(function ($section) use ($lang, $template) {
@@ -556,7 +553,6 @@ class PageController extends Controller
                         $description = trim(strip_tags(html_entity_decode($content?->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8')));
                         return match ($template) {
                             'service-item' => $heading,
-                            'service-faq' => ['q' => $heading, 'a' => $description],
                             default => ['title' => $heading, 'description' => $description],
                         };
                     })->values()->all();
@@ -568,15 +564,9 @@ class PageController extends Controller
         $freeDeliveryMin = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0
             ? (float) $configuredFreeDelivery : null;
 
-        $serviceDuration = match ($slug) {
-            'wash-and-iron', 'dry-cleaning' => WebsiteTiming::clothes($lang),
-            'carpet-upholstery-cleaning' => WebsiteTiming::carpet($lang),
-            default => null,
-        };
-        if ($serviceDuration !== null) {
-            foreach ($serviceConfig['faqs'] ?? [] as $index => $faq) {
-                $serviceConfig['faqs'][$index]['a'] = str_replace(':service_duration', $serviceDuration, $faq['a']);
-            }
+        $serviceDuration = WebsiteServicePages::duration($slug, $lang);
+        if ($serviceConfig) {
+            $serviceConfig['faqs'] = WebsiteServicePages::faqs($pageData, $lang, $serviceConfig['faqs'] ?? [], $serviceDuration);
         }
 
         return view('pages.single-service', [

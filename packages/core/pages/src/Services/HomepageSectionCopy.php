@@ -76,7 +76,7 @@ class HomepageSectionCopy
         ];
 
         foreach (['order-modes', 'why-us', 'services', 'app-features'] as $template) {
-            $fields[$template] = $template === 'order-modes' ? ['title'] : ['title', 'small_title'];
+            $fields[$template] = ['title', 'small_title'];
             $section = $sections->firstWhere('template', $template);
 
             if ($section?->translations->contains(fn ($translation) => self::hasDescription($translation->description))) {
@@ -94,6 +94,8 @@ class HomepageSectionCopy
 
     public static function hasDescription(?string $description): bool
     {
-        return filled($description) && trim($description) !== '<p><br></p>';
+        $plain = html_entity_decode(strip_tags((string) $description), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return preg_match('/[^\s\x{200B}\x{FEFF}]/u', $plain) === 1;
     }
 }

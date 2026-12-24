@@ -89,7 +89,7 @@
 
             <!-- FAQ Section -->
             @if(!empty($faqs))
-            <section class="space-y-4 pt-4 border-t border-gray-100">
+            <section id="faq" class="space-y-4 pt-4 border-t border-gray-100">
                 <h2 class="text-lg md:text-xl font-bold text-slate-900 mb-4">
                     {{ $isRtl ? 'الأسئلة الشائعة حول الخدمة' : 'Frequently Asked Questions' }}
                 </h2>

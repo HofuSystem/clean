@@ -262,6 +262,9 @@ class WebsitePageCmsSeeder extends Seeder
             'faq' => ['Before you order', 'قبل أن تطلب', '', ''],
             'home-mobile-cta' => ['Fastest Laundry App in Riyadh', 'أسرع تطبيق غسيل بالرياض', '', ''],
         ]);
+        if ($home->wasRecentlyCreated && Schema::hasColumn('section_translations', 'steps_text')) {
+            \App\Support\InitializeHomepageCopy::run($home->id);
+        }
         if (Schema::hasColumn('pages', 'home_content_managed') && !$home->home_content_managed) {
             DB::transaction(function () use ($home): void {
                 if (!$home->sections()->where('template', 'home-journey-item')->exists()) {

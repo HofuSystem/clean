@@ -8,13 +8,17 @@
 @section('schema')
 @php
     $locale = app()->getLocale();
+    $serviceUrl = url($locale.'/services/'.$slug);
     $serviceSchema = [
         '@context' => 'https://schema.org',
         '@type' => 'Service',
+        '@id' => $serviceUrl.'#service',
+        'url' => $serviceUrl,
+        'mainEntityOfPage' => ['@id' => $serviceUrl.'#webpage'],
         'name' => $serviceConfig['headline'] ?? $title,
-        'provider' => ['@type' => 'Organization', 'name' => 'Clean Station'],
+        'provider' => ['@type' => 'Organization', '@id' => 'https://cleanstation.app/#organization', 'name' => $locale === 'ar' ? 'كلين ستيشن' : 'Clean Station'],
         'areaServed' => ['@type' => 'City', 'name' => 'Riyadh'],
-        'description' => $description,
+        'description' => $serviceConfig['description'] ?? $description,
     ];
     $breadcrumbSchema = [
         '@context' => 'https://schema.org',
@@ -28,6 +32,7 @@
 @endphp
 <script type="application/ld+json">{!! \Illuminate\Support\Js::encode($serviceSchema) !!}</script>
 <script type="application/ld+json">{!! \Illuminate\Support\Js::encode($breadcrumbSchema) !!}</script>
+@include('landing.partials.faq-schema', ['questions' => $serviceConfig['faqs'] ?? [], 'language' => $locale, 'pageUrl' => $serviceUrl])
 @endsection
 
 @section('content')

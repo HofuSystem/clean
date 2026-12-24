@@ -10,65 +10,24 @@
     $currRoute = \Illuminate\Support\Facades\Route::currentRouteName() ?: 'home';
     $otherLocaleUrl = LaravelLocalization::getLocalizedURL($otherLocale, route($currRoute, [], false), [], true);
 
-    // Fallbacks if accessed directly without controller
-    if (!isset($heroImageUrl)) {
-        $homePage = \Core\Pages\Models\Page::with(['translations', 'sections.translations'])
-            ->where('slug', 'home')
-            ->where('is_active', true)
-            ->first();
-        $heroSec = $homePage ? $homePage->sections->where('template', 'hero')->first() : null;
-        $heroImageUrl = $heroSec ? $heroSec->image_url : null;
-    }
-    $homePage = $page ?? ($homePage ?? null);
-    $heroSection = $heroSection ?? ($heroSec ?? null);
-    $homeCopy = fn (string $template) => $homePage?->sections?->firstWhere('template', $template)?->translate($lang);
-    $homeSectionText = function (string $template, string $field) use ($homeCopy, $isRtl): string {
+    $homePage = $page ?? null;
+    $sections = $homePage?->sections ?? collect();
+    $homeCopy = fn (string $template) => $sections->firstWhere('template', $template)?->translate($lang, false);
+    $homeSectionText = function (string $template, string $field) use ($homeCopy): string {
         $value = $homeCopy($template)?->{$field};
-        $hasValue = $field === 'description' ? HomepageSectionCopy::hasDescription($value) : filled($value);
 
-        return $hasValue ? $value : (HomepageSectionCopy::DEFAULTS[$template][$isRtl ? 'ar' : 'en'][$field] ?? '');
+        return HomepageSectionCopy::hasDescription($value) ? $value : '';
     };
-    $heroResponsive = !empty($heroImageUrl) ? \App\Support\WebsiteImages::attributes($heroImageUrl) : [];
+    $homeItems = fn (array $templates) => $sections->whereIn('template', $templates)
+        ->filter(fn ($item) => HomepageSectionCopy::hasDescription($item->translate($lang, false)?->title))
+        ->values();
+    $heroImageUrl ??= null;
+    $bags ??= collect();
+    $extraPrices ??= [];
+    $sampleProducts ??= [];
+    $testimonials = ($testimonials ?? collect())->filter(fn ($review) => filled($review->translate($lang, false)?->body));
+    $freeDeliveryMin ??= null;
 
-    if (!isset($bags)) {
-        ['bags' => $bags, 'extraPrices' => $extraPrices, 'mostOrderedBagId' => $mostOrderedBagId] = \App\Support\WebsiteBagPrices::catalog();
-    }
-
-    if (!isset($sampleProducts)) {
-        $sampleProducts = [];
-        $rawProds = \Core\Products\Models\Product::with(['translations', 'subCategory.translations'])
-            ->where('status', 'active')
-            ->where('is_package', 0)
-            ->whereIn('type', ['clothes'])
-            ->get();
-        $grouped = [];
-        foreach ($rawProds as $p) {
-            $arName = trim($p->translate('ar') ? $p->translate('ar')->name : $p->name);
-            $enName = trim($p->translate('en') ? $p->translate('en')->name : $arName);
-            $normKey = preg_replace('/[إأآا]/u', 'ا', mb_strtolower($arName));
-            if (!isset($grouped[$normKey])) {
-                $grouped[$normKey] = ['name_ar' => $arName, 'name_en' => $enName, 'wash_iron' => null, 'iron_only' => null, 'dry_clean' => null, 'service_count' => 0];
-            }
-            $subName = $p->subCategory ? ($p->subCategory->translate('ar')->name ?? $p->subCategory->name) : '';
-            if (str_contains($subName, 'كوي') && str_contains($subName, 'غسيل')) {
-                $grouped[$normKey]['wash_iron'] = $p->price;
-                $grouped[$normKey]['service_count']++;
-            } elseif (str_contains($subName, 'كوي')) {
-                $grouped[$normKey]['iron_only'] = $p->price;
-                $grouped[$normKey]['service_count']++;
-            } elseif (str_contains($subName, 'جاف') || str_contains($subName, 'دراي')) {
-                $grouped[$normKey]['dry_clean'] = $p->price;
-                $grouped[$normKey]['service_count']++;
-            }
-        }
-        $validItems = array_values(array_filter($grouped, fn($item) => $item['wash_iron'] !== null || $item['iron_only'] !== null || $item['dry_clean'] !== null));
-        shuffle($validItems);
-        usort($validItems, fn($a, $b) => $b['service_count'] <=> $a['service_count']);
-        $sampleProducts = array_slice($validItems, 0, 5);
-    }
-
-    $configuredFreeDelivery = $freeDeliveryMin ?? \Core\Settings\Models\Setting::where('key', 'free_delivery')->value('value');
-    $freeDeliveryMin = is_numeric($configuredFreeDelivery) && (float) $configuredFreeDelivery >= 0 ? (float) $configuredFreeDelivery : null;
     $logoVal = config('app.logo');
     $logoSrc = $logoVal ? (Str::startsWith($logoVal, 'http') ? $logoVal : asset('storage/' . $logoVal)) : asset('assets/logo-main.png');
     $whatsappPhone = setting('whatsapp') ?: '966559098685';
@@ -84,27 +43,9 @@
     $youtube = setting('youtube');
     $email = setting('email') ?: 'support@cleanstation.app';
 
-    $homeTranslation = $homePage?->translate($lang);
-    $actualDesc = trim((string) ($homeTranslation?->meta_description ?: ($metaDescription ?? '')));
-    if ($actualDesc === '') {
-        $actualDesc = $isRtl
-            ? 'حمل تطبيق كلين ستيشن الآن. خدمة غسيل وكوي الملابس والتنظيف الجاف وغسيل السجاد في الرياض، غسيل منفصل 100% مع استلام وتسليم عند الباب.'
-            : 'Download Clean Station App. Professional laundry, dry cleaning, and carpet cleaning in Riyadh. 100% separate washing with door-to-door pickup.';
-        if ($freeDeliveryMin !== null) {
-            $actualDesc .= $isRtl ? " توصيل مجاني للطلبات بـ {$freeDeliveryMin} ريال وما فوق." : " Free delivery for orders of SAR {$freeDeliveryMin} and above.";
-        }
-    }
-
-    $seoTitle = trim((string) ($homeTranslation?->meta_title ?: ($metaTitle ?? '')));
-    if ($seoTitle === '') {
-        $seoTitle = trim((string) ($title ?? ''));
-    }
-    if ($seoTitle === '') {
-        $seoTitle = $isRtl
-            ? 'كلين ستيشن | أسرع تطبيق غسيل ملابس ومفروشات مع استلام وتوصيل بالمملكة'
-            : 'Clean Station | Fastest Laundry & Upholstery App - Pickup & Delivery KSA';
-    }
-
+    $homeTranslation = $homePage?->translate($lang, false);
+    $actualDesc = trim((string) $homeTranslation?->meta_description);
+    $seoTitle = trim((string) ($homeTranslation?->meta_title ?: $homeTranslation?->title)) ?: ($isRtl ? 'كلين ستيشن' : 'Clean Station');
 
     $pathSuffix = preg_replace('/^\/(ar|en)\b/', '', request()->getPathInfo());
     if ($pathSuffix === '') {
@@ -143,7 +84,7 @@
 <link rel="icon" href="{{ config('app.icon') }}">
 
 <title>{{ $seoTitle }}</title>
-<meta name="description" content="{{ $actualDesc }}">
+@if($actualDesc !== '')<meta name="description" content="{{ $actualDesc }}">@endif
 <meta name="image" content="{{ $seoImageUrl }}">
 <meta name="apple-itunes-app" content="app-id=1670950492">
 <link rel="canonical" href="{{ $resolvedCanonicalUrl }}">
@@ -298,50 +239,13 @@
       "url": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
       "installUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
       "downloadUrl": "https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download",
-      "description": "تطبيق كلين ستيشن يقدم خدمات الغسيل، الكوي، الدراي كلين، البطانيات، السجاد، الاستلام والتوصيل المجاني داخل الرياض.",
+      "description": "تطبيق كلين ستيشن يقدم خدمات الغسيل، الكوي، الدراي كلين، البطانيات، السجاد، الاستلام والتوصيل داخل الرياض.",
       "areaServed": { "@type": "City", "name": "Riyadh" },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SAR" }
-    },
-    {
-      "@type": "WebPage",
-      "@id": "{{ $resolvedCanonicalUrl }}#webpage",
-      "url": "{{ $resolvedCanonicalUrl }}",
-      "name": "{{ $seoTitle }}",
-      "description": "{{ $actualDesc }}",
-      "inLanguage": "ar-SA",
-      "isPartOf": { "@id": "https://cleanstation.app/#website" },
-      "publisher": { "@id": "https://cleanstation.app/#organization" }
     }
   ]
 }
 </script>
-@if(!$homePage?->home_faq_managed)
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "inLanguage": "ar-SA",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "هل تطبيق كلين ستيشن يوفر خدمات غسيل ملابس في الرياض؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "نعم، يوفر تطبيق كلين ستيشن خدمات غسيل ملابس في الرياض تشمل الغسيل، الكوي، الدراي كلين، البطانيات، السجاد، والاستلام والتوصيل المنزلي."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "كيف يتم حساب تكلفة الغسيل؟",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "الأسعار واضحة ومحددة مسبقاً في التطبيق سواء بالقطعة أو عبر الحقائب الاقتصادية."
-      }
-    }
-  ]
-}
-</script>
-@endif
 @else
 <script type="application/ld+json">
 {
@@ -454,69 +358,16 @@
       "description": "Clean Station app offers laundry, ironing, dry cleaning, blanket cleaning, carpet cleaning, and doorstep pickup and delivery in Riyadh.",
       "areaServed": { "@type": "City", "name": "Riyadh" },
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "SAR" }
-    },
-    {
-      "@type": "WebPage",
-      "@id": "{{ $resolvedCanonicalUrl }}#webpage",
-      "url": "{{ $resolvedCanonicalUrl }}",
-      "name": "{{ $seoTitle }}",
-      "description": "{{ $actualDesc }}",
-      "inLanguage": "en-SA",
-      "isPartOf": { "@id": "https://cleanstation.app/#website" },
-      "publisher": { "@id": "https://cleanstation.app/#organization" }
     }
   ]
 }
 </script>
-@if(!$homePage?->home_faq_managed)
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  "inLanguage": "en-SA",
-  "mainEntity": [
-    {
-      "@type": "Question",
-      "name": "Is Clean Station a laundry app in Riyadh?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Yes, Clean Station is a laundry and dry cleaning app in Riyadh offering wash, iron, dry clean, blankets, rugs, and doorstep delivery."
-      }
-    },
-    {
-      "@type": "Question",
-      "name": "How does pricing work?",
-      "acceptedAnswer": {
-        "@type": "Answer",
-        "text": "Transparent upfront pricing per item or with money-saving economy bags."
-      }
-    }
-  ]
-}
-</script>
-@endif
 @endif
 
-@if($homePage?->home_faq_managed)
-  @php
-    $homeFaqEntities = $homePage->sections->where('template', 'home-faq-item')->map(function ($section) use ($lang, $freeDeliveryMin) {
-        $translation = $section->translate($lang);
-        if (!$translation || ($freeDeliveryMin === null && str_contains((string) $translation->description, ':free_delivery'))) return null;
-        return [
-            '@type' => 'Question',
-            'name' => strip_tags($translation->title ?? ''),
-            'acceptedAnswer' => [
-                '@type' => 'Answer',
-                'text' => str_replace([':free_delivery', ':clothes_duration'], [$freeDeliveryMin, \App\Support\WebsiteTiming::clothes($lang)], strip_tags($translation->description ?? '')),
-            ],
-        ];
-    })->filter()->values()->all();
-    $homeFaqSchema = ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'inLanguage' => $isRtl ? 'ar-SA' : 'en-SA', 'mainEntity' => $homeFaqEntities];
-  @endphp
-  @if(count($homeFaqEntities))
-    <script type="application/ld+json">@json($homeFaqSchema)</script>
-  @endif
-@endif
+@php
+    $homeFaqs = \App\Support\WebsiteFaqs::forHome($homePage, $lang, $freeDeliveryMin);
+@endphp
+@include('landing.partials.faq-schema', ['questions' => $homeFaqs, 'language' => $lang, 'pageUrl' => $resolvedCanonicalUrl])
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1058,7 +909,9 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
 
 @media (max-width: 768px){
   .sticky-mobile-cta{display:flex !important}
+  @if($homeSectionText('home-mobile-cta', 'small_title'))
   body{padding-bottom:72px !important}
+  @endif
 }
 </style>
 </head>
@@ -1075,17 +928,26 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
 
   <main id="main-content">
 
+  @php
+    $heroStats = $homeItems(['home-hero-stat'])->filter(fn ($stat) => filled($stat->translate($lang, false)?->small_title));
+    $orders = $homeItems(['home-order-item']);
+    $whyItems = $homeItems(['home-why-item']);
+    $journey = $homeItems(['home-journey-item']);
+    $stats = $homeItems(['home-stat-item', 'home-duration-stat'])->filter(fn ($stat) => $stat->template === 'home-duration-stat' || filled($stat->translate($lang, false)?->small_title));
+    $features = $homeItems(['home-app-item']);
+  @endphp
   <!-- Hero Section -->
   <section class="hero" id="home">
     <div class="wrap hero-grid">
       <div>
         <!-- Platform Badge (Kicker) -->
         @php
-          $heroCopy = $heroSection?->translate($lang);
-          $intro = \Core\Pages\Services\WebsitePageIntroduction::saved($homePage, $lang);
-          $heroHeading = $intro?->title ?: $heroCopy?->title;
-          $heroSubtitle = $intro?->small_title ?? ($heroCopy?->small_title ?: ($isRtl ? 'منصة سعودية للعناية بالغسيل' : 'Saudi Laundry Care Platform'));
+          $hasIntro = $sections->contains('template', \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE);
+          $heroCopy = $homeCopy($hasIntro ? \Core\Pages\Services\WebsitePageIntroduction::TEMPLATE : 'hero');
+          $heroHeading = $heroCopy?->title;
+          $heroSubtitle = $heroCopy?->small_title;
         @endphp
+@if(filled($heroSubtitle))
         <div class="sa-wrap">
           <span class="kicker sa">
             <i></i>
@@ -1094,44 +956,22 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             {{ $heroSubtitle }}
           </span>
         </div>
+@endif
 
         @if(filled($heroHeading))
           <h1>{{ $heroHeading }}</h1>
-        @elseif($isRtl)
-          <h1>غسيلك... أذكى وأنظف!</h1>
-        @else
-          <h1><span class="nw">Your laundry,</span> <span class="nw">smarter and cleaner</span></h1>
         @endif
-        @if($intro?->description !== null)
-          @if(filled($intro->description))<p class="lead">{!! nl2br(e($intro->description)) !!}</p>@endif
-        @elseif(filled($heroCopy?->title))
-          @if(filled($heroCopy?->description))
-            <p class="lead">{!! $heroCopy->description !!}</p>
-          @endif
-        @elseif($isRtl)
-          <p class="lead">غسيل وكوي ودراي كلين لملابسك ومفروشاتك وسجادك وأحذيتك، نستلمها من بابك ونرجعها لك في الوقت اللي تختاره</p>
-        @else
-          <p class="lead">Wash & iron, ironing and dry cleaning for your clothes, bedding, carpets and shoes, picked up from your door and returned at the time you choose</p>
+        @if(HomepageSectionCopy::hasDescription($heroCopy?->description))
+          <p class="lead">{!! $hasIntro ? nl2br(e($heroCopy->description)) : $heroCopy->description !!}</p>
         @endif
-
-        <div class="facts">
-          @if($homePage?->home_hero_content_managed)
-            @foreach($homePage->sections->where('template', 'home-hero-fact') as $fact)
-              @continue($freeDeliveryMin === null && str_contains((string) $fact->translate($lang)?->title, ':free_delivery'))
-              <span>{{ str_replace(':free_delivery', (string) $freeDeliveryMin, $fact->translate($lang)?->title ?? '') }}</span>
+        @php($facts = $homeItems(['home-hero-fact'])->reject(fn ($fact) => $freeDeliveryMin === null && str_contains($fact->translate($lang, false)->title, ':free_delivery')))
+        @if($facts->isNotEmpty())
+          <div class="facts">
+            @foreach($facts as $fact)
+              <span>{{ str_replace(':free_delivery', (string) $freeDeliveryMin, $fact->translate($lang, false)->title) }}</span>
             @endforeach
-          @elseif($isRtl)
-            <span>تختار وقت الاستلام والتسليم</span>
-            <span>أسعار واضحة قبل الطلب</span>
-            <span>طلب كل عميل يُغسل لحاله</span>
-            @if($freeDeliveryMin !== null)<span>توصيل مجاني للطلبات بـ{{ $freeDeliveryMin }} ريال وما فوق</span>@endif
-          @else
-            <span>You choose pickup and delivery times</span>
-            <span>Clear prices before you order</span>
-            <span>Every customer's order washed separately</span>
-            @if($freeDeliveryMin !== null)<span>Free delivery on orders of SAR {{ $freeDeliveryMin }} and above</span>@endif
-          @endif
-        </div>
+          </div>
+        @endif
 
         <!-- Official App Store & Google Play Badges -->
         <div class="stores">
@@ -1164,34 +1004,33 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       </div>
 
       <!-- Stats Bar (Downloads, Support + Quality Indicators) -->
+@if($heroStats->isNotEmpty())
       <div class="stats-bar">
-        @if($homePage?->home_hero_content_managed)
-          @foreach($homePage->sections->where('template', 'home-hero-stat') as $stat)
-            <div><b>{{ $stat->translate($lang)?->small_title }}</b><span>{{ $stat->translate($lang)?->title }}</span></div>
+
+          @foreach($heroStats as $stat)
+            <div><b>{{ $stat->translate($lang, false)?->small_title }}</b><span>{{ $stat->translate($lang, false)?->title }}</span></div>
           @endforeach
-        @else
-        <div><b>{{ $isRtl ? '+15 ألف' : '15K+' }}</b><span>{{ $isRtl ? 'تحميل للتطبيق' : 'App downloads' }}</span></div>
-        <div><b>24/7</b><span>{{ $isRtl ? 'خدمة عملاء' : 'Customer service' }}</span></div>
-        <div><b>98%</b><span><span class="nw">{{ $isRtl ? 'استلام وتسليم في الموعد' : 'On-time pickup & delivery' }}</span></span></div>
-        <div><b>0.05%</b><span>{{ $isRtl ? 'نسبة الشكاوى' : 'Complaint rate' }}</span></div>
-        <div><b>0.00%</b><span><span class="nw">{{ $isRtl ? 'قطع ناقصة أو زائدة' : 'Missing or extra items' }}</span></span></div>
-        @endif
+
       </div>
+@endif
     </div>
   </section>
 
   <!-- Two Ways to Order (Order Widget) -->
+@if($orders->isNotEmpty())
   <section class="ow-section" id="order-modes">
     <div class="wrap">
-      <h2>{{ $homeCopy('order-modes')?->title ?: ($isRtl ? 'طريقتين للطلب من التطبيق' : 'Two ways to order in the app') }}</h2>
+      @if($heading = $homeSectionText('order-modes', 'title'))<h2>{{ $heading }}</h2>@endif
       @if($description = $homeSectionText('order-modes', 'description'))<div class="sub">{!! $description !!}</div>@endif
       <div class="ow">
-        @if($homePage?->home_orders_managed)
-          @foreach($homePage->sections->where('template', 'home-order-item') as $orderCard)
-            @php($orderCopy = $orderCard->translate($lang))
+
+          @foreach($orders as $orderCard)
+            @php($orderCopy = $orderCard->translate($lang, false))
             <div class="card">
-              <h3><span>{{ $orderCopy?->title }}</span><small>{{ $orderCopy?->small_title }}</small></h3>
+              <h3><span>{{ $orderCopy?->title }}</span>@if(filled($orderCopy->small_title))<small>{{ $orderCopy?->small_title }}</small>@endif</h3>
+@if(HomepageSectionCopy::hasDescription($orderCopy?->description))
               <p class="desc">{{ strip_tags($orderCopy?->description ?? '') }}</p>
+@endif
               @if(filled($orderCopy?->link_text)) <p class="fit">{{ $orderCopy->link_text }}</p> @endif
               @if(filled($orderCopy?->steps_text))
                 <div class="steps">
@@ -1202,52 +1041,27 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
               @endif
             </div>
           @endforeach
-        @else
-        <!-- 1. Quick Order -->
-        <div class="card">
-          <h3>
-            <span>{{ $isRtl ? 'طلب سريع' : 'Quick order' }}</span>
-            <small>{{ $isRtl ? 'بنقرة واحدة' : 'One tap' }}</small>
-          </h3>
-          <p class="desc">{{ $isRtl ? 'حدد الموقع والوقت فقط، ونعدّ القطع ونحسبها بنفس أسعار القائمة' : 'Set your location and time, and we count and price your items at list prices' }}</p>
-          <p class="fit">{{ $isRtl ? 'مناسب لو مستعجل أو الكمية كبيرة' : "Ideal when you're in a hurry or have lots of items" }}</p>
-          <div class="steps">
-            <span>{{ $isRtl ? 'الموقع' : 'Location' }}</span>
-            <span>{{ $isRtl ? 'الوقت' : 'Time' }}</span>
-            <span>{{ $isRtl ? 'التأكيد' : 'Confirm' }}</span>
-          </div>
-        </div>
 
-        <!-- 2. Detailed Order -->
-        <div class="card">
-          <h3>
-            <span>{{ $isRtl ? 'طلب مفصل' : 'Detailed order' }}</span>
-            <small>{{ $isRtl ? 'تشوف الإجمالي مقدماً' : 'See the total upfront' }}</small>
-          </h3>
-          <p class="desc">{{ $isRtl ? 'اختر قطعك وشوف الإجمالي قبل ما تطلب' : 'Pick your items and see the total before you order' }}</p>
-          <p class="fit">{{ $isRtl ? 'مناسب لو تبي تضبط ميزانيتك' : 'Ideal if you want to manage your budget' }}</p>
-          <div class="steps">
-            <span>{{ $isRtl ? 'اختر القطع' : 'Pick items' }}</span>
-            <span>{{ $isRtl ? 'الموقع' : 'Location' }}</span>
-            <span>{{ $isRtl ? 'الوقت' : 'Time' }}</span>
-          </div>
-        </div>
-        @endif
       </div>
-      <p class="same-price">{{ $homeCopy('order-modes')?->small_title ?: ($isRtl ? 'الأسعار نفسها في الطريقتين، وكلها واضحة في التطبيق' : 'Same prices both ways, all clearly shown in the app') }}</p>
+      @if($note = $homeSectionText('order-modes', 'small_title'))<p class="same-price">{{ $note }}</p>@endif
     </div>
   </section>
+@endif
 
   <!-- Prices Section (Economy Bags + Per Piece) -->
+  @if(count($bags) || count($sampleProducts) || $homeCopy('pricing') || $homeCopy('home-pricing-copy') || $freeDeliveryMin !== null)
   <section class="pricing-section" id="pricing">
     <div class="wrap">
-      <span class="kicker">{{ HomepageSectionCopy::pricingSubtitle($lang, $homeCopy('pricing')?->small_title, $homeCopy('home-pricing-copy')?->title) }}</span>
-      <h2>{{ $homeSectionText('pricing', 'title') }}</h2>
-      <div class="sub">{!! $homeSectionText('pricing', 'description') !!}</div>
+      @if($subtitle = $homeSectionText('pricing', 'small_title'))<span class="kicker">{{ $subtitle }}</span>@endif
+@if($heading = $homeSectionText('pricing', 'title'))
+      <h2>{{ $heading }}</h2>
+@endif
+      @if($description = $homeSectionText('pricing', 'description'))<div class="sub">{!! $description !!}</div>@endif
 
       <!-- Dynamic Bags from Backend -->
+      @if(count($bags))
       <div class="bags">
-        @forelse($bags as $bag)
+        @foreach($bags as $bag)
           <?php
             [$bagTitle, $legacyCapacity] = \App\Support\WebsiteBagPrices::titleAndCapacity($bag->translate($lang)?->name ?? $bag->name);
             $bagOptions = \App\Support\WebsiteBagPrices::options($bag, $extraPrices);
@@ -1259,17 +1073,22 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             <h3>{{ $bagTitle }}</h3>
             @include('landing.partials.bag-options', ['bagLayout' => 'home'])
           </div>
-        @empty
-          <p class="desc">{{ $isRtl ? 'لا توجد حقائب متاحة حالياً' : 'No bags available at the moment' }}</p>
-        @endforelse
+        @endforeach
       </div>
+      @endif
 
       <!-- Dynamic Per-Piece Table from Backend (5 Sample Items) -->
+      @if(count($sampleProducts) || $homeSectionText('home-pricing-copy', 'small_title') || $homeSectionText('home-pricing-copy', 'description'))
       <div class="ptbl">
+@if($homeSectionText('home-pricing-copy', 'small_title') || $homeSectionText('home-pricing-copy', 'description'))
         <div class="cap">
-          <span>{{ $homeCopy('home-pricing-copy')?->small_title ?: HomepageSectionCopy::PRICE_TABLE_DEFAULTS[$lang]['small_title'] }}</span>
+          @if($caption = $homeSectionText('home-pricing-copy', 'small_title'))<span>{{ $caption }}</span>@endif
+@if($homeSectionText('home-pricing-copy', 'description'))
           <a href="{{ route('pricing') }}"><span>{{ HomepageSectionCopy::priceTableLinkLabel($lang, $homeCopy('home-pricing-copy')?->description) }}</span><span aria-hidden="true">{{ $isRtl ? '←' : '→' }}</span></a>
+@endif
         </div>
+@endif
+@if(count($sampleProducts))
         <table aria-label="{{ $isRtl ? 'جدول عينات أسعار القطع' : 'Sample per-item pricing table' }}">
           <thead>
             <tr>
@@ -1280,7 +1099,6 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             </tr>
           </thead>
           <tbody>
-            <?php if (count($sampleProducts)): ?>
             <?php foreach ($sampleProducts as $sp): ?>
               <tr>
                 <td>{{ $isRtl ? $sp['name_ar'] : $sp['name_en'] }}</td>
@@ -1307,14 +1125,11 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
                 </td>
               </tr>
             <?php endforeach; ?>
-            <?php else: ?>
-              <tr>
-                <td colspan="4">{{ $isRtl ? 'لا توجد بيانات أسعار' : 'No pricing data available' }}</td>
-              </tr>
-            <?php endif; ?>
           </tbody>
         </table>
+@endif
       </div>
+      @endif
       <p class="foot-info">
         <span>{{ $isRtl ? 'الطلب من تطبيق كلين ستيشن' : 'Order in the Clean Station app' }}</span>
         @if($freeDeliveryMin !== null)<span>{{ $isRtl ? "توصيل مجاني للطلبات بـ{$freeDeliveryMin} ريال وما فوق" : "Free delivery on orders of SAR {$freeDeliveryMin} and above" }}</span>@endif
@@ -1323,202 +1138,112 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
     </div>
   </section>
 
+  @endif
   <!-- Why Clean Station? -->
+@if($whyItems->isNotEmpty())
   <section class="why-section" id="why-us">
     <div class="wrap">
       <div>
-        <span class="kicker">{{ $homeSectionText('why-us', 'small_title') }}</span>
-        <h2>{{ $homeSectionText('why-us', 'title') }}</h2>
+@if($heading = $homeSectionText('why-us', 'small_title'))
+        <span class="kicker">{{ $heading }}</span>
+@endif
+@if($heading = $homeSectionText('why-us', 'title'))
+        <h2>{{ $heading }}</h2>
+@endif
         @if($description = $homeSectionText('why-us', 'description'))<div class="sub">{!! $description !!}</div>@endif
       </div>
       <div class="why-grid">
-        @if($homePage?->home_cards_managed)
-          @foreach($homePage->sections->where('template', 'home-why-item') as $card)
+
+          @foreach($whyItems as $card)
             <div class="why">
               <div class="ic"><i class="{{ $card->icon_class ?: 'fa-solid fa-check' }}" aria-hidden="true"></i></div>
-              <h3>{{ $card->translate($lang)?->title }}</h3>
-              <p>{{ strip_tags($card->translate($lang)?->description ?? '') }}</p>
-              @if(filled($card->translate($lang)?->small_title))
+              <h3>{{ $card->translate($lang, false)?->title }}</h3>
+@if(HomepageSectionCopy::hasDescription($card->translate($lang, false)?->description))
+              <p>{{ strip_tags($card->translate($lang, false)?->description ?? '') }}</p>
+@endif
+              @if(filled($card->translate($lang, false)?->small_title))
                 <div class="chips">
-                  @foreach(explode('|', $card->translate($lang)->small_title) as $chip)
+                  @foreach(explode('|', $card->translate($lang, false)->small_title) as $chip)
                     @if(trim($chip) !== '') <span>{{ trim($chip) }}</span> @endif
                   @endforeach
                 </div>
               @endif
             </div>
           @endforeach
-        @else
-        <div class="why">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M3 14v-4c0-3.771 0-5.657 1.172-6.828S7.229 2 11 2h2c3.771 0 5.657 0 6.828 1.172S21 6.229 21 10v4c0 3.771 0 5.657-1.172 6.828S16.771 22 13 22h-2c-3.771 0-5.657 0-6.828-1.172S3 17.771 3 14"></path><path d="M17 13a5 5 0 1 1-10 0a5 5 0 0 1 10 0"></path><path d="M7 13q2.5-2 5 0t5 0M7.125 6H7m.25 0a.25.25 0 1 1-.5 0a.25.25 0 0 1 .5 0"></path></g></svg>
-          </div>
-          <h3>{{ $isRtl ? 'طلبك يُغسل لحاله' : 'Washed on its own' }}</h3>
-          <p>{{ $isRtl ? 'طلب كل عميل يُغسل لحاله، وما يختلط مع غيره' : "Every customer's order is washed separately, never mixed with others" }}</p>
-        </div>
-        <div class="why">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><path d="m15 2l.539 2.392a5.39 5.39 0 0 0 4.07 4.07L22 9l-2.392.539a5.39 5.39 0 0 0-4.07 4.07L15 16l-.539-2.392a5.39 5.39 0 0 0-4.07-4.07L8 9l2.392-.539a5.39 5.39 0 0 0 4.07-4.07zM7 12l.385 1.708a3.85 3.85 0 0 0 2.907 2.907L12 17l-1.708.385a3.85 3.85 0 0 0-2.907 2.907L7 22l-.385-1.708a3.85 3.85 0 0 0-2.907-2.907L2 17l1.708-.385a3.85 3.85 0 0 0 2.907-2.907z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"></path></svg>
-          </div>
-          <h3>{{ $isRtl ? 'تفضيلاتك عند الطلب' : 'Your preferences' }}</h3>
-          <p>{{ $isRtl ? 'تحدد اللي تحبه، ونطبقه على كل طلب' : 'Choose what you like, and we apply it every time' }}</p>
-          <div class="chips">
-            <span>{{ $isRtl ? 'النشا' : 'Starch' }}</span>
-            <span>{{ $isRtl ? 'معطّرنا الخاص' : 'Signature fragrance' }}</span>
-          </div>
-        </div>
-        <div class="why">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18.99 19H19m-.01 0c-.622.617-1.75.464-2.542.464c-.972 0-1.44.19-2.133.883C13.725 20.937 12.934 22 12 22s-1.725-1.063-2.315-1.653c-.694-.693-1.162-.883-2.133-.883c-.791 0-1.92.154-2.543-.464c-.627-.622-.473-1.756-.473-2.552c0-1.007-.22-1.47-.937-2.186C2.533 13.196 2 12.662 2 12s.533-1.196 1.6-2.262c.64-.64.936-1.274.936-2.186c0-.791-.154-1.92.464-2.543c.622-.627 1.756-.473 2.552-.473c.912 0 1.546-.297 2.186-.937C10.804 2.533 11.338 2 12 2s1.196.533 2.262 1.6c.64.64 1.274.936 2.186.936c.791 0 1.92-.154 2.543.464c.627.622.473 1.756.473 2.552c0 1.007.22 1.47.937 2.186C21.467 10.804 22 11.338 22 12s-.533 1.196-1.6 2.262c-.716.717-.936 1.18-.936 2.186c0 .796.154 1.93-.473 2.552Z"></path><path d="M9 12.893s1.2.652 1.8 1.607c0 0 1.8-3.75 4.2-5" stroke-linecap="round" stroke-linejoin="round"></path></g></svg>
-          </div>
-          <h3>{{ $isRtl ? 'فحص قبل التسليم' : 'Pre-delivery check' }}</h3>
-          <p>{{ $isRtl ? 'كي بالبخار، وفحص كل قطعة قبل التغليف' : 'Steam ironing and quality check before packing' }}</p>
-        </div>
-        <div class="why">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><path d="M3 11.99v2.51c0 3.3 0 4.95 1.025 5.975S6.7 21.5 10 21.5h4c3.3 0 4.95 0 5.975-1.025S21 17.8 21 14.5v-2.51c0-1.682 0-2.522-.356-3.25s-1.02-1.244-2.346-2.276l-2-1.555C14.233 3.303 13.2 2.5 12 2.5s-2.233.803-4.298 2.409l-2 1.555C4.375 7.496 3.712 8.012 3.356 8.74S3 10.308 3 11.99" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
-          </div>
-          <h3>{{ $isRtl ? 'كل غسيل بيتك' : 'All home laundry' }}</h3>
-          <p>{{ $isRtl ? 'من مكان واحد، وبنفس التطبيق' : 'From one place, in one app' }}</p>
-          <div class="chips">
-            <span>{{ $isRtl ? 'ملابس' : 'Clothes' }}</span>
-            <span>{{ $isRtl ? 'مفروشات السرير' : 'Bedding' }}</span>
-            <span>{{ $isRtl ? 'بطانيات' : 'Blankets' }}</span>
-            <span>{{ $isRtl ? 'سجاد' : 'Carpets' }}</span>
-            <span>{{ $isRtl ? 'أحذية' : 'Shoes' }}</span>
-          </div>
-        </div>
-        @endif
+
       </div>
     </div>
   </section>
+@endif
 
   <!-- Laundry Journey (6 Steps + Counters) -->
+@if($journey->isNotEmpty() || $stats->isNotEmpty())
   <section class="journey journey-section" id="services">
     <div class="wrap">
-      <span class="kicker">{{ $homeSectionText('services', 'small_title') }}</span>
-      <h2>{{ $homeSectionText('services', 'title') }}</h2>
+@if($heading = $homeSectionText('services', 'small_title'))
+      <span class="kicker">{{ $heading }}</span>
+@endif
+@if($heading = $homeSectionText('services', 'title'))
+      <h2>{{ $heading }}</h2>
+@endif
       @if($description = $homeSectionText('services', 'description'))<div class="sub">{!! $description !!}</div>@endif
+@if($journey->isNotEmpty())
       <div class="jgrid">
-        @if($homePage?->home_content_managed)
-          @foreach($homePage->sections->where('template', 'home-journey-item') as $journeyItem)
+
+          @foreach($journey as $journeyItem)
             <div class="j">
-              <h3>{{ $loop->iteration }} · {{ $journeyItem->translate($lang)?->title }}</h3>
-              <p>{{ strip_tags($journeyItem->translate($lang)?->description ?? '') }}</p>
+              <h3>{{ $loop->iteration }} · {{ $journeyItem->translate($lang, false)?->title }}</h3>
+@if(HomepageSectionCopy::hasDescription($journeyItem->translate($lang, false)?->description))
+              <p>{{ strip_tags($journeyItem->translate($lang, false)?->description ?? '') }}</p>
+@endif
             </div>
           @endforeach
-        @else
-        <div class="j">
-          <h3>{{ $isRtl ? '1 · الطلب الذكي' : '1 · Smart order' }}</h3>
-          <p>{{ $isRtl ? 'حدد الموقع ووقت الاستلام والتسليم من التطبيق' : 'Set location and pickup & delivery times from the app' }}</p>
-        </div>
-        <div class="j">
-          <h3>{{ $isRtl ? '2 · جهّز غسيلك' : '2 · Prepare laundry' }}</h3>
-          <p>{{ $isRtl ? 'سلّمه للمندوب بيدك، أو علّقه على الباب لو تفضّل' : 'Hand it to the driver or hang it on the door if you prefer' }}</p>
-        </div>
-        <div class="j">
-          <h3>{{ $isRtl ? '3 · الاستلام' : '3 · Pickup' }}</h3>
-          <p>{{ $isRtl ? 'مندوبنا الرسمي يستلم في الوقت اللي حددته' : 'Our official driver collects it at the time you chose' }}</p>
-        </div>
-        <div class="j">
-          <h3>{{ $isRtl ? '4 · الغسيل والمعالجة' : '4 · Washing & treatment' }}</h3>
-          <p>{{ $isRtl ? 'غسيل منفصل 100%، وطلب كل عميل يُغسل لحاله' : "100% separate washing, every customer's order on its own" }}</p>
-        </div>
-        <div class="j">
-          <h3>{{ $isRtl ? '5 · الكوي والفرز' : '5 · Ironing & sorting' }}</h3>
-          <p>{{ $isRtl ? 'كي بالبخار، وفحص الجودة، وتغليف مرتب' : 'Steam ironing, quality check and neat packaging' }}</p>
-        </div>
-        <div class="j">
-          <h3>{{ $isRtl ? '6 · ترجع لك' : '6 · Back to you' }}</h3>
-          <p>{{ $isRtl ? 'في الوقت اللي اخترته، بيدك أو معلّقة على الباب' : 'At the time you chose, in person or hung on your door' }}</p>
-        </div>
-        @endif
+
       </div>
+@endif
 
       <!-- Stats -->
+@if($stats->isNotEmpty())
       <div class="stats">
-        @if($homePage?->home_stats_managed)
-          @foreach($homePage->sections->whereIn('template', ['home-stat-item', 'home-duration-stat']) as $stat)
+
+          @foreach($stats as $stat)
             <div>
-              <b>{{ $stat->template === 'home-duration-stat' ? \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en') : $stat->translate($lang)?->small_title }}</b>
-              <span>{{ $stat->translate($lang)?->title }}</span>
+              <b>{{ $stat->template === 'home-duration-stat' ? \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en') : $stat->translate($lang, false)?->small_title }}</b>
+              <span>{{ $stat->translate($lang, false)?->title }}</span>
             </div>
           @endforeach
-        @else
-        <div>
-          <b>{{ $isRtl ? '+15 ألف' : '15K+' }}</b>
-          <span>{{ $isRtl ? 'تحميل للتطبيق' : 'App downloads' }}</span>
-        </div>
-        <div>
-          <b>{{ \App\Support\WebsiteTiming::clothes($isRtl ? 'ar' : 'en') }}</b>
-          <span>{{ $isRtl ? 'أغلب مواعيد التسليم' : 'Most delivery slots' }}</span>
-        </div>
-        <div>
-          <b>24/7</b>
-          <span>{{ $isRtl ? 'خدمة عملاء' : 'Customer service' }}</span>
-        </div>
-        <div>
-          <b>100%</b>
-          <span>{{ $isRtl ? 'غسيل منفصل' : 'Separate washing' }}</span>
-        </div>
-        @endif
+
       </div>
+@endif
     </div>
   </section>
+@endif
 
   <!-- App Features -->
+@if($features->isNotEmpty())
   <section class="app-section" id="app">
     <div class="wrap">
       <div>
-        <span class="kicker">{{ $homeSectionText('app-features', 'small_title') }}</span>
-        <h2>{{ $homeSectionText('app-features', 'title') }}</h2>
+@if($heading = $homeSectionText('app-features', 'small_title'))
+        <span class="kicker">{{ $heading }}</span>
+@endif
+@if($heading = $homeSectionText('app-features', 'title'))
+        <h2>{{ $heading }}</h2>
+@endif
         @if($description = $homeSectionText('app-features', 'description'))<div class="sub">{!! $description !!}</div>@endif
       </div>
       <div class="feat-grid">
-        @if($homePage?->home_cards_managed)
-          @foreach($homePage->sections->where('template', 'home-app-item') as $card)
+
+          @foreach($features as $card)
             <div class="f">
               <div class="ic"><i class="{{ $card->icon_class ?: 'fa-solid fa-star' }}" aria-hidden="true"></i></div>
-              <h3>{{ $card->translate($lang)?->title }}</h3>
-              <p>{{ strip_tags($card->translate($lang)?->description ?? '') }}</p>
+              <h3>{{ $card->translate($lang, false)?->title }}</h3>
+@if(HomepageSectionCopy::hasDescription($card->translate($lang, false)?->description))
+              <p>{{ strip_tags($card->translate($lang, false)?->description ?? '') }}</p>
+@endif
             </div>
           @endforeach
-        @else
-        <div class="f">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M14 3H5a2 2 0 1 0 0 4h13c0-.93 0-1.395-.102-1.776a3 3 0 0 0-2.121-2.122C15.395 3 14.93 3 14 3"></path><path d="M3 5v10c0 2.828 0 4.243.879 5.121C4.757 21 6.172 21 9 21h6c2.828 0 4.243 0 5.121-.879C21 19.243 21 17.828 21 15v-2c0-2.828 0-4.243-.879-5.121C19.243 7 17.828 7 15 7H7"></path><path d="M21 12h-2c-.465 0-.698 0-.888.051a1.5 1.5 0 0 0-1.06 1.06C17 13.303 17 13.536 17 14s0 .697.051.888a1.5 1.5 0 0 0 1.06 1.06c.191.052.424.052.889.052h2"></path></g></svg>
-          </div>
-          <h3>{{ $isRtl ? 'المحفظة الذكية' : 'Smart wallet' }}</h3>
-          <p>{{ $isRtl ? 'ادفع 440 ريال واحصل على رصيد 500، ' : 'Pay SAR 440 and get SAR 500 credit, ' }}<b>{{ $isRtl ? 'وفّر حتى 13%' : 'save up to 13%' }}</b></p>
-        </div>
-        <div class="f">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M3 20.5c.284-3.694 3.3-6.78 7-6.962q.469-.023 1-.038l.995.066a7.5 7.5 0 0 1 2.005.412m4 1.522v6m3-3h-6"></path><circle cx="11" cy="6.5" r="4"></circle></g></svg>
-          </div>
-          <h3>{{ $isRtl ? 'ادعُ صديقك' : 'Invite a friend' }}</h3>
-          <p>{{ $isRtl ? '30 ريال لك إذا صديقك سوّى أول طلب' : 'Get SAR 30 when your friend places their first order' }}</p>
-        </div>
-        <div class="f">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><path d="m13.728 3.444l1.76 3.549c.24.494.88.968 1.42 1.058l3.189.535c2.04.343 2.52 1.835 1.05 3.307l-2.48 2.5c-.42.423-.65 1.24-.52 1.825l.71 3.095c.56 2.45-.73 3.397-2.88 2.117l-2.99-1.785c-.54-.322-1.43-.322-1.98 0L8.019 21.43c-2.14 1.28-3.44.322-2.88-2.117l.71-3.095c.13-.585-.1-1.402-.52-1.825l-2.48-2.5C1.39 10.42 1.86 8.929 3.899 8.586l3.19-.535c.53-.09 1.17-.564 1.41-1.058l1.76-3.549c.96-1.925 2.52-1.925 3.47 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"></path></svg>
-          </div>
-          <h3>{{ $isRtl ? 'نقاط الولاء' : 'Loyalty points' }}</h3>
-          <p>{{ $isRtl ? 'كل ريال = نقطة،' : 'Every SAR = 1 pt,' }}<br>{{ $isRtl ? 'وكل 1000 نقطة =' : 'and every 1000 pts =' }}<br><b>{{ $isRtl ? '10 ريال خصم من طلبك' : 'SAR 10 off your order' }}</b></p>
-        </div>
-        <div class="f">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"><path d="M21 7v5M3 7v10.161c0 1.383 1.946 2.205 5.837 3.848C10.4 21.67 11.182 22 12 22V11.355M15 19s.875 0 1.75 2c0 0 2.78-5 5.25-6"></path><path d="M8.326 9.691L5.405 8.278C3.802 7.502 3 7.114 3 6.5s.802-1.002 2.405-1.778l2.92-1.413C10.13 2.436 11.03 2 12 2s1.871.436 3.674 1.309l2.921 1.413C20.198 5.498 21 5.886 21 6.5s-.802 1.002-2.405 1.778l-2.92 1.413C13.87 10.564 12.97 11 12 11s-1.871-.436-3.674-1.309M6 12l2 1m9-9L7 9"></path></g></svg>
-          </div>
-          <h3>{{ $isRtl ? 'تتبع حالة الطلب' : 'Order tracking' }}</h3>
-          <p>{{ $isRtl ? 'تعرف وين وصل طلبك خطوة بخطوة، من الاستلام حق التسليم' : 'Track where your order is step by step, from pickup to delivery' }}</p>
-        </div>
-        <div class="f">
-          <div class="ic">
-            <svg aria-hidden="true" class="hi" height="28" viewbox="0 0 24 24" width="28" xmlns="http://www.w3.org/2000/svg"><g fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="1.5" cy="1.5" r="1.5" stroke-linecap="round" stroke-linejoin="round" transform="matrix(1 0 0 -1 16 8)"></circle><path d="M2.774 11.144c-1.003 1.12-1.024 2.81-.104 4a34 34 0 0 0 6.186 6.186c1.19.92 2.88.899 4-.104a92 92 0 0 0 8.516-8.698a1.95 1.95 0 0 0 .47-1.094c.164-1.796.503-6.97-.902-8.374s-6.578-1.066-8.374-.901a1.95 1.95 0 0 0-1.094.47a92 92 0 0 0-8.698 8.515Z"></path><path d="m7 14l3 3" stroke-linecap="round" stroke-linejoin="round"></path></g></svg>
-          </div>
-          <h3>{{ $isRtl ? 'شفافية الأسعار' : 'Price transparency' }}</h3>
-          <p>{{ $isRtl ? 'تعرف تكلفة كل قطعة قبل الطلب' : 'See the cost of every item before you order' }}</p>
-        </div>
-        @endif
+
       </div>
       <div class="stores" style="justify-content:center;margin-top:28px">
         <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
@@ -1530,20 +1255,25 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       </div>
     </div>
   </section>
+@endif
 
   <!-- Customer Reviews -->
   <?php if ($testimonials->isNotEmpty()) { ?>
   <section class="reviews-section">
     <div class="wrap">
-      <span class="kicker">{{ $homeSectionText('testimonials', 'small_title') }}</span>
-      <h2>{{ $homeSectionText('testimonials', 'title') }}</h2>
+@if($heading = $homeSectionText('testimonials', 'small_title'))
+      <span class="kicker">{{ $heading }}</span>
+@endif
+@if($heading = $homeSectionText('testimonials', 'title'))
+      <h2>{{ $heading }}</h2>
+@endif
       @if($description = $homeSectionText('testimonials', 'description'))<div class="sub">{!! $description !!}</div>@endif
       <div class="rgrid" id="reviewsSlider">
         <?php foreach ($testimonials as $testimonial) { ?>
           <?php
-            $testimonialName = $testimonial->translate($lang)?->name ?: $testimonial->translate('en')?->name ?: $testimonial->translate('ar')?->name;
-            $testimonialBody = $testimonial->translate($lang)?->body ?: $testimonial->translate('en')?->body ?: $testimonial->translate('ar')?->body;
-            $testimonialTranslation = $testimonial->translate($lang) ?: $testimonial->translate('en') ?: $testimonial->translate('ar');
+            $testimonialTranslation = $testimonial->translate($lang, false);
+            $testimonialName = $testimonialTranslation->name;
+            $testimonialBody = $testimonialTranslation->body;
             $testimonialLabel = $testimonialTranslation?->title;
           ?>
           <?php if (filled($testimonialBody)) { ?>
@@ -1570,85 +1300,36 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   <?php } ?>
 
   <!-- FAQ & Final Call to Action -->
+  @php($closingCopy = $homeCopy('home-closing-cta'))
+@if($homeFaqs || filled($closingCopy?->title))
   <section id="faq">
     <div class="wrap">
-      <h2 style="text-align:center">{{ $homeSectionText('faq', 'title') }}</h2>
+@if($homeFaqs)
+@if($heading = $homeSectionText('faq', 'title'))
+      <h2 style="text-align:center">{{ $heading }}</h2>
+@endif
       <div class="faq">
-        @if($homePage?->home_faq_managed)
-          @foreach($homePage->sections->where('template', 'home-faq-item') as $item)
-            @php($answer = $item->translate($lang))
-            @continue($freeDeliveryMin === null && str_contains((string) $answer?->description, ':free_delivery'))
-            @if($answer)
-              <details @if($loop->first) open @endif>
-                <summary>{{ $answer->title }}</summary>
-                <p>{{ str_replace([':free_delivery', ':clothes_duration'], [$freeDeliveryMin, \App\Support\WebsiteTiming::clothes($lang)], strip_tags($answer->description ?? '')) }}</p>
-              </details>
-            @endif
-          @endforeach
-        @elseif($isRtl)
-          <details open>
-            <summary>كيف أطلب؟</summary>
-            <p>الطلب من تطبيق كلين ستيشن فقط: طلب سريع بنقرة واحدة تحدد فيه الموقع والوقت، أو طلب مفصل بالقطعة، أو حقيبة اقتصادية توفّر عليك</p>
+        @foreach($homeFaqs as $faq)
+          <details @if($loop->first) open @endif>
+            <summary>{{ $faq['q'] }}</summary>
+            <p>{{ $faq['a'] }}</p>
           </details>
-          <details>
-            <summary>متى يرجع غسيلي؟</summary>
-            <p>حسب الوقت اللي تختاره في التطبيق للاستلام والتسليم، ونجيك في وقتك، وأغلب المواعيد المتاحة {{ \App\Support\WebsiteTiming::clothes('ar') }}</p>
-          </details>
-          <details>
-            <summary>هل يختلف السعر بين الطلب السريع والمفصل؟</summary>
-            <p>لا، نفس الأسعار المعلنة في التطبيق، والطلب السريع يُحسب بنفس أسعار القطع</p>
-          </details>
-          @if($freeDeliveryMin !== null)<details>
-            <summary>متى يكون التوصيل مجاني؟</summary>
-            <p>للطلبات بـ{{ $freeDeliveryMin }} ريال وما فوق</p>
-          </details>@endif
-          <details>
-            <summary>لازم أكون موجود وقت الاستلام؟</summary>
-            <p>لا، تقدر تسلّم المندوب بنفسك، أو تعلّق الكيس على الباب ويستلمه بدون ما يزعجك</p>
-          </details>
-          <details>
-            <summary>أقدر أطلب عن طريق الواتساب؟</summary>
-            <p>لا، الطلب من التطبيق فقط، والواتساب للتواصل مع خدمة العملاء وللملاحظات والاستفسارات</p>
-          </details>
-        @else
-          <details open>
-            <summary>How do I order?</summary>
-            <p>Orders are placed in the Clean Station app only: a one-tap quick order where you set your location and time, a detailed order by item, or a value laundry bag that saves you more</p>
-          </details>
-          <details>
-            <summary>When will my laundry come back?</summary>
-            <p>At the pickup and delivery times you choose in the app, and we come on your schedule, with most available slots within {{ \App\Support\WebsiteTiming::clothes('en') }}</p>
-          </details>
-          <details>
-            <summary>Do quick and detailed orders cost the same?</summary>
-            <p>Yes, both use the same prices listed in the app, and quick orders are charged at the same item prices</p>
-          </details>
-          @if($freeDeliveryMin !== null)<details>
-            <summary>When is delivery free?</summary>
-            <p>On orders of SAR {{ $freeDeliveryMin }} and above</p>
-          </details>@endif
-          <details>
-            <summary>Do I need to be home for pickup?</summary>
-            <p>No, you can hand the bag to the driver, or hang it on your door and we'll collect it without disturbing you</p>
-          </details>
-          <details>
-            <summary>Can I order on WhatsApp?</summary>
-            <p>No, orders are placed in the app only, and WhatsApp is for customer service, feedback and enquiries</p>
-          </details>
-        @endif
+        @endforeach
       </div>
+@endif
 
       <!-- Final Banner -->
-      @php($closingCopy = $homeCopy('home-closing-cta'))
+
       @php($closingContact = json_decode($closingCopy?->steps_text ?? '', true))
       @php($closingContact = is_array($closingContact) ? $closingContact : [])
+@if(filled($closingCopy?->title))
       <div class="final">
-        <h2>{{ $closingCopy?->title ?: ($isRtl ? 'سلّمنا غسيلك… ويرجع لك في وقتك' : 'Hand us your laundry, get it back on your time') }}</h2>
+        <h2>{{ $closingCopy->title }}</h2>
         <div class="pts">
-          <span>{{ $closingCopy?->small_title ?: ($isRtl ? 'تختار وقت الاستلام والتسليم' : 'You choose pickup and delivery times') }}</span>
-          <span>{{ $closingCopy?->description ?: ($isRtl ? 'طلب كل عميل يُغسل لحاله' : "Every customer's order washed separately") }}</span>
-          @php($closingDeliveryText = $closingCopy?->link_text ?: ($isRtl ? 'توصيل مجاني للطلبات بـ:free_delivery ريال وما فوق' : 'Free delivery on orders of SAR :free_delivery and above'))
-          @if($freeDeliveryMin !== null || !str_contains($closingDeliveryText, ':free_delivery'))
+          @if(filled($closingCopy->small_title))<span>{{ $closingCopy->small_title }}</span>@endif
+          @if(filled($closingCopy->description))<span>{{ $closingCopy->description }}</span>@endif
+          @php($closingDeliveryText = $closingCopy->link_text)
+          @if(filled($closingDeliveryText) && ($freeDeliveryMin !== null || !str_contains($closingDeliveryText, ':free_delivery')))
             <span>{{ str_replace(':free_delivery', (string) $freeDeliveryMin, $closingDeliveryText) }}</span>
           @endif
         </div>
@@ -1660,15 +1341,19 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img" width="161" height="48" loading="lazy" decoding="async">
           </a>
         </div>
+@if(filled($closingContact['link'] ?? null))
         <p class="contact-line">
-          {{ $closingContact['prompt'] ?? ($isRtl ? 'للاستفسارات والملاحظات:' : 'Questions or feedback?') }}
+          {{ $closingContact['prompt'] ?? '' }}
           <a href="https://wa.me/{{ $whatsappPhone }}?text={{ urlencode($isRtl ? 'استفسار عن خدمة كلين ستيشن' : 'Enquiry about Clean Station services') }}" target="_blank" rel="noopener">
-            {{ $closingContact['link'] ?? ($isRtl ? 'تواصل مع خدمة العملاء عبر واتساب' : 'Contact customer service on WhatsApp') }}
+            {{ $closingContact['link'] }}
           </a>
         </p>
+@endif
       </div>
+@endif
     </div>
   </section>
+@endif
 
 
 
@@ -1679,17 +1364,21 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
   @include('layouts.partials.footer')
 
   <!-- Sticky Mobile CTA (Original Home Page Style) -->
+@if($homeSectionText('home-mobile-cta', 'small_title'))
   <div id="smart-mobile-cta" class="sticky-mobile-cta">
+@if($homeSectionText('home-mobile-cta', 'title'))
     <div class="cta-content">
       <div class="stars" aria-hidden="true">★ ★ ★ ★ ★</div>
       <div class="sticky-mobile-cta-title">
         {{ $homeSectionText('home-mobile-cta', 'title') }}
       </div>
     </div>
+@endif
     <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="mobile_sticky" target="_blank" rel="noopener" class="sticky-mobile-cta-btn">
       {{ $homeSectionText('home-mobile-cta', 'small_title') }}
     </a>
   </div>
+@endif
 
   <!-- Reviews Slider Dots Script -->
   <script>

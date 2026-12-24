@@ -21,9 +21,9 @@
                         {{-- Preserve the legacy subtitle when saving the table text. --}}
                         <input type="hidden" data-field="title" data-locale="{{ $locale }}" value="{{ HomepageSectionCopy::pricingSubtitle($locale, null, $translation?->title) }}">
                         <label class="form-label" for="home-price-table-title-{{ $locale }}">{{ $arabic ? 'عنوان الجدول' : 'Table heading' }}</label>
-                        <input id="home-price-table-title-{{ $locale }}" class="form-control mb-3" data-field="small_title" data-locale="{{ $locale }}" lang="{{ $locale }}" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" maxlength="255" value="{{ $translation?->small_title ?: HomepageSectionCopy::PRICE_TABLE_DEFAULTS[$locale]['small_title'] }}">
+                        <input id="home-price-table-title-{{ $locale }}" class="form-control mb-3" data-field="small_title" data-locale="{{ $locale }}" lang="{{ $locale }}" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" maxlength="255" value="{{ $pricingCopy ? $translation?->small_title : HomepageSectionCopy::PRICE_TABLE_DEFAULTS[$locale]['small_title'] }}">
                         <label class="form-label" for="home-price-table-link-{{ $locale }}">{{ $arabic ? 'نص رابط قائمة الأسعار' : 'Price list link text' }}</label>
-                        <input id="home-price-table-link-{{ $locale }}" class="form-control" data-field="description" data-locale="{{ $locale }}" lang="{{ $locale }}" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" maxlength="255" value="{{ HomepageSectionCopy::priceTableLinkLabel($locale, $translation?->description) }}">
+                        <input id="home-price-table-link-{{ $locale }}" class="form-control" data-field="description" data-locale="{{ $locale }}" lang="{{ $locale }}" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}" maxlength="255" value="{{ $pricingCopy && blank($translation?->description) ? '' : HomepageSectionCopy::priceTableLinkLabel($locale, $translation?->description) }}">
                     </fieldset>
                 @endforeach
             </div>

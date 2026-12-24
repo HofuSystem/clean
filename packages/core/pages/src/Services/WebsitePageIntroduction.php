@@ -52,11 +52,24 @@ class WebsitePageIntroduction
 
     public static function editorValues(Page $page, string $locale): array
     {
+        if ($page->slug === 'home') {
+            $section = $page->sections->firstWhere('template', self::TEMPLATE)
+                ?? $page->sections->firstWhere('template', 'hero');
+            $copy = $section?->translate($locale, false);
+
+            return [
+                'title' => $copy?->title ?? '',
+                'small_title' => $copy?->small_title ?? '',
+                'description' => $section?->template === self::TEMPLATE
+                    ? ($copy?->description ?? '')
+                    : trim(strip_tags(preg_replace('~</p>\s*<p\b[^>]*>|<br\s*/?>~i', "\n", html_entity_decode((string) $copy?->description, ENT_QUOTES | ENT_HTML5, 'UTF-8')))),
+            ];
+        }
+
         $ar = $locale === 'ar';
         $legacy = $page->sections->firstWhere('template', self::legacyTemplate($page->slug))?->translate($locale);
         $translation = $page->translate($locale);
         $titles = match ($page->slug) {
-            'home' => ['غسيلك... أذكى وأنظف!', 'Your laundry, smarter and cleaner'],
             'services' => ['خدمات الغسيل والكي والتنظيف الجاف', 'Laundry, Ironing and Dry Cleaning Services'],
             'b2b' => ['حلول غسيل متكاملة لقطاع الأعمال والمنشآت', 'Integrated Laundry Solutions for Enterprises'],
             'faq' => ['الأسئلة الشائعة عن كلين ستيشن', 'Clean Station FAQs'],
@@ -77,7 +90,6 @@ class WebsitePageIntroduction
         };
 
         $subtitle = $legacy?->small_title ?: match ($page->slug) {
-            'home' => $ar ? 'منصة سعودية للعناية بالغسيل' : 'Saudi Laundry Care Platform',
             'gifts' => $ar ? 'جديد · الورود والهدايا' : 'New · Flowers & Gifts',
             'services' => $ar ? 'خدمات متكاملة' : 'All Services',
             'b2b' => $ar ? 'حلول الشركات والأعمال B2B' : 'B2B Corporate Solutions',
@@ -88,11 +100,6 @@ class WebsitePageIntroduction
             $description = $translation?->description ?: ($ar
                 ? 'باقات ورود وفازات فاخرة، تهديها لنفسك أو لمن تحب، وتختار موعد التوصيل من تطبيق كلين ستيشن'
                 : 'Flower bouquets and luxury vases for yourself or someone special, with the delivery time you choose in the Clean Station app');
-        }
-        if ($page->slug === 'home' && blank($legacy?->title)) {
-            $description = $ar
-                ? 'غسيل وكوي ودراي كلين لملابسك ومفروشاتك وسجادك وأحذيتك، نستلمها من بابك ونرجعها لك في الوقت اللي تختاره'
-                : 'Wash & iron, ironing and dry cleaning for your clothes, bedding, carpets and shoes, picked up from your door and returned at the time you choose';
         }
         if ($page->slug === 'services' && blank($description)) {
             $description = $ar ? 'تعرّف على خدمات الغسيل والعناية بالأقمشة مع الاستلام والتوصيل.' : 'Explore laundry and fabric care services with pickup and delivery.';

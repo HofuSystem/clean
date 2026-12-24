@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Http\Controllers\PageController;
 use Core\Pages\Models\Page;
+use Core\Pages\Services\WebsitePageIntroduction;
 use Core\Settings\Models\Setting;
 
 class PublicCatalog
@@ -63,11 +64,21 @@ class PublicCatalog
             'contact' => $ar ? 'تواصل معنا' : 'Contact us',
             'why-us' => $ar ? 'عن كلين ستيشن' : 'About Clean Station',
         ];
-        $pages = Page::with('translations')->where('is_active', true)
-            ->whereIn('slug', [...WebsiteServicePages::SLUGS, ...array_keys($info)])
+        $pages = Page::with(['translations', 'sections' => fn ($query) => $query
+            ->whereIn('template', ['service-faq', 'home-faq-item', 'faq', WebsitePageIntroduction::TEMPLATE])
+            ->with('translations')])->where('is_active', true)
+            ->whereIn('slug', ['home', ...WebsiteServicePages::SLUGS, ...array_keys($info)])
             ->get()->keyBy('slug');
         $entries = [$ar ? "- [تغطية الرياض]($base/riyadh)" : "- [Riyadh coverage]($base/riyadh)"];
         $additional = WebsiteServicePages::additional();
+        $minimum = Setting::where('key', 'free_delivery')->value('value');
+        $minimum = is_numeric($minimum) && $minimum >= 0 ? (float) $minimum : null;
+        foreach (WebsiteFaqs::forHome($pages->get('home'), $lang, $minimum) as $faq) {
+            $entries[] = '- ['.self::plain($faq['q'])."]($base#faq) — ".self::plain($faq['a']);
+        }
+        foreach (WebsiteFaqs::forPage($pages->get('faq')) as $faq) {
+            $entries[] = '- ['.self::plain($faq['q'])."]($base/faq#faq-section) — ".self::plain($faq['a']);
+        }
         foreach (PageController::serviceDefaults() as $slug => $service) {
             if (isset($additional[$slug]) && ! $pages->has($slug)) {
                 continue;
@@ -75,7 +86,13 @@ class PublicCatalog
             $copy = $pages->get($slug)?->translate($lang);
             $name = self::plain($copy?->title ?: $service[$lang]['name']);
             $description = self::plain($copy?->description ?: $service[$lang]['description']);
-            $entries[] = "- [$name]($base/services/$slug) — $description";
+            $url = "$base/services/$slug";
+            $entries[] = "- [$name]($url) — $description";
+            $duration = WebsiteServicePages::duration($slug, $lang);
+            $faqs = WebsiteServicePages::faqs($pages->get($slug), $lang, $service[$lang]['faqs'] ?? [], $duration);
+            foreach ($faqs as $faq) {
+                $entries[] = "- [$name]($url#faq) — ".self::plain($faq['q']).' '.self::plain($faq['a']);
+            }
         }
         foreach ($info as $slug => $label) {
             if ($pages->has($slug)) {

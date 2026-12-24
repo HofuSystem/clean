@@ -121,6 +121,11 @@ class WebsitePageEditorLayoutTest extends IsolatedAuditTestCase
 
     public function test_saving_page_heading_preserves_legacy_copy_and_search_metadata(): void
     {
+        Schema::create('settings', function (Blueprint $table): void {
+            $table->id();
+            $table->string('key');
+            $table->text('value')->nullable();
+        });
         config(['activitylog.enabled' => false, 'app.key' => 'base64:'.base64_encode(str_repeat('a', 32))]);
         $this->withoutMiddleware([LocaleSessionRedirect::class, LaravelLocalizationRedirectFilter::class]);
         Schema::create('pages', function (Blueprint $table): void {

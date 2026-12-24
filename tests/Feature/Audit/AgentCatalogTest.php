@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Audit;
 
+use App\Http\Controllers\PageController;
 use App\Http\Middleware\AgentContent;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\ViewErrorBag;
 use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter;
 use Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect;
 use Tests\Support\IsolatedAuditTestCase;
@@ -16,6 +18,8 @@ class AgentCatalogTest extends IsolatedAuditTestCase
         DB::unprepared(<<<'SQL'
 CREATE TABLE pages (id INTEGER, slug TEXT, is_active INTEGER, deleted_at TEXT);
 CREATE TABLE page_translations (page_id INTEGER, locale TEXT, title TEXT, description TEXT, meta_description TEXT);
+CREATE TABLE sections (id INTEGER, page_id INTEGER, template TEXT, "order" INTEGER, deleted_at TEXT);
+CREATE TABLE section_translations (section_id INTEGER, locale TEXT, title TEXT, description TEXT);
 CREATE TABLE settings (key TEXT, value TEXT);
 CREATE TABLE categories (id INTEGER, slug TEXT, type TEXT, status TEXT, parent_id INTEGER, deleted_at TEXT);
 CREATE TABLE category_translations (category_id INTEGER, locale TEXT, name TEXT);
@@ -28,6 +32,90 @@ INSERT INTO category_translations VALUES (1,'en','Clothing'),(1,'ar','ملابس
 INSERT INTO products VALUES (1,1,NULL,'active',8.25,9876,NULL,0), (2,1,NULL,'inactive',999,0,NULL,0), (3,1,NULL,'active',100,0,NULL,0), (4,2,NULL,'active',75,0,NULL,1);
 INSERT INTO product_translations VALUES (1,'en','Shirt'),(1,'ar','قميص'),(2,'en','Hidden'),(3,'en','Late fee'),(4,'en','Laundry bag'),(4,'ar','حقيبة');
 SQL);
+    }
+
+    public function test_search_quotes_only_published_service_answers_in_the_requested_language(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+INSERT INTO pages VALUES (3,'wash-and-iron',1,NULL);
+INSERT INTO sections VALUES (1,3,'service-faq',1,NULL),(2,3,'service-faq',2,'2026-01-01'),(3,1,'service-faq',1,NULL);
+INSERT INTO section_translations VALUES (1,'ar','كيف أجهز القميص؟','<p>أفرغ الجيوب</p>'),(1,'en','How to prepare a shirt?', 'Empty the pockets'),(2,'en','Deleted','REMOVED'),(3,'ar','مخفي','HIDDEN');
+SQL);
+        $this->get('/.well-known/search?q='.urlencode('الجيوب'))->assertOk()
+            ->assertSee('/ar/services/wash-and-iron#faq')->assertSee('أفرغ الجيوب')->assertDontSee('HIDDEN');
+        $this->get('/.well-known/search?lang=en')->assertOk()->assertSee('Empty the pockets')
+            ->assertDontSee('REMOVED')->assertDontSee('أفرغ الجيوب')->assertDontSee(':service_duration');
+    }
+
+    public function test_home_copy_migration_preserves_edits_and_deleted_sections(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+DROP TABLE sections;
+CREATE TABLE sections (id INTEGER PRIMARY KEY, page_id INTEGER, template TEXT, "order" INTEGER, deleted_at TEXT, created_at TEXT, updated_at TEXT);
+ALTER TABLE section_translations ADD COLUMN small_title TEXT;
+ALTER TABLE section_translations ADD COLUMN link_text TEXT;
+ALTER TABLE section_translations ADD COLUMN steps_text TEXT;
+INSERT INTO pages VALUES (5,'home',1,NULL);
+INSERT INTO sections (id,page_id,template,"order",deleted_at) VALUES (1,5,'pricing',1,NULL),(2,5,'home-closing-cta',2,'2025-01-01');
+INSERT INTO section_translations (section_id,locale,title,small_title,description) VALUES (1,'ar','سعر','خاص',''),(1,'en','Price',NULL,'Custom price copy');
+SQL);
+        $migration = require database_path('migrations/2026_12_24_000001_store_homepage_copy.php');
+        $migration->up();
+        $migration->up();
+        $this->assertSame(3, DB::table('sections')->count());
+        $this->assertSame(2, DB::table('section_translations')->where('section_id', 3)->count());
+        $this->assertSame(0, DB::table('sections')->whereNull('deleted_at')->where('template', 'home-closing-cta')->count());
+        $rows = DB::table('section_translations')->where('section_id', 1)->get()->keyBy('locale');
+        $this->assertSame('خاص', $rows['ar']->small_title);
+        $this->assertNotEmpty($rows['ar']->description);
+        $this->assertSame('Pricing', $rows['en']->small_title);
+        $this->assertSame('Custom price copy', $rows['en']->description);
+        DB::table('section_translations')->where('section_id', 1)->update(['small_title' => null]);
+        $migration->down();
+        $this->assertNull(DB::table('section_translations')->where('section_id', 1)->value('small_title'));
+    }
+
+    public function test_managed_home_answers_use_configured_delivery_terms_without_fallback_claims(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+ALTER TABLE pages ADD COLUMN home_faq_managed INTEGER DEFAULT 0;
+INSERT INTO pages VALUES (5,'home',1,NULL,1);
+INSERT INTO sections VALUES (5,5,'home-faq-item',1,NULL);
+INSERT INTO section_translations VALUES (5,'en','Delivery threshold?', '<p>From SAR :free_delivery</p>');
+SQL);
+        $this->get('/.well-known/search?lang=en')->assertOk()->assertSee('/en#faq')
+            ->assertSee('From SAR 45')->assertDontSee(':free_delivery')->assertDontSee('How do I order?');
+        DB::table('settings')->where('key', 'free_delivery')->delete();
+        $this->get('/.well-known/search?lang=en')->assertOk()->assertDontSee('Delivery threshold?');
+        $this->artisan('website:check-home')->expectsOutputToContain('Review before publishing')->assertSuccessful();
+        $this->assertSame(1, DB::table('sections')->count());
+        $this->assertSame(1, DB::table('section_translations')->count());
+    }
+
+    public function test_faq_page_and_agent_answers_use_the_same_public_copy(): void
+    {
+        $this->fixtures();
+        $this->withoutVite();
+        app()->setLocale('en');
+        DB::unprepared(<<<'SQL'
+CREATE TABLE faqs (id INTEGER, sort_order INTEGER, deleted_at TEXT);
+CREATE TABLE faq_translations (faq_id INTEGER, locale TEXT, question TEXT, answer TEXT);
+INSERT INTO pages VALUES (4,'faq',1,NULL);
+INSERT INTO sections VALUES (4,4,'faq',1,NULL);
+INSERT INTO faqs VALUES (1,1,NULL),(2,2,'2026-01-01');
+INSERT INTO faq_translations VALUES (1,'en','Pickup location?', 'At your door'), (2,'en','Old location?', 'REMOVED');
+SQL);
+        $controller = app(PageController::class);
+        $html = $controller->faq()->with('errors', new ViewErrorBag)->render();
+        $this->assertStringContainsString('At your door', $html);
+        $this->assertStringNotContainsString('REMOVED', $html);
+        $this->get('/.well-known/search?q=location')->assertOk()->assertSee('At your door')
+            ->assertSee('/en/faq#faq-section')->assertDontSee('REMOVED');
+        DB::table('pages')->where('slug', 'faq')->update(['is_active' => 0]);
+        $this->get('/.well-known/search?q=location')->assertOk()->assertDontSee('/en/faq#faq-section');
     }
 
     public function test_discovery_links_and_integrity(): void

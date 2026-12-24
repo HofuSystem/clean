@@ -1032,10 +1032,9 @@
                         const template = sectionTemplate(giftHeadingRow);
                         const imageOnly = template === introTemplate;
                         const fields = isHome ? sectionsData[template]?.has : null;
-                        const defaults = homeSectionDefaults[template]?.[locale] || {};
                         const headingText = (field, offset) => imageOnly || (fields && !fields.includes(field))
                             ? ''
-                            : (plainText(giftHeadingRow.cells[titleIndex + offset]?.textContent) || defaults[field] || '');
+                            : plainText(giftHeadingRow.cells[titleIndex + offset]?.textContent);
                         giftHeading.querySelector('.gift-group-heading-label').hidden = imageOnly;
                         giftHeading.querySelector('strong').textContent = imageOnly ? introImageLabel : headingText('title', 0);
                         const edit = giftHeading.querySelector('button');
@@ -1098,11 +1097,11 @@
                 }
                 const template = select.val();
                 $('#section-template-field').toggleClass('d-none', isHome && editing && giftHeadingTemplates[selectedGiftGroup] === template);
-                const translations = editing ? $(sectionTableBody?.querySelector('tr.active')).data('data')?.translations : null;
+                if (editing) return;
                 for (const [locale, defaults] of Object.entries(homeSectionDefaults[template] || {})) {
                     for (const [field, fallback] of Object.entries(defaults)) {
                         const input = this.querySelector(`[name="translations[${locale}][${field}]"]`);
-                        if (!input || plainText(translations?.[locale]?.[field])) continue;
+                        if (!input || plainText(input.value)) continue;
                         if (field === 'description') {
                             window.Quill?.find(input)?.setText(fallback);
                         } else {

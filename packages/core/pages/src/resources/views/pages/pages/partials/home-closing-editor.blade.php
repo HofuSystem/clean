@@ -22,12 +22,12 @@
                     <div class="col-md-6" lang="{{ $locale }}" dir="{{ $locale === 'ar' ? 'rtl' : 'ltr' }}">
                         @foreach (['title' => ['العنوان', 'Heading'], 'small_title' => ['النقطة الأولى', 'First point'], 'description' => ['النقطة الثانية', 'Second point'], 'link_text' => ['النقطة الثالثة', 'Third point']] as $field => $labels)
                             <label class="form-label mt-2">{{ $labels[app()->getLocale() === 'ar' ? 0 : 1] }} ({{ $locale === 'ar' ? 'العربية' : 'English' }})</label>
-                            <input class="form-control {{ $field === 'title' ? 'page-faq-question' : '' }}" data-field="{{ $field }}" data-locale="{{ $locale }}" maxlength="255" value="{{ $translation?->{$field} ?: $fallback[$loop->index] }}">
+                            <input class="form-control {{ $field === 'title' ? 'page-faq-question' : '' }}" data-field="{{ $field }}" data-locale="{{ $locale }}" maxlength="255" value="{{ $closing ? $translation?->{$field} : $fallback[$loop->index] }}">
                         @endforeach
                         <label class="form-label mt-2">{{ app()->getLocale() === 'ar' ? 'نص التواصل' : 'Contact prompt' }} ({{ $locale === 'ar' ? 'العربية' : 'English' }})</label>
-                        <input class="form-control" data-closing-contact="prompt" data-locale="{{ $locale }}" maxlength="255" value="{{ $contactCopy['prompt'] ?? ($locale === 'ar' ? 'للاستفسارات والملاحظات:' : 'Questions or feedback?') }}">
+                        <input class="form-control" data-closing-contact="prompt" data-locale="{{ $locale }}" maxlength="255" value="{{ $closing ? ($contactCopy['prompt'] ?? '') : ($locale === 'ar' ? 'للاستفسارات والملاحظات:' : 'Questions or feedback?') }}">
                         <label class="form-label mt-2">{{ app()->getLocale() === 'ar' ? 'نص رابط واتساب' : 'WhatsApp link text' }} ({{ $locale === 'ar' ? 'العربية' : 'English' }})</label>
-                        <input class="form-control" data-closing-contact="link" data-locale="{{ $locale }}" maxlength="255" value="{{ $contactCopy['link'] ?? ($locale === 'ar' ? 'تواصل مع خدمة العملاء عبر واتساب' : 'Contact customer service on WhatsApp') }}">
+                        <input class="form-control" data-closing-contact="link" data-locale="{{ $locale }}" maxlength="255" value="{{ $closing ? ($contactCopy['link'] ?? '') : ($locale === 'ar' ? 'تواصل مع خدمة العملاء عبر واتساب' : 'Contact customer service on WhatsApp') }}">
                         <input type="hidden" data-field="steps_text" data-locale="{{ $locale }}" value="{{ json_encode($contactCopy, JSON_UNESCAPED_UNICODE) }}">
                     </div>
                 @endforeach

@@ -17,6 +17,23 @@ use Tests\Support\IsolatedAuditTestCase;
 
 class SeoOutputTest extends IsolatedAuditTestCase
 {
+    private function structuredData(string $html, string $type): array
+    {
+        preg_match_all('~<script type="application/ld\+json">(.*?)</script>~s', $html, $matches);
+        $nodes = [];
+        foreach ($matches[1] as $block) {
+            $data = json_decode($block, true, 512, JSON_THROW_ON_ERROR);
+            foreach ($data['@graph'] ?? [$data] as $node) {
+                if (($node['@type'] ?? null) === $type) {
+                    $nodes[] = $node;
+                }
+            }
+        }
+        $this->assertCount(1, $nodes, $type);
+
+        return $nodes[0];
+    }
+
     public function test_website_and_page_editor_templates_compile_as_valid_php(): void
     {
         foreach ([
@@ -56,6 +73,9 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $this->assertStringNotContainsString('توصيل مجاني للطلبات بـ100', $html);
         $this->assertStringNotContainsString('Free delivery on orders of SAR 100', $html);
         $this->assertStringNotContainsString('للطلبات بـ ريال', $html);
+        foreach (['id="why-us"', 'id="order-modes"', 'id="services"', 'id="app"', 'id="faq"', 'FAQPage', 'id="smart-mobile-cta"', '15K+', '0.05%'] as $absent) {
+            $this->assertStringNotContainsString($absent, $html);
+        }
         $data['freeDeliveryMin'] = 75.5;
         $html = view('landing.land', $data)->render();
         $this->assertTrue(str_contains($html, 'بـ75.5 ريال') || str_contains($html, 'SAR 75.5'));
@@ -75,7 +95,14 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $page = (new Page(['slug' => 'home']))->setRelation('translations', new Collection);
         $page->setRelation('sections', new Collection);
         $review = (new Testimonial)->setRelation('translations', new Collection);
+        $review->translateOrNew('ar')->body = 'رأي العميل';
+        $review->translateOrNew('en')->body = 'Customer review';
         $publicCopy = [
+            'home-why-item' => ['title' => ['الميزة', 'Why card']],
+            'home-journey-item' => ['title' => ['الخطوة', 'Journey card']],
+            'home-app-item' => ['title' => ['ميزة التطبيق', 'App card']],
+            'home-order-item' => ['title' => ['طريقة الطلب', 'Order card']],
+            'home-faq-item' => ['title' => ['سؤال منشور', 'Published question'], 'description' => ['الإجابة', 'Published answer']],
             'pricing' => [
                 'small_title' => ['أسعار الحقائب للعائلات', 'Family bag prices'],
                 'description' => ['وصف الحقائب من المحرّر', 'Bags description from the editor'],
@@ -108,6 +135,14 @@ class SeoOutputTest extends IsolatedAuditTestCase
         foreach (['ar', 'en'] as $index => $locale) {
             app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale($locale);
             $html = view('landing.land', $data)->render();
+            $this->structuredData($html, 'WebPage');
+            $faq = $this->structuredData($html, 'FAQPage');
+            $this->assertSame($locale.'-SA', $faq['inLanguage']);
+            $this->assertCount(1, $faq['mainEntity']);
+            foreach ($faq['mainEntity'] as $item) {
+                $this->assertStringContainsString('<summary>'.e($item['name']).'</summary>', $html);
+                $this->assertStringContainsString('<p>'.e($item['acceptedAnswer']['text']).'</p>', $html);
+            }
             foreach ($publicCopy as $template => $values) {
                 foreach ($values as $translations) {
                     if ($template === 'home-pricing-copy') {
@@ -120,11 +155,11 @@ class SeoOutputTest extends IsolatedAuditTestCase
             $this->assertStringNotContainsString('Legacy FAQ description', $html);
             $pricing = $page->sections->firstWhere('template', 'pricing')->translate($locale);
             $pricing->small_title = null;
-            $this->assertStringContainsString($publicCopy['home-pricing-copy']['title'][$index], view('landing.land', $data)->render());
+            $this->assertStringNotContainsString($publicCopy['home-pricing-copy']['title'][$index], view('landing.land', $data)->render());
         }
         app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale('ar');
         $page->sections->firstWhere('template', 'pricing')->translate('ar')->description = '<p><br></p>';
-        $this->assertStringContainsString('عبّ الحقيبة بملابسك وادفع سعر ثابت يوفّر عليك، والقطع الزايدة بسعر رمزي', view('landing.land', $data)->render());
+        $this->assertStringNotContainsString('عبّ الحقيبة بملابسك وادفع سعر ثابت يوفّر عليك، والقطع الزايدة بسعر رمزي', view('landing.land', $data)->render());
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
     }
 
@@ -163,8 +198,7 @@ class SeoOutputTest extends IsolatedAuditTestCase
             'errors' => new \Illuminate\Support\ViewErrorBag, 'title' => $title,
         ])->render();
         $this->assertStringContainsString('assets/js/bag-options.js', $html);
-        preg_match('/<script type="application\/ld\+json">(\{[^<]+\})<\/script>/s', $html, $matches);
-        $this->assertSame($title, json_decode($matches[1], true, 512, JSON_THROW_ON_ERROR)['name']);
+        $this->assertSame($title, $this->structuredData($html, 'WebPage')['name']);
         $this->assertStringNotContainsString('توصيل مجاني من', $html);
         $this->assertStringNotContainsString('التوصيل مجاني للطلبات', $html);
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
@@ -196,6 +230,13 @@ class SeoOutputTest extends IsolatedAuditTestCase
                 app()->setLocale($language);
                 $view = $controller->servicePost(Request::create('/'.$language.'/services/'.$slug), $slug)->getData();
                 $this->assertSame($duration, $view['serviceDuration']);
+                $this->withoutVite();
+                $html = view('pages.single-service', $view + ['errors' => new \Illuminate\Support\ViewErrorBag])->render();
+                $schema = $this->structuredData($html, 'Service');
+                $this->assertSame('https://cleanstation.app/#organization', $schema['provider']['@id']);
+                $this->assertStringContainsString('id="faq"', $html);
+                $questions = $this->structuredData($html, 'FAQPage')['mainEntity'];
+                $this->assertSame(array_column($view['serviceConfig']['faqs'], 'a'), array_column(array_column($questions, 'acceptedAnswer'), 'text'));
                 $this->assertStringContainsString($duration, $view['serviceConfig']['faqs'][array_key_last($view['serviceConfig']['faqs'])]['a']);
             }
             $this->assertNull($controller->servicePost(Request::create('/en/services/shoe-care'), 'shoe-care')->getData()['serviceDuration']);

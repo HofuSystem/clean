@@ -2,8 +2,46 @@
 
 namespace App\Support;
 
+use Core\Pages\Models\Page;
+
 class WebsiteServicePages
 {
+    public static function duration(string $slug, string $lang): ?string
+    {
+        return match ($slug) {
+            'wash-and-iron', 'dry-cleaning' => WebsiteTiming::clothes($lang),
+            'carpet-upholstery-cleaning' => WebsiteTiming::carpet($lang),
+            default => null,
+        };
+    }
+
+    public static function faqs(?Page $page, string $lang, array $defaults, ?string $duration): array
+    {
+        $sections = $page?->sections->where('template', 'service-faq');
+        if ($page && ($page->service_content_managed || $sections->isNotEmpty())) {
+            $defaults = $sections->map(function ($section) use ($lang) {
+                $copy = $section->translate($lang);
+
+                return [
+                    'q' => trim(strip_tags($copy?->title ?? '')),
+                    'a' => trim(strip_tags(html_entity_decode($copy?->description ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8'))),
+                ];
+            })->all();
+        }
+
+        $answers = [];
+        foreach ($defaults as $faq) {
+            if ($duration !== null) {
+                $faq['a'] = str_replace(':service_duration', $duration, $faq['a']);
+            }
+            if (filled($faq['q']) && filled($faq['a']) && !str_contains($faq['a'], ':service_duration')) {
+                $answers[] = $faq;
+            }
+        }
+
+        return $answers;
+    }
+
     public const SLUGS = [
         'wash-and-iron', 'dry-cleaning', 'carpet-upholstery-cleaning', 'shoe-care',
         'abayas', 'economy-bags', 'bedding-blankets', 'curtains',

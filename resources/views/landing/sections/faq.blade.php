@@ -1,5 +1,5 @@
 @php
-        $faqs = \Core\Pages\Models\Faq::with('translations')->orderByRaw('COALESCE(sort_order, id)')->orderBy('id')->get();
+        $faqs = $pageQuestions ?? \App\Support\WebsiteFaqs::questions();
         $intro = Route::is('faq') ? \Core\Pages\Services\WebsitePageIntroduction::saved($page ?? null, app()->getLocale()) : null;
 @endphp
 <section id="faq-section" class="page-section bg-gray-50 py-16 md:py-24">
@@ -18,10 +18,10 @@
                 @foreach($faqs as $faq)
                 <details class="bg-white p-6 rounded-xl border border-gray-100 group">
                     <summary class="font-bold cursor-pointer flex justify-between items-center">
-                        <span><i class="fa-solid fa-circle-question text-brand-300 ml-3"></i> {{ $faq->question }}</span>
+                        <span><i class="fa-solid fa-circle-question text-brand-300 ml-3"></i> {{ $faq['q'] }}</span>
                         <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down"></i></span>
                     </summary>
-                    <p class="mt-4 text-gray-600 leading-relaxed">{{ $faq->answer }}</p>
+                    <p class="mt-4 text-gray-600 leading-relaxed">{{ $faq['a'] }}</p>
                 </details>
                 @endforeach
             </div>

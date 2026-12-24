@@ -67,7 +67,7 @@ class WebsiteBagPricesTest extends IsolatedAuditTestCase
         $this->assertEquals(6.25, $options[1]['extra_piece_price']);
 
         $source = file_get_contents(resource_path('views/landing/land.blade.php'));
-        $start = strpos($source, '<div class="bags">');
+        $start = strpos($source, '<!-- Dynamic Bags from Backend -->');
         $end = strpos($source, '<!-- Dynamic Per-Piece Table', $start);
         $this->assertIsInt($start);
         $this->assertIsInt($end);
