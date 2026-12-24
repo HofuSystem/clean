@@ -19,7 +19,7 @@ class PublicCatalog
             $title = $ar ? 'كلين ستيشن | خدمات الغسيل في الرياض' : 'Clean Station | Laundry services in Riyadh';
             $lines = [$query === '' ? "# $title" : '# Search results', '', "[$title]($base)", ''];
             $entries = $pricingOnly ? [] : $this->services($lang, $base);
-            $prices = $ar ? 'الأسعار' : 'Prices';
+            $prices = $ar ? 'الأسعار في الرياض' : 'Prices in Riyadh';
             foreach ($this->prices($ar) as $price) {
                 $entries[] = "- [$prices]($base/pricing) — ".$price;
             }

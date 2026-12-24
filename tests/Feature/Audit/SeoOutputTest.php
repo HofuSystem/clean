@@ -214,6 +214,7 @@ class SeoOutputTest extends IsolatedAuditTestCase
         });
         Schema::create('categories', function (Blueprint $t) {
             $t->id(); $t->string('slug'); $t->softDeletes();
+            $t->string('status'); $t->string('type'); $t->integer('parent_id')->nullable();
         });
         DB::table('settings')->insert([
             ['key' => 'website_clothes_duration_ar', 'value' => 'من 20 إلى 24 ساعة'],

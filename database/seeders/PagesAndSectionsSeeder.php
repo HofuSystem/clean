@@ -232,7 +232,7 @@ class PagesAndSectionsSeeder extends Seeder
             'locale' => 'ar',
             'title' => 'خدماتنا',
             'description' => 'تعرف على أهم الخدمات التي نقدمها',
-            'meta_title' => 'خدماتنا | كلين ستيشن',
+            'meta_title' => 'مغسلة ملابس في الرياض مع استلام وتوصيل | كلين ستيشن',
             'meta_description' => 'تعرف على مجموعة خدماتنا المتكاملة للعناية بالملابس والتنظيف'
         ]);
 
@@ -240,7 +240,7 @@ class PagesAndSectionsSeeder extends Seeder
             'locale' => 'en',
             'title' => 'Our Services',
             'description' => 'Learn about the most important services we offer',
-            'meta_title' => 'Our Services | Clean Station',
+            'meta_title' => 'Laundry Pickup and Delivery in Riyadh | Clean Station',
             'meta_description' => 'Learn about our comprehensive clothing care and cleaning services'
         ]);
 
@@ -250,14 +250,14 @@ class PagesAndSectionsSeeder extends Seeder
                 'images' => 'newWeb/clouds.png',
                 'translations' => [
                     'ar' => [
-                        'title' => 'خدمات ذكية لحياة أسهل',
+                        'title' => 'غسيل وكوي الملابس مع الاستلام والتوصيل في الرياض',
                         'small_title' => 'Smart Services',
-                        'description' => 'نجمع بين أحدث تقنيات الغسيل والعناية الفائقة بالتفاصيل.'
+                        'description' => 'تستلم كلين ستيشن ملابسك من باب البيت وتعيدها بعد الغسيل والكي. حدّد عنوانك في التطبيق واختر موعدي الاستلام والتوصيل من المواعيد المتاحة في حيّك.'
                     ],
                     'en' => [
-                        'title' => 'Smart Services, Easier Life',
+                        'title' => 'Laundry pickup and delivery in Riyadh',
                         'small_title' => 'Smart Services',
-                        'description' => 'Combining latest tech with extreme care.'
+                        'description' => 'Clean Station picks up your clothes at your door and returns them washed and ironed. Enter your address in the app to choose pickup and delivery times available in your neighbourhood.'
                     ]
                 ]
             ]

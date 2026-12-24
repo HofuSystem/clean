@@ -29,7 +29,7 @@ class WebsitePageCmsSeeder extends Seeder
 
         $pricing = $this->page('pricing', 'Pricing', 'الأسعار', 'Laundry & Dry Cleaning Prices | Clean Station', 'أسعار الغسيل والتنظيف الجاف | كلين ستيشن');
         $coverage = $this->page('coverage', 'Coverage', 'التغطية', 'Coverage & Active Districts | Clean Station', 'تغطية الأحياء والمدن | كلين ستيشن');
-        $services = $this->page('services', 'Our Services', 'خدماتنا', 'Laundry Services | Clean Station', 'خدمات الغسيل | كلين ستيشن');
+        $services = $this->page('services', 'Our Services', 'خدماتنا', 'Laundry Pickup and Delivery in Riyadh | Clean Station', 'مغسلة ملابس في الرياض مع استلام وتوصيل | كلين ستيشن');
 
         // Service pages start with empty descriptions so their existing public
         // descriptions remain in place until an editor supplies a replacement.
@@ -231,7 +231,7 @@ class WebsitePageCmsSeeder extends Seeder
         }
 
         $this->sections($services, [
-            'services' => ['Laundry Services', 'خدمات الغسيل', 'Explore our services.', 'تعرّف على خدماتنا.'],
+            'services' => ['Laundry pickup and delivery in Riyadh', 'غسيل وكوي الملابس مع الاستلام والتوصيل في الرياض', 'Clean Station picks up your clothes at your door and returns them washed and ironed. Enter your address in the app to choose pickup and delivery times available in your neighbourhood.', 'تستلم كلين ستيشن ملابسك من باب البيت وتعيدها بعد الغسيل والكي. حدّد عنوانك في التطبيق واختر موعدي الاستلام والتوصيل من المواعيد المتاحة في حيّك.'],
         ]);
         if (Schema::hasColumn('pages', 'service_content_managed') && Schema::hasColumn('sections', 'link_url') && !$services->service_content_managed) {
             DB::transaction(function () use ($services) {

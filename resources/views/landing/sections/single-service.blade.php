@@ -43,6 +43,25 @@
                 </p>
             </header>
 
+            @if (!empty($thobePrices))
+                <section id="thobe-prices" class="space-y-3">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900">
+                        {{ $isRtl ? 'كم سعر غسيل الثوب وكيّه في الرياض؟' : 'How much does it cost to wash and iron a thobe in Riyadh?' }}
+                    </h2>
+                    <dl class="divide-y divide-gray-200">
+                        @foreach ($thobePrices as $item => $amount)
+                            <div class="flex justify-between gap-4 py-2">
+                                <dt>{{ $item }}</dt>
+                                <dd class="font-bold">{{ $amount }} {{ $isRtl ? 'ر.س للقطعة' : 'SAR per item' }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <a class="inline-block text-sky-700 underline" href="{{ route('pricing') }}">
+                        {{ $isRtl ? 'كل الأسعار والحد الأدنى للطلب ورسوم التوصيل' : 'All prices, order minimums and delivery fees' }}
+                    </a>
+                </section>
+            @endif
+
             @if (($slug ?? null) === 'economy-bags')
                 <section class="space-y-4">
                     <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $isRtl ? 'الحقائب المتاحة' : 'Available Laundry Bags' }}</h2>

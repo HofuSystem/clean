@@ -34,6 +34,52 @@ INSERT INTO product_translations VALUES (1,'en','Shirt'),(1,'ar','قميص'),(2,
 SQL);
     }
 
+    public function test_services_intro_upgrade_keeps_custom_copy_and_homepage(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+ALTER TABLE page_translations ADD COLUMN meta_title TEXT;
+INSERT INTO pages VALUES (3,'services',1,NULL),(4,'home',1,NULL);
+INSERT INTO page_translations (page_id, locale, meta_title) VALUES (3,'ar','خدمات غسيل الملابس والعناية بالمفروشات | كلين ستيشن'),(3,'en','Custom');
+INSERT INTO sections VALUES (1,3,'services',1,NULL),(2,4,'services',1,NULL),(3,3,'page-introduction',2,NULL);
+INSERT INTO section_translations VALUES (1,'ar','خدمات ذكية لحياة أسهل','محتوى مخصص'),(2,'ar','خدمات ذكية لحياة أسهل',''),(3,'en','Custom','<p>Combining latest tech with extreme care.</p>');
+SQL);
+        $migration = require database_path('migrations/2026_12_24_000002_localize_laundry_services_intro.php');
+        $migration->up();
+        $migration->up();
+        $copy = DB::table('section_translations')->get()->keyBy('section_id');
+        $this->assertStringContainsString('الرياض', $copy[1]->title);
+        $this->assertSame('محتوى مخصص', $copy[1]->description);
+        $this->assertSame('خدمات ذكية لحياة أسهل', $copy[2]->title);
+        $this->assertSame('Custom', $copy[3]->title);
+        $this->assertStringContainsString('pickup', $copy[3]->description);
+        $meta = DB::table('page_translations')->pluck('meta_title', 'locale');
+        $this->assertStringContainsString('الرياض', $meta['ar']);
+        $this->assertSame('Custom', $meta['en']);
+    }
+
+    public function test_riyadh_thobe_search_and_service_show_current_wash_prices(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+UPDATE categories SET slug='mens-laundry' WHERE id=1;
+INSERT INTO categories VALUES (3,'iron-only','clothes','active',1,NULL);
+INSERT INTO products VALUES (5,1,NULL,'active',7.25,9876,NULL,0),(6,1,3,'active',5,0,NULL,0);
+INSERT INTO product_translations VALUES (5,'ar','ثوب أبيض'),(5,'en','White Thobe'),(6,'ar','ثوب شتوي'),(6,'en','Winter Thobe');
+SQL);
+        foreach (['ar' => 'كم سعر غسيل الثوب في الرياض', 'en' => 'price of white thobe in Riyadh'] as $locale => $query) {
+            $this->get('/.well-known/search?q='.urlencode($query))->assertOk()->assertSee('7.25 SAR');
+            app()->setLocale($locale);
+            $data = app(PageController::class)->servicePost(Request::create("/$locale/services/wash-and-iron"), 'wash-and-iron')->getData();
+            $this->assertSame([$locale === 'ar' ? 'ثوب أبيض' : 'White Thobe'], array_keys($data['thobePrices']));
+            $html = view('landing.sections.single-service', $data)->render();
+            $this->assertStringContainsString('7.25', $html);
+            $this->assertStringNotContainsString('9876', $html);
+        }
+        DB::table('products')->where('id', 5)->update(['status' => 'inactive']);
+        $this->assertSame([], \App\Support\WebsitePrices::thobeWashPrices(false));
+    }
+
     public function test_search_quotes_only_published_service_answers_in_the_requested_language(): void
     {
         $this->fixtures();

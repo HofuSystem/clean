@@ -98,6 +98,12 @@
             <p class="text-gray-500 text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
                 {{ $intro?->description ?? (filled(($section ?? null)?->description) ? trim(strip_tags(html_entity_decode($section->description, ENT_QUOTES | ENT_HTML5, 'UTF-8'))) : ($isRtl ? 'تعرّف على خدمات الغسيل والعناية بالأقمشة مع الاستلام والتوصيل.' : 'Explore laundry and fabric care services with pickup and delivery.')) }}
             </p>
+            @if (($page?->slug ?? null) === 'services')
+                <div class="mt-4 flex flex-wrap justify-center gap-4 text-brand-700 font-bold underline">
+                    <a href="{{ route('pricing') }}">{{ $isRtl ? 'أسعار الغسيل والكي بالقطعة' : 'Laundry prices per item' }}</a>
+                    <a href="{{ route('coverage') }}">{{ $isRtl ? 'أحياء الرياض المشمولة بالتوصيل' : 'Delivery areas in Riyadh' }}</a>
+                </div>
+            @endif
         </div>
 
         <!-- Services Grid -->

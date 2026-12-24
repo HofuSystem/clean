@@ -574,6 +574,7 @@ class PageController extends Controller
             'slug' => $slug,
             'serviceConfig' => $serviceConfig,
             'serviceDuration' => $serviceDuration,
+            'thobePrices' => $slug === 'wash-and-iron' ? \App\Support\WebsitePrices::thobeWashPrices($lang === 'ar') : [],
             'category' => $category,
             'title' => $title,
             'description' => $metaDescription,

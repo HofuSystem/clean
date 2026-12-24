@@ -7,7 +7,7 @@ use Illuminate\Support\Collection;
 
 class WebsitePrices
 {
-    public static function categories(): Collection
+    public static function categories(?string $slug = null): Collection
     {
         // The economic-bag panel uses the same catalog as the homepage.
         $productRelations = ['products' => function ($q) {
@@ -15,6 +15,7 @@ class WebsitePrices
         }, 'translations', 'products.translations', 'products.subCategory.translations'];
 
         return Category::with($productRelations)
+            ->when($slug, fn ($query) => $query->where('slug', $slug))
             ->where('status', 'active')
             ->where(function ($q) {
                 $q->whereIn('type', ['clothes'])
@@ -22,6 +23,20 @@ class WebsitePrices
             })
             ->whereNull('parent_id')
             ->get();
+    }
+
+    public static function thobeWashPrices(bool $arabic): array
+    {
+        $prices = [];
+        foreach (self::categories('mens-laundry') as $category) {
+            foreach (self::rows($category, $arabic) as [$name, $wash]) {
+                if ($wash && preg_match('/\b(?:(?:ال)?ثوب|thobe|thawb)\b/iu', $name)) {
+                    $prices[$name] = $wash->price;
+                }
+            }
+        }
+
+        return $prices;
     }
 
     public static function rows($category, bool $isRtl): iterable
