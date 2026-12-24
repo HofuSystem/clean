@@ -100,7 +100,7 @@
         </div>
         @if (isset($has_pagination) && $has_pagination)
             <div class="flex justify-center mt-10">
-                {{ $posts->links('pagination::tailwind') }}
+                {{ $posts->links('pagination::tailwind', ['firstPageUrl' => $posts->path()]) }}
             </div>
         @endif
     </div>

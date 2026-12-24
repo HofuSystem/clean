@@ -9,6 +9,30 @@ use PHPUnit\Framework\TestCase;
 
 class MetadataSafetyTest extends TestCase
 {
+    public function test_only_legacy_home_ids_and_blog_first_page_are_collapsed(): void
+    {
+        $base = 'https://cleanstation.app';
+        foreach ([
+            '/ar/blogs?page=1' => '/ar/blogs',
+            '/en/blogs?page=1&category=care' => '/en/blogs?category=care',
+            '/ar/blogs?page=2' => '/ar/blogs?page=2',
+            '/en?p=1928' => '/en',
+            '/ar?page_id=139' => '/ar',
+            '/en/services?page=1' => '/en/services?page=1',
+        ] as $input => $expected) {
+            $this->assertSame($base.$expected, CanonicalUrl::fromRequest(Request::create($input), $base));
+        }
+    }
+
+    public function test_only_test_hosts_get_site_wide_noindex(): void
+    {
+        $middleware = new \App\Http\Middleware\NoIndexPrivatePages;
+        foreach (['www.test.cleanstation.app', 'test.cleanstation.app', 'cleanstation.app'] as $host) {
+            $response = $middleware->handle(Request::create("https://$host/ar"), fn () => new \Illuminate\Http\Response('ok'));
+            $this->assertSame($host !== 'cleanstation.app', $response->headers->has('X-Robots-Tag'));
+        }
+    }
+
     public function test_request_logs_keep_operational_metadata_and_drop_secrets_and_payloads(): void
     {
         $attributes = RequestLogSanitizer::attributes([

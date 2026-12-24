@@ -92,6 +92,10 @@ class SeoOutputTest extends IsolatedAuditTestCase
         });
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
         $this->withoutVite();
+        DB::table('settings')->insert([
+            ['key' => 'whatsapps', 'value' => '["966500001234"]'],
+            ['key' => 'email', 'value' => 'support@example.test'],
+        ]);
         $page = (new Page(['slug' => 'home']))->setRelation('translations', new Collection);
         $page->setRelation('sections', new Collection);
         $review = (new Testimonial)->setRelation('translations', new Collection);
@@ -136,6 +140,14 @@ class SeoOutputTest extends IsolatedAuditTestCase
             app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale($locale);
             $html = view('landing.land', $data)->render();
             $this->structuredData($html, 'WebPage');
+            $org = $this->structuredData($html, 'Organization');
+            $app = $this->structuredData($html, 'MobileApplication');
+            $this->assertSame('+966500001234', $org['contactPoint']['telephone']);
+            $this->assertSame('support@example.test', $org['contactPoint']['email']);
+            $this->assertSame($org['@id'], $app['provider']['@id']);
+            $this->assertSame(array_values(\App\Support\WebsiteIdentity::STORES), $app['sameAs']);
+            $this->assertSame(config('analytics.web_download_url'), $app['installUrl']);
+            $this->assertArrayNotHasKey('aggregateRating', $app);
             $faq = $this->structuredData($html, 'FAQPage');
             $this->assertSame($locale.'-SA', $faq['inLanguage']);
             $this->assertCount(1, $faq['mainEntity']);
@@ -313,6 +325,20 @@ class SeoOutputTest extends IsolatedAuditTestCase
         ])->render();
         $this->assertStringNotContainsString('استلام وتوصيل مجاني', $html);
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
+    }
+
+    public function test_old_home_links_and_blog_pagination_use_the_localized_root_and_listing(): void
+    {
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        foreach (['ar', 'en'] as $locale) {
+            $this->get("/$locale/home?utm_source=test")->assertStatus(301)->assertRedirect("/$locale?utm_source=test");
+            $path = "/$locale/blogs";
+            $posts = new \Illuminate\Pagination\LengthAwarePaginator([], 30, 9, 2, ['path' => $path]);
+            $html = $posts->links('pagination::tailwind', ['firstPageUrl' => $posts->path()])->render();
+            $this->assertStringContainsString('href="'.$path.'"', $html);
+            $this->assertStringNotContainsString('?page=1"', $html);
+            $this->assertStringContainsString('?page=3"', $html);
+        }
     }
 
     public function test_sitemap_contains_bilingual_services_without_categories_or_fake_dates(): void

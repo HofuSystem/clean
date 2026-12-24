@@ -279,9 +279,33 @@ SQL);
         $this->assertSame($skill['digest'], 'sha256:'.hash('sha256', $this->get($skill['url'])->assertOk()->getContent()));
     }
 
+    public function test_contact_displays_direct_review_links_in_both_locales(): void
+    {
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        $this->fixtures();
+        $this->withoutVite();
+        $this->withoutMiddleware([LaravelLocalizationRedirectFilter::class, LocaleSessionRedirect::class]);
+        DB::unprepared(<<<'SQL'
+INSERT INTO page_translations (page_id,locale,title) VALUES (2,'ar','تواصل معنا'),(2,'en','Contact us');
+INSERT INTO sections VALUES (11,2,'contact',1,NULL);
+INSERT INTO section_translations VALUES (11,'ar','تواصل معنا',''),(11,'en','Contact us','');
+SQL);
+        foreach (['ar', 'en'] as $locale) {
+            app(\Mcamara\LaravelLocalization\LaravelLocalization::class)->setLocale($locale);
+            $response = $this->get(route('contact'))->assertOk();
+            $response->assertSee($locale === 'ar' ? 'تجارب مستخدمي تطبيق كلين ستيشن' : 'Clean Station app reviews');
+            foreach (\App\Support\WebsiteIdentity::STORES as $url) {
+                $response->assertSee('href="'.$url.'" data-app-reviews', false);
+            }
+        }
+    }
+
     public function test_public_data_only(): void
     {
         $this->fixtures();
+        $this->get('/.well-known/search?q='.urlencode('تقييمات التطبيق'))->assertOk()
+            ->assertSee('apps.apple.com/sa/app/clean-station-ksa/id1670950492')
+            ->assertSee('play.google.com/store/apps/details?id=com.googansolutions.cleanstation');
         $this->get('/.well-known/search?lang=en')->assertOk()->assertSeeText('Shirt')->assertSee('8.25 SAR')
             ->assertSee('/contact-us')->assertSee('75 SAR')->assertDontSee('9876')->assertDontSee('Hidden')
             ->assertDontSee('Late fee')->assertDontSee('NEVER_PUBLIC')->assertDontSee('/services/abayas');

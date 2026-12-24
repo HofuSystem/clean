@@ -66,7 +66,7 @@
 
     document.addEventListener('click', function (event) {
         var anchor = event.target.closest && event.target.closest('a[href]');
-        if (!anchor) return;
+        if (!anchor || anchor.hasAttribute('data-app-reviews')) return;
         var raw = anchor.getAttribute('href') || '';
         var url;
         try { url = new URL(raw, window.location.href); } catch (_) { return; }

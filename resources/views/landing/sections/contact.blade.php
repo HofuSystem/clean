@@ -33,6 +33,17 @@
                                 class="fa-solid fa-location-dot"></i></div>
                         <div class="text-lg">{{ setting('address') }}</div>
                     </div>
+                    @if (Route::is('contact'))
+                        <section id="app-reviews" class="border-t border-white/20 pt-6 space-y-3">
+                            <h2 class="text-xl font-bold">{{ app()->isLocale('ar') ? 'تجارب مستخدمي تطبيق كلين ستيشن' : 'Clean Station app reviews' }}</h2>
+                            <p>{{ app()->isLocale('ar') ? 'اقرأ تقييمات التطبيق أو شارك تجربتك في متجر جهازك.' : 'Read app reviews or share your experience in your device’s app store.' }}</p>
+                            <div class="flex flex-wrap gap-4">
+                                @foreach (\App\Support\WebsiteIdentity::STORES as $store => $url)
+                                    <a class="inline-flex items-center py-3 font-bold underline" dir="ltr" href="{{ $url }}" data-app-reviews target="_blank" rel="noopener noreferrer">{{ $store }}</a>
+                                @endforeach
+                            </div>
+                        </section>
+                    @endif
                 </div>
                 <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-white/5 rounded-full blur-2xl"></div>
             </div>

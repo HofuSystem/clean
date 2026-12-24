@@ -173,6 +173,12 @@ class PublicCatalog
             if ($pages->has($slug)) {
                 $path = $slug === 'contact' ? 'contact-us' : $slug;
                 $entries[] = "- [$label]($base/$path) ".self::plain($pages[$slug]->translate($lang)?->meta_description);
+                if ($slug === 'contact') {
+                    $reviews = $ar ? 'تقييمات تطبيق كلين ستيشن' : 'Clean Station app reviews';
+                    foreach (WebsiteIdentity::STORES as $store => $url) {
+                        $entries[] = "- [$reviews — $store]($url)";
+                    }
+                }
             }
         }
 

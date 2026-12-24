@@ -147,13 +147,7 @@
         { "@type": "City", "name": "Riyadh" },
         { "@type": "City", "name": "Al-Mubarraz" }
       ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+966559098685",
-        "contactType": "customer service",
-        "areaServed": "SA",
-        "availableLanguage": ["Arabic", "English"]
-      },
+      "contactPoint": @json(\App\Support\WebsiteIdentity::contactPoint()),
       "makesOffer": [
         {
           "@type": "Offer",
@@ -231,6 +225,8 @@
     },
     {
       "@type": "MobileApplication",
+      "sameAs": @json(array_values(\App\Support\WebsiteIdentity::STORES)),
+      "provider": { "@id": "https://cleanstation.app/#organization" },
       "@id": "https://cleanstation.app/#mobileapplication",
       "name": "كلين ستيشن",
       "alternateName": "Clean Station",
@@ -263,13 +259,7 @@
         { "@type": "City", "name": "Riyadh" },
         { "@type": "City", "name": "Al-Mubarraz" }
       ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+966559098685",
-        "contactType": "customer service",
-        "areaServed": "SA",
-        "availableLanguage": ["Arabic", "English"]
-      },
+      "contactPoint": @json(\App\Support\WebsiteIdentity::contactPoint()),
       "makesOffer": [
         {
           "@type": "Offer",
@@ -347,6 +337,8 @@
     },
     {
       "@type": "MobileApplication",
+      "sameAs": @json(array_values(\App\Support\WebsiteIdentity::STORES)),
+      "provider": { "@id": "https://cleanstation.app/#organization" },
       "@id": "https://cleanstation.app/#mobileapplication",
       "name": "Clean Station",
       "alternateName": "كلين ستيشن",

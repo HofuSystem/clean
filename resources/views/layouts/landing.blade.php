@@ -144,6 +144,7 @@
                   "url": "https://cleanstation.app",
                   "logo": @json($organizationLogo),
                   "sameAs": @json($officialSameAs),
+                  "contactPoint": @json(\App\Support\WebsiteIdentity::contactPoint()),
                   "areaServed": [
                     { "@type": "City", "name": "Riyadh" },
                     { "@type": "City", "name": "Al-Mubarraz" }
@@ -235,6 +236,8 @@
                 },
                 {
                   "@type": "MobileApplication",
+                  "sameAs": @json(array_values(\App\Support\WebsiteIdentity::STORES)),
+                  "provider": { "@id": "https://cleanstation.app/#organization" },
                   "@id": "https://cleanstation.app/#mobileapplication",
                   "name": "كلين ستيشن",
                   "alternateName": "Clean Station",
@@ -291,6 +294,7 @@
                   "url": "https://cleanstation.app",
                   "logo": @json($organizationLogo),
                   "sameAs": @json($officialSameAs),
+                  "contactPoint": @json(\App\Support\WebsiteIdentity::contactPoint()),
                   "areaServed": { "@type": "City", "name": "Riyadh" },
                   "makesOffer": [
                     {
@@ -379,6 +383,8 @@
                 },
                 {
                   "@type": "MobileApplication",
+                  "sameAs": @json(array_values(\App\Support\WebsiteIdentity::STORES)),
+                  "provider": { "@id": "https://cleanstation.app/#organization" },
                   "@id": "https://cleanstation.app/#mobileapplication",
                   "name": "Clean Station",
                   "alternateName": "كلين ستيشن",

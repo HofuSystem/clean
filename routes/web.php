@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\PageController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
@@ -12,6 +13,12 @@ Route::get('/public/{locale}/{path?}', function (string $locale, ?string $path =
     return redirect('/' . $locale . ($path ? '/' . ltrim($path, '/') : ''), 301);
 })->where(['locale' => 'ar|en', 'path' => '.*']);
 Route::redirect('/public', '/ar', 301);
+
+Route::get('/{locale}/home', function (Request $request, string $locale) {
+    $query = $request->getQueryString();
+
+    return redirect('/'.$locale.($query ? '?'.$query : ''), 301);
+})->whereIn('locale', ['ar', 'en']);
 
 
 // Localized public routes: language prefixes and middleware are defined here.

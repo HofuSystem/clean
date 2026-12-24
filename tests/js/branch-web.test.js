@@ -14,6 +14,7 @@ function setup(key, pathname = '/ar/contact', leadId = null, storage = new Map()
         currentScript: { getAttribute: attribute => attribute === 'data-branch-key' ? key : leadId },
         documentElement: { lang: 'ar' },
         hidden: false,
+        querySelector: () => null,
         createElement: () => ({}),
         getElementsByTagName: () => [{ parentNode: { insertBefore: element => inserted.push(element) } }],
         addEventListener: (type, fn) => { handlers[type] = fn; },
@@ -70,6 +71,19 @@ test('initializes once and records only classified non-sensitive actions', () =>
     assert.equal(state.window.branch._q.length, 2);
     state.handlers.submit({ target: { getAttribute: () => 'contact' } });
     assert.equal(state.window.branch._q[2][1][0], 'website_form_submit_attempt');
+});
+
+test('store review links do not count as download clicks', () => {
+    const state = setup('key_test_1234', '/ar/contact-us');
+    const anchor = {
+        getAttribute: name => name === 'href' ? 'https://apps.apple.com/sa/app/clean-station-ksa/id1670950492' : null,
+        hasAttribute: name => name === 'data-app-reviews',
+    };
+    state.handlers.click({ target: { closest: () => anchor } });
+    assert.equal(state.window.branch._q.length, 1);
+    anchor.hasAttribute = () => false;
+    state.handlers.click({ target: { closest: () => anchor } });
+    assert.equal(state.window.branch._q[1][1][0], 'website_app_download_click');
 });
 
 test('foreground engagement thresholds do not include time in hidden tabs', () => {

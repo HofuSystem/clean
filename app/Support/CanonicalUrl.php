@@ -16,6 +16,16 @@ class CanonicalUrl
                 'gad_source', 'gad_campaignid', 'srsltid', 'mc_cid', 'mc_eid',
             ], true);
         }, ARRAY_FILTER_USE_KEY);
+        if (preg_match('~^/(ar|en)/blogs/?$~', $request->getPathInfo()) && ($query['page'] ?? null) === '1') {
+            unset($query['page']);
+        }
+        if (in_array(rtrim($request->getPathInfo(), '/'), ['/ar', '/en'], true)) {
+            foreach (['p', 'page_id'] as $key) {
+                if (isset($query[$key]) && is_string($query[$key]) && ctype_digit($query[$key])) {
+                    unset($query[$key]);
+                }
+            }
+        }
         ksort($query);
         $queryString = http_build_query($query, '', '&', PHP_QUERY_RFC3986);
 

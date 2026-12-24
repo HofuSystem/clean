@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 
 class RedirectLegacyUrls
 {
+    public const RETIRED_HOSTS = ['test.cleanstation.app', 'www.test.cleanstation.app'];
+
     /**
      * Handle an incoming request.
      *
@@ -17,9 +19,27 @@ class RedirectLegacyUrls
     public function handle(Request $request, Closure $next)
     {
         $path = $request->path(); // e.g. "ar/about-us" or "public/ar/services"
+        $read = $request->isMethod('GET') || $request->isMethod('HEAD');
+        // Resolve the public root before session or browser language negotiation.
+        if ($read && $path === '/' && in_array($request->getHost(), ['cleanstation.app', 'www.cleanstation.app'], true)) {
+            $query = (string) $request->server->get('QUERY_STRING', '');
+
+            return redirect()->away('https://cleanstation.app/ar'.($query !== '' ? '?'.$query : ''), 301);
+        }
+
+        if ($read && in_array($request->getHost(), self::RETIRED_HOSTS, true)) {
+            // Only move verified equivalents. Never forward test query parameters.
+            if (in_array($path, ['/', 'ar', 'en', 'ar/terms', 'ar/faq', 'ar/blogs/separate-laundry-service-saudi-arabia'], true)) {
+                return redirect()->away('https://cleanstation.app/'.($path === '/' ? 'ar' : $path), 301);
+            }
+
+            if (in_array($path, ['en/blogs/air-conditioner-cleaning-importance', 'ar/blogs/best-underground-water-tank-cleaning-company'], true)) {
+                return response('Gone', 410);
+            }
+        }
         
         $newPath = $path;
-        $modified = ($request->isMethod('GET') || $request->isMethod('HEAD'))
+        $modified = $read
             && str_ends_with($request->getPathInfo(), '/')
             && preg_match('#^(ar|en)(?:$|/(?:services|pricing|riyadh|blogs|b2b|why-us|faq|app-features|contact-us|gifts|privacy|terms)(?:/|$))#', $path);
         
