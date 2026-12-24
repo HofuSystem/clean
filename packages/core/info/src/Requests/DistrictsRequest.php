@@ -35,7 +35,8 @@ class DistrictsRequest extends FormRequest
 			 "postal_code"           =>  ['nullable','string'], 
 			 "status"                =>  ['nullable','in:active,paused,not-active'], 
 			 "city_id"               =>  ['required','exists:cities,id'], 
-			 "coordinates"           =>  ['nullable','array'],  
+			 "clear_coordinates"     =>  ['sometimes','boolean'],
+			 "coordinates"           =>  ['nullable','array'],
 			 "coordinates.*.lat"     =>  ['nullable','numeric'],
 			 "coordinates.*.lng"     =>  ['nullable','numeric'],
 			]; 

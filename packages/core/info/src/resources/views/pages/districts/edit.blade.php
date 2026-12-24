@@ -49,19 +49,20 @@
                 <div class="card">
 
 
-                    <form class="form"  id="form"
+                    <form class="form" id="form" method="POST"
                         redirect-to="{{ route('dashboard.districts.index') }}" data-id="{{ $item->id ?? null }}"
                         @isset($item)
                             action="{{ route('dashboard.districts.edit', $item->id) }}"
-                            method="PUT"
                             data-mode="edit"
                         @else
                             action="{{ route('dashboard.districts.create') }}"
-                            method="POST"
                             data-mode="new"
                         @endisset>
 
                         @csrf
+                        @isset($item)
+                            @method('PUT')
+                        @endisset
                         <div class="card-body row">
 
                             <div class="form-group mb-3 col-md-12">
@@ -128,13 +129,13 @@
                             </div>
                             <div class="form-group mb-3 col-md-12">
                                 <label class="" for="status">{{ trans('status') }}</label>
-                                <select class="custom-select form-select advance-select" name="status" id="status">
+                                <select class="custom-select form-select advance-select" name="status" id="status" required>
                                     <option value="active" @selected(!isset($item) || $item->status == 'active')>{{ trans('active') }}</option>
                                     <option value="paused" @selected(isset($item) && $item->status == 'paused')>{{ trans('paused') }} ({{ trans('temporarily stopped') }})</option>
                                     <option value="not-active" @selected(isset($item) && $item->status == 'not-active')>{{ trans('not-active') }} ({{ trans('not covered yet') }})</option>
                                 </select>
                             </div>
-                            <button class="btn btn-danger" id="clearPoints">{{ trans('Clear All') }}</button>
+                            <button type="button" class="btn btn-danger" id="clearPoints">{{ trans('Clear All') }}</button>
 
                             <div id="map"></div>
 
@@ -237,8 +238,8 @@
             // Add the geocoder control to the map
             const geocoder = L.Control.geocoder({
                 defaultMarkGeocode: false,
-                placeholder: 'Search for a location...',
-                errorMessage: 'Nothing found.',
+                placeholder: @js(trans('Search for a location...')),
+                errorMessage: @js(trans('Nothing found.')),
                 showResultIcons: true
             }).on('markgeocode', function(e) {
                 const bbox = e.geocode.bbox;
@@ -295,7 +296,8 @@
                         showCancelButton: true,
                         confirmButtonColor: '#3085d6',
                         cancelButtonColor: '#d33',
-                        confirmButtonText: 'Yes, delete it!'
+                        confirmButtonText: @js(trans('Yes, delete it!')),
+                        cancelButtonText: @js(trans('Cancel'))
                     }).then((result) => {
                         if (result.isConfirmed) {
                             deletePoint(marker);
@@ -365,10 +367,10 @@
             function finishDrawing() {
                 if (points.length < 3) {
                     Swal.fire({
-                        text: "Please add at least 3 points to create an area",
+                        text: @js(trans('Please add at least 3 points to create an area')),
                         icon: "warning",
                         buttonsStyling: false,
-                        confirmButtonText: "Ok, got it!",
+                        confirmButtonText: @js(trans('Ok, got it!')),
                         customClass: {
                             confirmButton: "btn btn-primary"
                         }
@@ -472,12 +474,15 @@
             $('#form').on('submit', function(e) {
                 e.preventDefault();
 
-                // Get all form data
-                const formData =getFormData($(this));
-
-                // Add the polygon coordinates to the form data
-                formData.coordinates = coordinates;
-                console.log(formData,coordinates);
+                const formData = getFormData($(this));
+                if (JSON.stringify(coordinates) !== initialCoordinates) {
+                    if (coordinates.length) {
+                        formData.coordinates = coordinates;
+                    } else {
+                        // jQuery omits empty arrays from form-encoded requests.
+                        formData.clear_coordinates = 1;
+                    }
+                }
 
                 // Get the form action URL and redirect URL
                 const actionUrl = $(this).attr('action');
@@ -486,13 +491,14 @@
                 $.ajax({
                     url: actionUrl,
                     type: method,
+                    dataType: 'json',
                     data: formData,
                     success: function(response) {
                         Swal.fire({
                             text: response.message,
                             icon: "success",
                             buttonsStyling: false,
-                            confirmButtonText: "Ok, got it!",
+                            confirmButtonText: @js(trans('Ok, got it!')),
                             customClass: {
                                 confirmButton: "btn btn-primary"
                             }
@@ -500,13 +506,15 @@
                             window.location.href = "{{ route('dashboard.districts.index') }}";
                         });
                     },
-                    error: function(xhr, status, error) {
-                        response = JSON.parse(xhr.responseText);
+                    error: function(xhr) {
+                        const message = xhr.status === 403
+                            ? @js(trans('The server denied the district save request.'))
+                            : xhr.responseJSON?.message || @js(trans('Could not save the district. Please try again.'));
                         Swal.fire({
-                            text: response.message,
+                            text: message,
                             icon: "error",
                             buttonsStyling: false,
-                            confirmButtonText: "Ok, got it!",
+                            confirmButtonText: @js(trans('Ok, got it!')),
                             customClass: {
                                 confirmButton: "btn btn-primary"
                             }
@@ -529,8 +537,8 @@
                 }
             }
 
-            // Initialize with example area
             predrawArea(oldPoints);
+            const initialCoordinates = JSON.stringify(coordinates);
         });
     </script>
 @endpush

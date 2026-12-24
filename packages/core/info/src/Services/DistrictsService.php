@@ -27,13 +27,17 @@ class DistrictsService
             ->get();
     }
 
-    public function storeOrUpdate(array $data = [],$id = null,$coordinates = []){
+    public function storeOrUpdate(array $data = [],$id = null,?array $coordinates = null){
         $recordData = array_filter($data,fn($key) => in_array($key, ['slug','lat','lng','postal_code','status','city_id','translations']),ARRAY_FILTER_USE_KEY);
         $record     = District::updateOrCreate(['id' => $id],$recordData);
+        // Omitted coordinates preserve the boundary. An empty array clears it.
+        if ($coordinates === null) {
+            return $record;
+        }
         if($id){
             $record->mapPoints()->delete();
         }
-        foreach($coordinates ?? [] as $coordinate){
+        foreach($coordinates as $coordinate){
             $record->mapPoints()->create($coordinate);
         }
        

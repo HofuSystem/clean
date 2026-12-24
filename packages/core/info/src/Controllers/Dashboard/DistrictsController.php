@@ -68,7 +68,8 @@ class DistrictsController extends Controller
     public function storeOrUpdate(DistrictsRequest $request, $id = null){
         try {
             DB::beginTransaction();
-            $record             = $this->districtsService->storeOrUpdate($request->all(),$id,$request->coordinates);
+            $coordinates = $request->boolean('clear_coordinates') ? [] : $request->validated('coordinates');
+            $record = $this->districtsService->storeOrUpdate($request->all(), $id, $coordinates);
             $record->deleteUrl  = route('dashboard.districts.delete',$record->id);
             $record->updateUrl  = route('dashboard.districts.edit',$record->id);
             DB::commit();
