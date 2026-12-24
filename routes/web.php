@@ -22,7 +22,7 @@ Route::group(
     ],
     function () {
 
-        Route::get('', [PageController::class, 'home'])->name('home');
+        Route::get('', [PageController::class, 'home'])->name('home')->middleware(\App\Http\Middleware\AgentContent::class);
         Route::get('/b2b', [PageController::class, 'b2b'])->name('b2b');
         Route::get('/blogs', [PageController::class, 'blog'])->name('blog');
         Route::get('/blogs/{slug}', [PageController::class, 'blogPost'])->name('blogs-single');
@@ -32,7 +32,7 @@ Route::group(
         Route::redirect('/services/medical-military', '/ar/b2b', 301);
         Route::redirect('/about-us', '/en/why-us', 301);
         Route::get('/services/{slug}', [PageController::class, 'servicePost'])->name('services.single');
-        Route::get('/pricing', [PageController::class, 'pricing'])->name('pricing');
+        Route::get('/pricing', [PageController::class, 'pricing'])->name('pricing')->middleware(\App\Http\Middleware\AgentContent::class);
         Route::get('/riyadh', [PageController::class, 'coverage'])->name('coverage');
         Route::get('/riyadh/{slug}', [PageController::class, 'district'])->name('coverage.district');
         Route::get('/contact-us', [PageController::class, 'contactUs'])->name('contact');

@@ -133,6 +133,7 @@
 <!doctype html>
 <html lang="{{ $lang }}" dir="{{ $dir }}" class="scroll-smooth">
 <head>
+@include('layouts.partials.agent-search')
 @include('layouts.partials.gtm')
 @include('landing.partials.bag-option-assets')
 @include('layouts.partials.branch-web')

@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 return [
     'web_download_url' => 'https://cleanstation.app.link/?~channel=website&~feature=download_button&~campaign=website_download',

@@ -3,6 +3,7 @@
     class="scroll-smooth">
 
 <head>
+    @include('layouts.partials.agent-search')
     @include('layouts.partials.gtm')
     @include('layouts.partials.branch-web')
     <meta charset="UTF-8">

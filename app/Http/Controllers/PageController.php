@@ -600,18 +600,7 @@ class PageController extends Controller
         $settings = Setting::get()->keyBy('key')->map(function($item){
             return $item->value;
         });
-        // The economic-bag panel uses the same catalog as the homepage.
-        $productRelations = ['products' => function($q) {
-            $q->where('status', 'active');
-        }, 'translations', 'products.translations', 'products.subCategory'];
-        $categories = Category::with($productRelations)
-        ->where('status', 'active')
-        ->where(function($q) {
-            $q->whereIn('type', ['clothes'])
-              ->orWhereIn('slug', ['carpets-furnishings', WebsiteBagPrices::CATEGORY_SLUG]);
-        })
-        ->whereNull('parent_id')
-        ->get();
+        $categories = \App\Support\WebsitePrices::categories();
 
         $lang = app()->getLocale();
         $title = $lang === 'ar' ? 'قائمة أسعار الغسيل والتنظيف الجاف | كلين ستيشن' : 'Laundry & Dry Cleaning Prices | Clean Station';

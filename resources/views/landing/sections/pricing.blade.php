@@ -353,53 +353,8 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100 text-xs sm:text-[13px] pagination-container">
-                                @php
-                                    $filteredProducts = $category->products->filter(function($p) {
-                                        $n = mb_strtolower($p->name);
-                                        return $p->price > 0 && !str_contains($n, 'استرداد') && !str_contains($n, 'رسوم') && !str_contains($n, 'fee');
-                                    });
-
-                                    $groupedProducts = $filteredProducts->groupBy(function($p) use ($isRtl) {
-                                        if ($isRtl) {
-                                            $arName = $p->translate('ar') ? $p->translate('ar')->name : $p->name;
-                                            $s = mb_strtolower(trim($arName));
-                                            $s = preg_replace('/[أإآ]/u', 'ا', $s);
-                                            $s = preg_replace('/[ة]/u', 'ه', $s);
-                                            $s = preg_replace('/[ى]/u', 'ي', $s);
-                                            $s = preg_replace('/\s+/u', ' ', $s);
-                                            return $s;
-                                        } else {
-                                            $enName = $p->translate('en') ? $p->translate('en')->name : $p->name;
-                                            return strtolower(trim(preg_replace('/\s+/', ' ', $enName)));
-                                        }
-                                    });
-                                @endphp
-                                
-                                @foreach($groupedProducts as $groupKey => $products)
+                                @foreach(\App\Support\WebsitePrices::rows($category, $isRtl) as [$productName, $washIron, $ironOnly, $dryClean])
                                     @php
-                                        $productName = $products->first()->name;
-                                        $washIron = $products->first(function($p) {
-                                            if (!$p->subCategory) return true;
-                                            $slug = strtolower($p->subCategory->slug);
-                                            $name = strtolower($p->subCategory->name ?? '');
-                                            return ($slug === 'carpet' || str_contains($slug, 'wash') || str_contains($name, 'غسيل') || str_contains($name, 'wash')) && !str_contains($slug, 'dry') && !str_contains($name, 'جاف');
-                                        });
-                                        $ironOnly = $products->first(function($p) {
-                                            if (!$p->subCategory) return false;
-                                            $slug = strtolower($p->subCategory->slug);
-                                            $name = strtolower($p->subCategory->name ?? '');
-                                            return (str_contains($slug, 'iron') || str_contains($name, 'كوي') || str_contains($name, 'كي')) && !str_contains($slug, 'wash') && !str_contains($name, 'غسيل');
-                                        });
-                                        $dryClean = $products->first(function($p) {
-                                            if (!$p->subCategory) return false;
-                                            $slug = strtolower($p->subCategory->slug);
-                                            $name = strtolower($p->subCategory->name ?? '');
-                                            return str_contains($slug, 'dry') || str_contains($name, 'جاف') || str_contains($name, 'dry');
-                                        });
-                                        
-                                        if (!$washIron && !$ironOnly && !$dryClean) {
-                                            $washIron = $products->first();
-                                        }
                                         $currency = $isRtl ? 'ر.س' : 'SAR';
                                     @endphp
                                     <tr class="hover:bg-sky-50/30 transition group pagination-item" data-search="{{ mb_strtolower($productName) }}">

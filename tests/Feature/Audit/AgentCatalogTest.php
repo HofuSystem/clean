@@ -1,0 +1,104 @@
+<?php
+
+namespace Tests\Feature\Audit;
+
+use App\Http\Middleware\AgentContent;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Mcamara\LaravelLocalization\Middleware\LaravelLocalizationRedirectFilter;
+use Mcamara\LaravelLocalization\Middleware\LocaleSessionRedirect;
+use Tests\Support\IsolatedAuditTestCase;
+
+class AgentCatalogTest extends IsolatedAuditTestCase
+{
+    private function fixtures(): void
+    {
+        DB::unprepared(<<<'SQL'
+CREATE TABLE pages (id INTEGER, slug TEXT, is_active INTEGER, deleted_at TEXT);
+CREATE TABLE page_translations (page_id INTEGER, locale TEXT, title TEXT, description TEXT, meta_description TEXT);
+CREATE TABLE settings (key TEXT, value TEXT);
+CREATE TABLE categories (id INTEGER, slug TEXT, type TEXT, status TEXT, parent_id INTEGER, deleted_at TEXT);
+CREATE TABLE category_translations (category_id INTEGER, locale TEXT, name TEXT);
+CREATE TABLE products (id INTEGER, category_id INTEGER, sub_category_id INTEGER, status TEXT, price REAL, cost REAL, deleted_at TEXT, is_package INTEGER);
+CREATE TABLE product_translations (product_id INTEGER, locale TEXT, name TEXT);
+INSERT INTO settings VALUES ('free_delivery','45'), ('private_token','NEVER_PUBLIC');
+INSERT INTO pages VALUES (1,'abayas',0,NULL), (2,'contact',1,NULL);
+INSERT INTO categories VALUES (1,'clothing','clothes','active',NULL,NULL), (2,'economic-bags','bags','active',NULL,NULL);
+INSERT INTO category_translations VALUES (1,'en','Clothing'),(1,'ar','ملابس'),(2,'en','Bags'),(2,'ar','حقائب');
+INSERT INTO products VALUES (1,1,NULL,'active',8.25,9876,NULL,0), (2,1,NULL,'inactive',999,0,NULL,0), (3,1,NULL,'active',100,0,NULL,0), (4,2,NULL,'active',75,0,NULL,1);
+INSERT INTO product_translations VALUES (1,'en','Shirt'),(1,'ar','قميص'),(2,'en','Hidden'),(3,'en','Late fee'),(4,'en','Laundry bag'),(4,'ar','حقيبة');
+SQL);
+    }
+
+    public function test_discovery_links_and_integrity(): void
+    {
+        $this->get('/.well-known/api-catalog')->assertOk()->assertHeader('Content-Type', 'application/linkset+json')
+            ->assertJsonPath('linkset.0.service-desc.0.href', url('/catalog.openapi.json'));
+        $spec = $this->get('/catalog.openapi.json')->assertOk()->json();
+        $this->assertSame('search_clean_station', $spec['paths']['/.well-known/search']['get']['operationId']);
+        $this->get('/.well-known/ai-catalog.json')->assertOk()->assertJsonPath('entries.0.url', url('/mcp/server-card'));
+        $this->get('/mcp/server-card')->assertOk()->assertJsonPath('remotes.0.url', url('/mcp'));
+        $skill = $this->get('/.well-known/agent-skills/index.json')->assertOk()->json('skills.0');
+        $this->assertSame($skill['digest'], 'sha256:'.hash('sha256', $this->get($skill['url'])->assertOk()->getContent()));
+    }
+
+    public function test_public_data_only(): void
+    {
+        $this->fixtures();
+        $this->get('/.well-known/search?lang=en')->assertOk()->assertSeeText('Shirt')->assertSee('8.25 SAR')
+            ->assertSee('/contact-us')->assertSee('75 SAR')->assertDontSee('9876')->assertDontSee('Hidden')
+            ->assertDontSee('Late fee')->assertDontSee('NEVER_PUBLIC')->assertDontSee('/services/abayas');
+        $this->get('/.well-known/search?q='.urlencode('قميص'))->assertOk()->assertSee('قميص')->assertDontSee('حقيبة');
+        $this->get('/.well-known/search?q='.urlencode('كم سعر غسيل القميص؟'))->assertOk()->assertSee('8.25 SAR');
+        $this->get('/.well-known/search?q=unknownterm')->assertOk()->assertSee('No results.')->assertDontSee('8.25 SAR');
+        $this->get('/.well-known/search?q[]=x')->assertStatus(400);
+        $this->get('/.well-known/search?lang=xx')->assertStatus(400);
+    }
+
+    public function test_negotiation(): void
+    {
+        $this->fixtures();
+        app()->setLocale('en');
+        $middleware = new AgentContent;
+        $html = fn () => response('browser')->header('Vary', 'Origin');
+        foreach (['*/*', 'text/html, text/markdown;q=0.2', 'text/markdown;q=0'] as $accept) {
+            $response = $middleware->handle(Request::create('/', 'GET', [], [], [], ['HTTP_ACCEPT' => $accept]), $html);
+            $this->assertSame('browser', $response->getContent());
+            $this->assertContains('Accept', $response->getVary());
+            $this->assertContains('Origin', $response->getVary());
+            $this->assertStringContainsString('api-catalog', $response->headers->get('Link'));
+        }
+        $response = $middleware->handle(Request::create('/', 'GET', [], [], [], ['HTTP_ACCEPT' => 'text/markdown']), $html);
+        $this->assertSame('text/markdown; charset=utf-8', $response->headers->get('Content-Type'));
+        $this->assertStringContainsString('Shirt', $response->getContent());
+    }
+
+    public function test_markdown_on_registered_public_routes(): void
+    {
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        $this->fixtures();
+        app()->setLocale('en');
+        $this->withoutMiddleware([
+            LocaleSessionRedirect::class,
+            LaravelLocalizationRedirectFilter::class,
+        ]);
+        foreach (['home', 'pricing'] as $route) {
+            $this->get(route($route), ['Accept' => 'text/markdown'])->assertOk()
+                ->assertHeader('Content-Type', 'text/markdown; charset=utf-8')
+                ->assertSee('8.25 SAR')->assertSee('/.well-known/search');
+        }
+    }
+
+    public function test_mcp_only_exposes_catalog(): void
+    {
+        $this->fixtures();
+        $rpc = ['jsonrpc' => '2.0', 'id' => 1];
+        $this->postJson('/mcp', $rpc + ['method' => 'initialize'])->assertOk()->assertJsonPath('result.protocolVersion', '2025-06-18');
+        $this->postJson('/mcp', ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'])->assertStatus(202);
+        $this->postJson('/mcp', $rpc + ['method' => 'tools/list'])->assertJsonCount(1, 'result.tools')->assertJsonPath('result.tools.0.annotations.readOnlyHint', true);
+        $call = $rpc + ['method' => 'tools/call'];
+        $this->postJson('/mcp', $call + ['params' => ['name' => 'search_clean_station', 'arguments' => ['q' => 'shirt']]])->assertOk()->assertSee('8.25 SAR');
+        $this->postJson('/mcp', $call + ['params' => ['name' => 'book']])->assertJsonPath('error.code', -32602);
+        $this->postJson('/mcp', $call, ['Origin' => 'https://other.example'])->assertForbidden();
+    }
+}

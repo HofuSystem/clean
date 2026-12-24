@@ -14,7 +14,7 @@ class WebsiteBagPrices
     /** Existing bag-to-product associations; a missing product has no displayed price. */
     private const EXTRA_PRODUCTS = [22 => 310, 23 => 323, 221 => 329, 318 => 409];
 
-    public static function catalog(): array
+    public static function catalog(bool $includePopularity = true): array
     {
         $relations = ['translations'];
         if (Schema::hasTable('product_variants')) {
@@ -27,7 +27,7 @@ class WebsiteBagPrices
                 ->where('status', 'active')->whereNull('parent_id'))
             ->orderBy('price')->orderBy('id')->get();
 
-        $mostOrderedBagId = $bags->isEmpty() ? null : DB::table('order_items')
+        $mostOrderedBagId = !$includePopularity || $bags->isEmpty() ? null : DB::table('order_items')
             ->whereIn('product_id', $bags->modelKeys())
             ->groupBy('product_id')
             ->orderByRaw('SUM(quantity) DESC')->orderBy('product_id')
