@@ -263,6 +263,7 @@ class SeoOutputTest extends IsolatedAuditTestCase
         });
         Schema::create('categories', function (Blueprint $t) {
             $t->id(); $t->string('slug'); $t->softDeletes();
+            $t->string('status'); $t->string('type'); $t->integer('parent_id')->nullable();
         });
         Schema::create('settings', function (Blueprint $t) {
             $t->id(); $t->string('key'); $t->text('value')->nullable();

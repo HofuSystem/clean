@@ -43,6 +43,48 @@
                 </p>
             </header>
 
+            @if (!empty($carePrices))
+                <section id="care-prices" class="space-y-4">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900">
+                        @if ($slug === 'abayas')
+                            {{ $isRtl ? 'كم سعر غسيل العباية وكيّها في الرياض؟' : 'How much does abaya cleaning and pressing cost in Riyadh?' }}
+                        @else
+                            {{ $isRtl ? 'كم سعر غسيل البطانية حسب المقاس في الرياض؟' : 'How much does blanket cleaning cost by size in Riyadh?' }}
+                        @endif
+                    </h2>
+                    @foreach ($carePrices as $item => $amounts)
+                        <div class="rounded-2xl bg-gray-50 p-4">
+                            <h3 class="font-bold text-slate-900">{{ $item }}</h3>
+                            <dl class="divide-y divide-gray-200">
+                                @foreach ($amounts as $care => $amount)
+                                    <div class="flex justify-between gap-4 py-2">
+                                        <dt>{{ $care }}</dt>
+                                        <dd class="font-bold">{{ $amount }} {{ $isRtl ? 'ر.س للقطعة' : 'SAR per item' }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endforeach
+                    <p class="text-gray-600">
+                        {{ $isRtl ? 'راجِع تعليمات العناية على ملصق القطعة قبل اختيار طريقة التنظيف.' : 'Check the care label before choosing a cleaning method.' }}
+                    </p>
+                </section>
+            @endif
+
+            @if (($slug ?? null) === 'carpet-upholstery-cleaning')
+                <section class="space-y-3">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $isRtl ? 'كيف تقيس السجادة قبل طلب الغسيل؟' : 'How do you measure a rug before cleaning?' }}</h2>
+                    <p>{{ $isRtl ? 'للسجادة المستطيلة، اضرب الطول في العرض بالمتر. سجادة طولها ٣ أمتار وعرضها متران مساحتها ٦ أمتار مربعة. قِس كل سجادة على حدة.' : 'For a rectangular rug, multiply the length by the width in metres. A 3 m by 2 m rug covers 6 m². Measure each rug separately.' }}</p>
+                    @if (isset($carpetRate))
+                        <p class="font-bold text-slate-900">
+                            {{ $isRtl ? "سعر غسيل السجاد {$carpetRate} ر.س للمتر المربع. تكلفة غسيل سجادة بهذا المقاس" : "Carpet cleaning costs {$carpetRate} SAR per square metre. Cleaning a rug of this size costs" }}
+                            {{ round($carpetRate * 6, 2) }} {{ $isRtl ? 'ر.س.' : 'SAR.' }}
+                        </p>
+                        <a class="inline-block text-sky-700 underline" href="{{ route('pricing') }}#carpet-calculator">{{ $isRtl ? 'احسب تكلفة غسيل السجاد حسب المساحة' : 'Estimate carpet cleaning by area' }}</a>
+                    @endif
+                </section>
+            @endif
+
             @if (!empty($thobePrices))
                 <section id="thobe-prices" class="space-y-3">
                     <h2 class="text-lg md:text-xl font-bold text-slate-900">
@@ -65,6 +107,7 @@
             @if (($slug ?? null) === 'economy-bags')
                 <section class="space-y-4">
                     <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $isRtl ? 'الحقائب المتاحة' : 'Available Laundry Bags' }}</h2>
+                    <p class="text-gray-600">{{ $isRtl ? 'عند اختيار الغسيل بالشنطة، ابدأ بنوع العناية التي تحتاجها ملابسك. راجع القطع المشمولة في كل حقيبة قبل اختيار السعة، خصوصًا للعبايات والأقمشة الحساسة.' : 'Choose a bag by the care your garments need. Check which items each bag accepts before selecting a size, especially for abayas and delicate fabrics.' }}</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         @forelse ($bags as $bag)
                             @include('landing.partials.pricing-bag-card', ['bagOptions' => \App\Support\WebsiteBagPrices::options($bag, $extraPrices)])
@@ -126,6 +169,14 @@
                     @endforeach
                 </div>
             </section>
+            @endif
+
+            @if (!empty($pickupLabel))
+                <section id="pickup" class="space-y-3">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $pickupLabel }}</h2>
+                    <p>{{ $isRtl ? 'حدّد عنوانك في التطبيق واختر موعدَي الاستلام والتوصيل المتاحين لحيّك. أضف أي تعليمات خاصة بالعناية بالقطع عند الطلب.' : 'Enter your address in the app to choose pickup and delivery times for your district. Include any special care instructions when you order.' }}</p>
+                    <a class="inline-block text-sky-700 underline" href="{{ route('coverage') }}">{{ $isRtl ? 'تحقّق من تغطية حيّك' : 'Check district coverage' }}</a>
+                </section>
             @endif
 
             <!-- CTA Actions -->

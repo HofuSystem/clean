@@ -27,7 +27,7 @@ class PublicCatalog
                 $entries[] = "- [$prices]($base/pricing) — ".$price;
             }
             $words = preg_split('/[^\p{L}\p{N}]+/u', self::normalize($query), -1, PREG_SPLIT_NO_EMPTY);
-            $keywords = array_diff($words, ['كم', 'سعر', 'تكلفه', 'ما', 'هو', 'هل', 'تغطون', 'تخدمون', 'how', 'much', 'is', 'the', 'of', 'a', 'for', 'price', 'do', 'you', 'serve', 'cover']);
+            $keywords = array_diff($words, ['كم', 'سعر', 'اسعار', 'افضل', 'تكلفه', 'ما', 'هو', 'هل', 'تغطون', 'تخدمون', 'how', 'much', 'is', 'the', 'of', 'a', 'for', 'price', 'prices', 'do', 'you', 'serve', 'cover']);
             if ($keywords) {
                 $words = $keywords;
             }
@@ -61,7 +61,22 @@ class PublicCatalog
         $text = strtr(mb_strtolower($text), ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ة' => 'ه', 'ى' => 'ي']);
         $text = preg_replace('/[\x{064B}-\x{065F}\x{0640}]/u', '', $text);
 
-        return preg_replace('/(?<!\p{L})ال(?=\p{Arabic}{3})/u', '', $text);
+        $text = preg_replace('/(?<!\p{L})ال(?=\p{Arabic}{3})/u', '', $text);
+
+        return preg_replace_callback('/\b[\p{L}]+\b/u', static fn ($m) => match ($m[0]) {
+            'بالرياض' => 'رياض',
+            'بالمتر', 'للمتر' => 'متر',
+            'مغسله' => 'غسيل',
+            'والتوصيل', 'وتوصيل' => 'توصيل',
+            'بطانيات' => 'بطانيه',
+            'عبايات', 'عباءه', 'عباءات' => 'عبايه',
+            'شنطه', 'بالشنطه', 'بالحقيبه', 'حقائب', 'شنط' => 'حقيبه',
+            'blankets' => 'blanket',
+            'abayas' => 'abaya',
+            'carpets' => 'carpet',
+            'bags' => 'bag',
+            default => $m[0],
+        }, $text);
     }
 
     private function coverage(string $lang, string $base, bool $search): iterable
@@ -145,6 +160,9 @@ class PublicCatalog
             $description = self::plain($copy?->description ?: $service[$lang]['description']);
             $url = "$base/services/$slug";
             $entries[] = "- [$name]($url) — $description";
+            if ($pickup = WebsiteServicePages::pickupLabel($slug, $lang)) {
+                $entries[] = "- [$pickup]($url#pickup)";
+            }
             $duration = WebsiteServicePages::duration($slug, $lang);
             $faqs = WebsiteServicePages::faqs($pages->get($slug), $lang, $service[$lang]['faqs'] ?? [], $duration);
             foreach ($faqs as $faq) {
@@ -194,11 +212,14 @@ class PublicCatalog
                 continue;
             }
             $carpet = $category->slug === 'carpets-furnishings';
-            $rate = $settings->get('website_carpet_price_per_meter');
-            if ($carpet && is_numeric($rate) && $rate >= 0) {
-                yield "$name — $rate SAR/m²";
+            $rate = $carpet ? WebsitePrices::carpetRate($settings->get('website_carpet_price_per_meter')) : null;
+            if ($rate !== null) {
+                yield $ar ? "غسيل السجاد بالمتر المربع — $rate SAR/m²" : "Carpet cleaning per square meter — $rate SAR/m²";
             }
             foreach (WebsitePrices::rows($category, $ar) as [$item, $wash, $iron, $dry]) {
+                if ($rate !== null && WebsitePrices::isAreaCarpet($category->slug, $item)) {
+                    $wash = null;
+                }
                 $amounts = [];
                 foreach ([$wash, $carpet ? null : $iron, $dry] as $index => $product) {
                     if ($product) {

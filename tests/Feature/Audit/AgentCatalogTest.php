@@ -38,6 +38,74 @@ INSERT INTO product_translations VALUES (1,'en','Shirt'),(1,'ar','قميص'),(2,
 SQL);
     }
 
+    public function test_carpet_meter_rate_follows_dashboard_settings_and_stays_separate_from_mats(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+INSERT INTO settings VALUES ('website_carpet_price_per_meter','15');
+INSERT INTO categories VALUES (4,'carpets-furnishings','home','active',NULL,NULL);
+INSERT INTO category_translations VALUES (4,'ar','سجاد ومفروشات'),(4,'en','Furnishings');
+INSERT INTO products VALUES (5,4,NULL,'active',18,0,NULL,0),(6,4,NULL,'active',12,0,NULL,0);
+INSERT INTO product_translations VALUES (5,'ar','سجاد'),(5,'en','Carpet'),(6,'ar','سجادة حمام'),(6,'en','Bath Mat');
+SQL);
+        $this->get('/.well-known/search?q='.urlencode('كم سعر متر السجاد بالرياض؟'))->assertOk()->assertSee('15 SAR/m²')->assertDontSee('18 SAR');
+        foreach (['ar', 'en'] as $locale) {
+            app()->setLocale($locale);
+            $prices = implode("\n", iterator_to_array(app(\App\Support\PublicCatalog::class)->prices($locale === 'ar')));
+            $this->assertSame(1, substr_count($prices, '15 SAR/m²'));
+            $this->assertStringNotContainsString('18 SAR', $prices);
+            $this->assertStringContainsString('12 SAR', $prices);
+            $data = app(PageController::class)->servicePost(Request::create("/$locale/services/carpet-upholstery-cleaning"), 'carpet-upholstery-cleaning')->getData();
+            $this->assertSame(15.0, $data['carpetRate']);
+            $html = view('landing.sections.single-service', $data)->render();
+            $this->assertStringContainsString($locale === 'ar' ? '90 ر.س' : '90 SAR', $html);
+        }
+        $rate = DB::table('settings')->where('key', 'website_carpet_price_per_meter');
+        $rate->update(['value' => '16.5']);
+        $this->get('/.well-known/search?q=carpet')->assertOk()->assertSee('16.5 SAR/m²')->assertDontSee('15 SAR/m²');
+    }
+
+    public function test_specialty_search_and_service_pages_share_public_prices_and_pickup_links(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+UPDATE pages SET is_active=1 WHERE slug='abayas';
+INSERT INTO pages VALUES (3,'bedding-blankets',1,NULL),(4,'economy-bags',1,NULL);
+INSERT INTO categories VALUES (3,'womens-laundry','clothes','active',NULL,NULL),(4,'carpets-furnishings','home','active',NULL,NULL),(5,'dry-clean','home','active',3,NULL);
+INSERT INTO category_translations VALUES (3,'ar','نسائي'),(3,'en','Women'),(4,'ar','سجاد ومفروشات'),(4,'en','Furnishings');
+INSERT INTO products VALUES (5,3,NULL,'active',23.75,9876,NULL,0),(6,3,5,'active',31,0,NULL,0),(7,4,NULL,'active',49,0,NULL,0),(8,4,NULL,'active',37,0,NULL,0),(9,4,NULL,'inactive',999,0,NULL,0);
+INSERT INTO product_translations VALUES (5,'ar','عـبـايـة'),(5,'en','Abaya'),(6,'ar','عـبـايـة'),(6,'en','Abaya'),(7,'ar','بطانية كبيرة'),(7,'en','Large Blanket'),(8,'ar','غطاء بطانية'),(8,'en','Cover Blanket'),(9,'ar','بطانية مخفية'),(9,'en','Hidden Blanket');
+INSERT INTO settings VALUES ('website_carpet_price_per_meter','18');
+SQL);
+        $search = fn ($q) => $this->get('/.well-known/search?q='.urlencode($q))->assertOk();
+        $search('أفضل مغسلة بطانيات في الرياض')->assertSee('/ar/services/bedding-blankets#pickup');
+        $search('غسيل بطانيات بالرياض')->assertSee('49 SAR');
+        $search('غسيل سجاد مع استلام وتوصيل بالرياض')->assertSee('/ar/services/carpet-upholstery-cleaning#pickup');
+        $search('أسعار غسيل العبايات بالرياض')->assertSee('23.75 SAR')->assertSee('31 SAR')->assertDontSee('9876');
+        $search('مغسلة ملابس بالشنطة في الرياض')->assertSee('/ar/services/economy-bags#pickup');
+        $search('blankets pickup in Riyadh')->assertSee('/en/services/bedding-blankets#pickup');
+        $search('غسيل بطانيات بجدة')->assertSee('لا توجد نتائج');
+        foreach (['ar', 'en'] as $locale) {
+            app()->setLocale($locale);
+            foreach (['abayas', 'bedding-blankets', 'carpet-upholstery-cleaning'] as $slug) {
+                $data = app(PageController::class)->servicePost(Request::create("/$locale/services/$slug"), $slug)->getData();
+                $html = view('landing.sections.single-service', $data)->render();
+                $this->assertStringContainsString('id="pickup"', $html);
+                $this->assertStringContainsString(e($data['pickupLabel']), $html);
+                if ($slug === 'carpet-upholstery-cleaning') {
+                    $this->assertStringContainsString('#carpet-calculator', $html);
+                } else {
+                    $this->assertCount(1, $data['carePrices']);
+                    $this->assertStringContainsString($slug === 'abayas' ? '23.75' : '49', $html);
+                }
+            }
+        }
+        DB::table('products')->where('id', 7)->update(['status' => 'inactive']);
+        $this->assertSame([], \App\Support\WebsitePrices::carePrices('bedding-blankets', false));
+        DB::table('pages')->where('slug', 'bedding-blankets')->update(['is_active' => false]);
+        $search('blankets pickup in Riyadh')->assertDontSee('/services/bedding-blankets');
+    }
+
     public function test_pickup_search_links_only_available_districts_and_preserves_city_boundaries(): void
     {
         $this->fixtures();

@@ -575,6 +575,12 @@ class PageController extends Controller
             'serviceConfig' => $serviceConfig,
             'serviceDuration' => $serviceDuration,
             'thobePrices' => $slug === 'wash-and-iron' ? \App\Support\WebsitePrices::thobeWashPrices($lang === 'ar') : [],
+            'carePrices' => \App\Support\WebsitePrices::carePrices($slug, $lang === 'ar'),
+            'pickupLabel' => WebsiteServicePages::pickupLabel($slug, $lang),
+            'carpetRate' => $slug === 'carpet-upholstery-cleaning'
+                && Category::where('slug', 'carpets-furnishings')->where('status', 'active')->whereNull('parent_id')->exists()
+                ? \App\Support\WebsitePrices::carpetRate(Setting::where('key', 'website_carpet_price_per_meter')->value('value'))
+                : null,
             'category' => $category,
             'title' => $title,
             'description' => $metaDescription,

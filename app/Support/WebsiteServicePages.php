@@ -6,6 +6,22 @@ use Core\Pages\Models\Page;
 
 class WebsiteServicePages
 {
+    public static function pickupLabel(string $slug, string $lang): ?string
+    {
+        $ar = $lang === 'ar';
+        $service = match ($slug) {
+            'abayas' => $ar ? 'غسيل العبايات' : 'Abaya cleaning',
+            'bedding-blankets' => $ar ? 'غسيل البطانيات والمفارش' : 'Blanket and bedding cleaning',
+            'carpet-upholstery-cleaning' => $ar ? 'غسيل السجاد والمفروشات' : 'Carpet and upholstery cleaning',
+            'economy-bags' => $ar ? 'غسيل الملابس بالحقيبة' : 'Laundry by the bag',
+            default => null,
+        };
+
+        return $service === null ? null : ($ar
+            ? "$service مع الاستلام والتوصيل في الرياض"
+            : "$service with pickup and delivery in Riyadh");
+    }
+
     public static function duration(string $slug, string $lang): ?string
     {
         return match ($slug) {

@@ -6,7 +6,7 @@
     $orderMin = is_numeric($settings['order_min_price'] ?? null) ? $formatAmount($settings['order_min_price']) : null;
     $firstOrderMin = is_numeric($settings['first_order_min_price'] ?? null) ? $formatAmount($settings['first_order_min_price']) : null;
     $deliveryCharge = is_numeric($settings['delivery_charge'] ?? null) ? $formatAmount($settings['delivery_charge']) : null;
-    $carpetPrice = is_numeric($settings['website_carpet_price_per_meter'] ?? null) && (float) $settings['website_carpet_price_per_meter'] >= 0 ? (float) $settings['website_carpet_price_per_meter'] : null;
+    $carpetPrice = \App\Support\WebsitePrices::carpetRate($settings['website_carpet_price_per_meter'] ?? null);
     $carpetDuration = \App\Support\WebsiteTiming::carpet(app()->getLocale());
     $pricingPage = isset($page) && $page->slug === 'pricing' ? $page : null;
     $policyCopy = $pricingPage?->sections?->firstWhere('template', 'pricing-policy-copy')?->translate(app()->getLocale());
@@ -233,7 +233,7 @@
                 @php
                     $carpetDurationLabel = ($isRtl ? 'المدة: ' : 'Duration: ') . $carpetDuration;
                 @endphp
-                <div class="w-full bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm mb-6 p-6 md:p-8 {{ $isRtl ? 'text-right' : 'text-left' }}">
+                <div id="carpet-calculator" class="w-full bg-white rounded-3xl border border-gray-200 overflow-hidden shadow-sm mb-6 p-6 md:p-8 {{ $isRtl ? 'text-right' : 'text-left' }}">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
                         <div>
                             <h3 class="font-black text-xl text-[#0c1f38] mb-1">
@@ -361,7 +361,11 @@
                                         <td class="px-3 sm:px-6 py-3 sm:py-4 font-bold sm:font-medium text-slate-800 text-xs sm:text-sm">{{ $productName }}</td>
                                         
                                         <td class="px-3 sm:px-6 py-3 sm:py-4 text-center {{ $category->slug == 'carpets-furnishings' ? 'text-indigo-700' : 'text-[#008bd2]' }} font-bold text-xs sm:text-sm whitespace-nowrap">
-                                            {{ $washIron ? $washIron->price . ' ' . $currency : '-' }}
+                                            @if ($washIron && $carpetPrice !== null && \App\Support\WebsitePrices::isAreaCarpet($category->slug, $productName))
+                                                {{ $formatAmount($carpetPrice) }} {{ $isRtl ? 'ر.س / م²' : 'SAR/m²' }}
+                                            @else
+                                                {{ $washIron ? $washIron->price . ' ' . $currency : '-' }}
+                                            @endif
                                         </td>
                                         @if($category->slug != 'carpets-furnishings')
                                         <td class="px-3 sm:px-6 py-3 sm:py-4 text-center text-gray-600 font-bold text-xs sm:text-sm whitespace-nowrap">
@@ -448,6 +452,18 @@
                 setActiveTab(this);
             });
         });
+
+        function openCarpetCalculator() {
+            if (location.hash !== '#carpet-calculator') return;
+            const calculator = document.getElementById('carpet-calculator');
+            const panel = calculator?.closest('.price-panel');
+            const tab = Array.from(tabs).find(t => 'panel-' + t.dataset.tab === panel?.id);
+            if (!tab) return;
+            setActiveTab(tab);
+            calculator.scrollIntoView({block: 'center'});
+        }
+        openCarpetCalculator();
+        window.addEventListener('hashchange', openCarpetCalculator);
 
         // Carpet Calculator Live Calculation
         const lInput = document.getElementById('carpetLength');

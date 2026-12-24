@@ -142,6 +142,9 @@ class WebsiteBagPricesTest extends IsolatedAuditTestCase
         ];
 
         $this->assertStringNotContainsString('carpetLength', Blade::render($template, $base + ['settings' => []]));
+        $html = Blade::render($template, $base + ['settings' => ['website_carpet_price_per_meter' => '15']]);
+        $this->assertStringContainsString('15 SAR / m²', $html);
+        $this->assertMatchesRegularExpression('/id="carpetPriceText"[^>]*>\s*90\s/', $html);
         $this->assertStringContainsString('carpetLength', Blade::render($template, $base + ['settings' => ['website_carpet_price_per_meter' => '0']]));
         $this->assertStringNotContainsString('carpetLength', Blade::render($template, $base + ['settings' => ['website_carpet_price_per_meter' => '-1']]));
     }

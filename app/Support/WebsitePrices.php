@@ -7,6 +7,17 @@ use Illuminate\Support\Collection;
 
 class WebsitePrices
 {
+    public static function carpetRate(mixed $value): ?float
+    {
+        return is_numeric($value) && (float) $value >= 0 ? (float) $value : null;
+    }
+
+    public static function isAreaCarpet(string $slug, string $item): bool
+    {
+        return $slug === 'carpets-furnishings'
+            && in_array(mb_strtolower(trim(str_replace('ـ', '', $item))), ['سجاد', 'السجاد', 'carpet', 'carpets'], true);
+    }
+
     public static function categories(?string $slug = null): Collection
     {
         // The economic-bag panel uses the same catalog as the homepage.
@@ -32,6 +43,35 @@ class WebsitePrices
             foreach (self::rows($category, $arabic) as [$name, $wash]) {
                 if ($wash && preg_match('/\b(?:(?:ال)?ثوب|thobe|thawb)\b/iu', $name)) {
                     $prices[$name] = $wash->price;
+                }
+            }
+        }
+
+        return $prices;
+    }
+
+    public static function carePrices(string $slug, bool $arabic): array
+    {
+        $abaya = $slug === 'abayas';
+        if (! $abaya && $slug !== 'bedding-blankets') {
+            return [];
+        }
+
+        $prices = [];
+        $pattern = $abaya ? '/\b(?:(?:ال)?عبا[يء]ة|abaya)\b/iu' : '/\b(?:(?:ال)?بطانية|blanket)\b/iu';
+        foreach (self::categories($abaya ? 'womens-laundry' : 'carpets-furnishings') as $category) {
+            foreach (self::rows($category, $arabic) as [$item, $wash, $iron, $dry]) {
+                $name = preg_replace('/[\x{064B}-\x{065F}\x{0640}]/u', '', $item);
+                if (! preg_match($pattern, $name) || preg_match('/غطاء|\bcover\b/iu', $name)) {
+                    continue;
+                }
+                $amounts = array_filter([
+                    ($arabic ? 'غسيل وكي' : 'Wash & Iron') => $wash?->price,
+                    ($arabic ? 'كي فقط' : 'Iron Only') => $abaya ? $iron?->price : null,
+                    ($arabic ? 'غسيل جاف' : 'Dry Clean') => $dry?->price,
+                ], fn ($price) => $price !== null);
+                if ($amounts) {
+                    $prices[$item] = $amounts;
                 }
             }
         }
