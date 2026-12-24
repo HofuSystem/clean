@@ -429,6 +429,20 @@ class SeoOutputTest extends IsolatedAuditTestCase
             $this->assertStringNotContainsString('/riyadh/'.$slug, $xml);
         }
         $this->assertArrayHasKey('al-yasmin', $controller->district('north-riyadh')->getData()['districtLinks']);
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        foreach (['ar' => 'الياسمين', 'en' => 'Al Yasmin'] as $locale => $area) {
+            app()->setLocale($locale);
+            $html = $controller->district('al-yasmin')->with('errors', new \Illuminate\Support\ViewErrorBag)->render();
+            $crumbs = $this->structuredData($html, 'BreadcrumbList')['itemListElement'];
+            $this->assertCount(3, $crumbs);
+            $this->assertSame($area, $crumbs[2]['name']);
+            $this->assertStringContainsString('/riyadh/north-riyadh', $crumbs[1]['item']);
+            $this->assertStringContainsString('/services/wash-and-iron', $html);
+            $this->assertStringContainsString($locale === 'ar' ? 'حي الياسمين بالرياض' : 'Al Yasmin, Riyadh', $html);
+        }
+        (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
         app()->setLocale('en');
         $id = DB::table('pages')->where('slug', 'riyadh/al-yasmin')->value('id');
         DB::table('page_translations')->where('page_id', $id)->where('locale', 'en')->update(['title' => 'Edited district title']);

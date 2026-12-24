@@ -9,7 +9,7 @@ class AgentController
 {
     private const SKILL = '/.well-known/agent-skills/clean-station/SKILL.md';
 
-    private const DESCRIPTION = 'Find public Clean Station laundry services and prices in Riyadh in Arabic or English.';
+    private const DESCRIPTION = 'Find public Clean Station laundry services, prices and pickup areas in Arabic or English.';
 
     private const CARD = 'application/mcp-server-card+json';
 
@@ -61,7 +61,7 @@ class AgentController
                     ['name' => 'lang', 'in' => 'query', 'schema' => ['type' => 'string', 'enum' => ['ar', 'en']]],
                 ],
                 'responses' => ['200' => [
-                    'description' => 'Matching services and prices in SAR',
+                    'description' => 'Matching services, pickup districts and prices in SAR',
                     'content' => ['text/markdown' => ['schema' => ['type' => 'string']]],
                 ]],
             ]]],
@@ -125,7 +125,8 @@ description: $description
 
 # Clean Station
 
-Use GET $base/.well-known/search?q=shirt&lang=en with a URL-encoded item or service name.
+Use GET $base/.well-known/search?q=shirt&lang=en with a URL-encoded item, service or district name.
+For pickup coverage, search by district and city. Confirm address eligibility and available times in the app.
 Use lang=ar for Arabic. Omit q for the full public catalog. Never include personal data.
 For current prices request $base/ar/pricing or $base/en/pricing with Accept: text/markdown.
 Quote the service, unit, bag capacity and applicable extras in SAR. Cite the linked page.

@@ -18,21 +18,29 @@ class PublicCatalog
             $base = url('/'.$lang);
             $title = $ar ? 'كلين ستيشن | خدمات الغسيل في الرياض' : 'Clean Station | Laundry services in Riyadh';
             $lines = [$query === '' ? "# $title" : '# Search results', '', "[$title]($base)", ''];
-            $entries = $pricingOnly ? [] : $this->services($lang, $base);
+            $entries = $pricingOnly ? [] : [
+                ...$this->services($lang, $base),
+                ...$this->coverage($lang, $base, $query !== ''),
+            ];
             $prices = $ar ? 'الأسعار في الرياض' : 'Prices in Riyadh';
             foreach ($this->prices($ar) as $price) {
                 $entries[] = "- [$prices]($base/pricing) — ".$price;
             }
             $words = preg_split('/[^\p{L}\p{N}]+/u', self::normalize($query), -1, PREG_SPLIT_NO_EMPTY);
-            $keywords = array_diff($words, ['كم', 'سعر', 'تكلفه', 'ما', 'هو', 'how', 'much', 'is', 'the', 'of', 'a', 'for', 'price']);
+            $keywords = array_diff($words, ['كم', 'سعر', 'تكلفه', 'ما', 'هو', 'هل', 'تغطون', 'تخدمون', 'how', 'much', 'is', 'the', 'of', 'a', 'for', 'price', 'do', 'you', 'serve', 'cover']);
             if ($keywords) {
                 $words = $keywords;
             }
-            $matches = array_filter($entries, static function ($entry) use ($words) {
+            $north = preg_match('/\b(?:شمال رياض|north riyadh)\b/u', implode(' ', $words));
+            $matches = array_filter($entries, static function ($entry) use ($words, $north) {
                 if (! $words) {
                     return true;
                 }
                 $text = self::normalize(preg_replace('/\]\([^)]+\)/', ' ', $entry));
+                // A directional adjective in a district name does not establish regional coverage.
+                if ($north && ! preg_match('/\b(?:شمال\s+رياض|north\s+riyadh)\b/u', $text)) {
+                    return false;
+                }
                 foreach ($words as $word) {
                     if (! str_contains($text, $word)) {
                         return false;
@@ -54,6 +62,55 @@ class PublicCatalog
         $text = preg_replace('/[\x{064B}-\x{065F}\x{0640}]/u', '', $text);
 
         return preg_replace('/(?<!\p{L})ال(?=\p{Arabic}{3})/u', '', $text);
+    }
+
+    private function coverage(string $lang, string $base, bool $search): iterable
+    {
+        $ar = $lang === 'ar';
+        $pages = WebsiteRiyadhDistricts::available();
+        $links = [];
+        foreach (WebsiteRiyadhDistricts::content() as $slug => $labels) {
+            if ($slug !== 'north-riyadh') {
+                $links[$labels[0]] = $slug;
+            }
+        }
+        if (isset($pages['north-riyadh'])) {
+            $north = array_intersect_key($pages, array_flip(WebsiteRiyadhDistricts::NORTH_SLUGS));
+            $names = implode($ar ? '، ' : ', ', array_column($north, $ar ? 0 : 1));
+            $label = $ar ? 'مغسلة ملابس مع استلام وتوصيل الغسيل في شمال الرياض' : 'Laundry pickup and delivery in North Riyadh';
+            yield "- [$label]($base/riyadh/north-riyadh) — $names";
+        }
+        foreach (WebsiteCoverage::cities() as $city) {
+            $cityName = self::plain($city->translate($lang, false)?->name);
+            if ($cityName === '') {
+                continue;
+            }
+            $names = [];
+            foreach ($city->districts as $district) {
+                $name = self::plain($district->translate($lang, false)?->name);
+                if ($name === '') {
+                    continue;
+                }
+                $key = preg_replace('/^حي\s+/u', '', trim($district->translate('ar', false)?->name ?? ''));
+                $slug = $city->id === WebsiteRiyadhDistricts::CITY_ID ? ($links[$key] ?? null) : null;
+                if (! $search && ! $slug) {
+                    $names[] = $name;
+                    continue;
+                }
+                $url = "$base/riyadh".(isset($pages[$slug]) ? "/$slug" : '');
+                $alias = WebsiteRiyadhDistricts::content()[$slug][1] ?? null;
+                if (! $ar && $alias && strcasecmp($name, $alias) !== 0) {
+                    $name = $alias." ($name)";
+                }
+                $area = $ar ? 'حي '.preg_replace('/^حي\s+/u', '', $name)."، $cityName" : "$name, $cityName";
+                $label = $ar ? "مغسلة ملابس مع استلام وتوصيل الغسيل في $area" : "Laundry pickup and delivery in $area";
+                yield "- [$label]($url)";
+            }
+            if ($names) {
+                $label = $ar ? "أحياء أخرى للاستلام والتوصيل في $cityName" : "Other pickup and delivery districts in $cityName";
+                yield "- [$label]($base/riyadh) — ".implode($ar ? '، ' : ', ', $names);
+            }
+        }
     }
 
     private function services(string $lang, string $base): array

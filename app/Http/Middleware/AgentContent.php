@@ -18,7 +18,7 @@ class AgentContent
         if ($markdown > 0 && $markdown >= $html) {
             $endpoint = url('/.well-known/search');
             $documentation = url('/catalog.openapi.json');
-            $body = "---\nagent:\n  endpoint: \"$endpoint?q={query}\"\n  method: GET\n  instructions: Search public services and prices by keyword.\n  documentation: \"$documentation\"\n---\n\n";
+            $body = "---\nagent:\n  endpoint: \"$endpoint?q={query}\"\n  method: GET\n  instructions: Search public services, prices and pickup districts by keyword.\n  documentation: \"$documentation\"\n---\n\n";
             $body .= app(PublicCatalog::class)->markdown(app()->getLocale(), '', $request->routeIs('pricing'));
             $response = response($body, 200, ['Content-Type' => 'text/markdown; charset=utf-8']);
         } else {

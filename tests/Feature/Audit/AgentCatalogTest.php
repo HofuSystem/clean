@@ -21,6 +21,10 @@ CREATE TABLE page_translations (page_id INTEGER, locale TEXT, title TEXT, descri
 CREATE TABLE sections (id INTEGER, page_id INTEGER, template TEXT, "order" INTEGER, deleted_at TEXT);
 CREATE TABLE section_translations (section_id INTEGER, locale TEXT, title TEXT, description TEXT);
 CREATE TABLE settings (key TEXT, value TEXT);
+CREATE TABLE cities (id INTEGER, status TEXT, deleted_at TEXT);
+CREATE TABLE city_translations (city_id INTEGER, locale TEXT, name TEXT);
+CREATE TABLE districts (id INTEGER, city_id INTEGER, status TEXT, deleted_at TEXT);
+CREATE TABLE district_translations (district_id INTEGER, locale TEXT, name TEXT);
 CREATE TABLE categories (id INTEGER, slug TEXT, type TEXT, status TEXT, parent_id INTEGER, deleted_at TEXT);
 CREATE TABLE category_translations (category_id INTEGER, locale TEXT, name TEXT);
 CREATE TABLE products (id INTEGER, category_id INTEGER, sub_category_id INTEGER, status TEXT, price REAL, cost REAL, deleted_at TEXT, is_package INTEGER);
@@ -32,6 +36,37 @@ INSERT INTO category_translations VALUES (1,'en','Clothing'),(1,'ar','ملابس
 INSERT INTO products VALUES (1,1,NULL,'active',8.25,9876,NULL,0), (2,1,NULL,'inactive',999,0,NULL,0), (3,1,NULL,'active',100,0,NULL,0), (4,2,NULL,'active',75,0,NULL,1);
 INSERT INTO product_translations VALUES (1,'en','Shirt'),(1,'ar','قميص'),(2,'en','Hidden'),(3,'en','Late fee'),(4,'en','Laundry bag'),(4,'ar','حقيبة');
 SQL);
+    }
+
+    public function test_pickup_search_links_only_available_districts_and_preserves_city_boundaries(): void
+    {
+        $this->fixtures();
+        DB::unprepared(<<<'SQL'
+INSERT INTO cities VALUES (2,'active',NULL),(13,'active',NULL);
+INSERT INTO city_translations VALUES (2,'ar','الرياض'),(2,'en','Riyadh'),(13,'ar','المبرز'),(13,'en','Al Mubarraz');
+INSERT INTO pages VALUES (5,'riyadh/al-malqa',1,NULL),(6,'riyadh/north-riyadh',1,NULL),(7,'riyadh/hittin',1,NULL);
+INSERT INTO districts VALUES (1,2,'active',NULL),(2,2,'active',NULL),(3,2,'inactive',NULL),(4,13,'active',NULL),(5,2,'active',NULL);
+INSERT INTO district_translations VALUES (1,'ar','حي الملقا'),(1,'en','Al Malqa'),(2,'ar','الملقا'),(2,'en','Duplicate'),(3,'ar','حطين'),(3,'en','Hittin'),(4,'ar','النزهة'),(4,'en','Nuzha'),(5,'ar','غير موجود بالقائمة'),(5,'en','Placeholder');
+SQL);
+        $search = fn ($term) => $this->get('/.well-known/search?q='.urlencode($term))->assertOk();
+        DB::table('districts')->insert(['id' => 8, 'city_id' => 2, 'status' => 'active']);
+        DB::table('district_translations')->insert(['district_id' => 8, 'locale' => 'ar', 'name' => 'المعذر الشمالي']);
+        $search('مغسلة ملابس توصيل شمال الرياض')->assertSee('/ar/riyadh/north-riyadh')->assertSee('الملقا')
+            ->assertDontSee('حطين')->assertDontSee('المعذر الشمالي');
+        $search('laundry pickup in Al Malqa')->assertSee('/en/riyadh/al-malqa');
+        $search('غسيل ملابس في حي الملقا')->assertSee('/ar/riyadh/al-malqa');
+        $search('هل تغطون حي الملقا؟')->assertSee('/ar/riyadh/al-malqa');
+        DB::table('district_translations')->where('district_id', 1)->where('locale', 'en')->update(['name' => 'Al Malga']);
+        $search('Do you serve Al Malqa?')->assertSee('/en/riyadh/al-malqa');
+        $search('Al Malga')->assertSee('/en/riyadh/al-malqa');
+        $search('النزهة المبرز')->assertSee('/ar/riyadh');
+        $search('النزهة الرياض')->assertSee('لا توجد نتائج');
+        $this->get('/.well-known/search?lang=en')->assertOk()->assertSee('Nuzha')->assertDontSee('Duplicate')
+            ->assertDontSee('Hittin')->assertDontSee('Placeholder');
+        DB::table('pages')->where('id', 5)->update(['is_active' => false]);
+        $search('Al Malqa')->assertSee('/en/riyadh')->assertDontSee('/en/riyadh/');
+        DB::table('cities')->where('id', 2)->update(['status' => 'inactive']);
+        $search('Al Malqa')->assertSee('No results.');
     }
 
     public function test_services_intro_upgrade_keeps_custom_copy_and_homepage(): void

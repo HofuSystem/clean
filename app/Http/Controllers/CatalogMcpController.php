@@ -61,7 +61,7 @@ class CatalogMcpController
             case 'tools/list':
                 $result = ['tools' => [[
                     'name' => self::TOOL,
-                    'description' => 'Search public Clean Station laundry services and prices in Riyadh. Omit q for all.',
+                    'description' => 'Search public Clean Station laundry services, prices and pickup districts. Omit q for all.',
                     'inputSchema' => [
                         'type' => 'object',
                         'properties' => [

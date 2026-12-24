@@ -637,38 +637,7 @@ class PageController extends Controller
             ->whereIn('slug', ['coverage', 'riyadh'])->where('is_active', true)
             ->first();
 
-        // Load Riyadh and Al-Mubarraz active cities and their active districts
-        $cities = \Core\Info\Models\City::whereIn('id', [2, 13])
-            ->with(['districts' => function($q) {
-                $q->where('status', 'active');
-            }, 'translations', 'districts.translations'])
-            ->orderByRaw('FIELD(id, 2, 13)')
-            ->get();
-
-        // Keep the public list and its count in sync while legacy duplicate rows
-        // are still referenced by saved addresses. Normalize the known spelling
-        // variants before selecting the lowest-ID display record for each city.
-        $normalizeDistrictName = static function (?string $name): string {
-            $name = trim((string) $name);
-            $name = preg_replace('/^حي\s+/u', '', $name) ?? $name;
-            return strtr($name, ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي']);
-        };
-
-        foreach ($cities as $city) {
-            $seenDistricts = [];
-            $districts = $city->districts
-                ->sortBy('id')
-                ->filter(function ($district) use (&$seenDistricts, $normalizeDistrictName) {
-                    $name = $normalizeDistrictName($district->translate('ar')?->name);
-                    if ($name === '' || $name === $normalizeDistrictName('غير موجود بالقائمة') || isset($seenDistricts[$name])) {
-                        return false;
-                    }
-                    $seenDistricts[$name] = true;
-                    return true;
-                })
-                ->values();
-            $city->setRelation('districts', $districts);
-        }
+        $cities = \App\Support\WebsiteCoverage::cities();
 
         $lang = app()->getLocale();
         $title = $lang === 'ar' ? 'تغطية الأحياء والمدن | كلين ستيشن' : 'Coverage & Active Districts | Clean Station';
@@ -709,6 +678,8 @@ class PageController extends Controller
                 : $copy['description'],
             'metaTitle' => $translation?->meta_title ?: $copy['meta_title'],
             'metaDescription' => $translation?->meta_description ?: $copy['meta_description'],
+            'area' => $available[$slug][$locale === 'ar' ? 0 : 1],
+            'inNorth' => isset($available['north-riyadh']) && in_array($slug, WebsiteRiyadhDistricts::NORTH_SLUGS, true),
             'districtLinks' => $slug === 'north-riyadh' ? array_intersect_key($available, array_flip(WebsiteRiyadhDistricts::NORTH_SLUGS)) : [],
         ]);
     }
