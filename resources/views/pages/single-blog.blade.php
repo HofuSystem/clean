@@ -12,6 +12,17 @@
             <div class="max-w-7xl mx-auto px-4">
                 
                 {!! $blog->formatted_content !!}
+                @if ($blog->slug === 'luxury-persian-carpet-cleaning-company')
+                    @php($ar = app()->getLocale() === 'ar')
+                    <section class="mt-8 space-y-3 border-t border-gray-200 pt-6 text-slate-700">
+                        <h2 class="text-xl font-bold">{{ $ar ? 'كيف تقدّر تكلفة غسيل سجادتك في الرياض؟' : 'How much will it cost to clean your rug in Riyadh?' }}</h2>
+                        <p>{{ $ar ? 'لسجادة مستطيلة، اضرب الطول في العرض بالمتر. سجادة بطول ٣ أمتار وعرض مترين مساحتها ٦ أمتار مربعة. إذا كانت السجادة حريرية أو يدوية الصنع، تحقّق من طريقة العناية والسعر المناسبين لها قبل الطلب.' : 'For a rectangular rug, multiply the length by the width in metres. A 3 m by 2 m rug covers 6 square metres. For silk or handwoven rugs, confirm the care method and price before ordering.' }}</p>
+                        <div class="flex flex-wrap gap-4">
+                            <a class="text-sky-700 underline" href="{{ route('services.single', ['slug' => 'carpet-upholstery-cleaning']) }}#rug-measurement">{{ $ar ? 'تفاصيل غسيل السجاد وحساب المساحة' : 'Carpet cleaning and measurement guide' }}</a>
+                            <a class="text-sky-700 underline" href="{{ route('coverage') }}">{{ $ar ? 'تحقّق من تغطية حيّك' : 'Check pickup coverage in your district' }}</a>
+                        </div>
+                    </section>
+                @endif
                 
             </div>
         </section>        

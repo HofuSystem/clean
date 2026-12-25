@@ -84,16 +84,22 @@ SQL);
         $search('أسعار غسيل العبايات بالرياض')->assertSee('23.75 SAR')->assertSee('31 SAR')->assertDontSee('9876');
         $search('مغسلة ملابس بالشنطة في الرياض')->assertSee('/ar/services/economy-bags#pickup');
         $search('blankets pickup in Riyadh')->assertSee('/en/services/bedding-blankets#pickup');
+        $search('shoes pickup Riyadh')->assertSee('/en/services/shoe-care#pickup');
+        $search('تنظيف حذاء بالرياض')->assertSee('/ar/services/shoe-care#pickup');
         $search('غسيل بطانيات بجدة')->assertSee('لا توجد نتائج');
         foreach (['ar', 'en'] as $locale) {
             app()->setLocale($locale);
-            foreach (['abayas', 'bedding-blankets', 'carpet-upholstery-cleaning'] as $slug) {
+            foreach (['abayas', 'bedding-blankets', 'carpet-upholstery-cleaning', 'shoe-care'] as $slug) {
                 $data = app(PageController::class)->servicePost(Request::create("/$locale/services/$slug"), $slug)->getData();
                 $html = view('landing.sections.single-service', $data)->render();
                 $this->assertStringContainsString('id="pickup"', $html);
                 $this->assertStringContainsString(e($data['pickupLabel']), $html);
                 if ($slug === 'carpet-upholstery-cleaning') {
+                    $this->assertStringContainsString('id="rug-measurement"', $html);
                     $this->assertStringContainsString('#carpet-calculator', $html);
+                } elseif ($slug === 'shoe-care') {
+                    $this->assertStringContainsString($locale === 'ar' ? 'موضع البقعة' : 'where the stain is', $html);
+                    $this->assertStringContainsString('/riyadh', $html);
                 } else {
                     $this->assertCount(1, $data['carePrices']);
                     $this->assertStringContainsString($slug === 'abayas' ? '23.75' : '49', $html);

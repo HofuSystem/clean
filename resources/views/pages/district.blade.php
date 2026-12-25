@@ -55,6 +55,14 @@
                         {{ $rtl ? 'لمراجعة سعر كل قطعة، مثل الثوب أو القميص.' : 'to check individual prices for items such as thobes and shirts.' }}
                     </li>
                     <li>
+                        <a class="text-sky-700 underline" href="{{ route('services.single', ['slug' => 'shoe-care']) }}#pickup">{{ $rtl ? 'تنظيف الأحذية' : 'Shoe cleaning' }}</a>
+                        {{ $rtl ? 'لمعرفة التفاصيل التي تهمّ فريق العناية قبل استلام حذائك.' : 'for what to tell the care team before pickup.' }}
+                    </li>
+                    <li>
+                        <a class="text-sky-700 underline" href="{{ route('services.single', ['slug' => 'carpet-upholstery-cleaning']) }}#rug-measurement">{{ $rtl ? 'غسيل السجاد' : 'Carpet cleaning' }}</a>
+                        {{ $rtl ? 'لمعرفة طريقة قياس السجادة وتقدير التكلفة حسب المساحة.' : 'to measure your rug and estimate the cost by area.' }}
+                    </li>
+                    <li>
                         <a class="text-sky-700 underline" href="{{ route('pricing') }}">{{ $rtl ? 'قائمة الأسعار' : 'Price list' }}</a>
                         {{ $rtl ? 'لمقارنة تكلفة القطع بالحقائب ومراجعة شروط التوصيل قبل الطلب.' : 'to compare individual prices with laundry bags and review delivery terms.' }}
                     </li>

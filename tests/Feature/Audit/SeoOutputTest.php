@@ -465,6 +465,8 @@ class SeoOutputTest extends IsolatedAuditTestCase
             $crumbs = $this->structuredData($html, 'BreadcrumbList')['itemListElement'];
             $this->assertCount(3, $crumbs);
             $this->assertSame($area, $crumbs[2]['name']);
+            $this->assertStringContainsString('/services/shoe-care#pickup', $html);
+            $this->assertStringContainsString('/services/carpet-upholstery-cleaning#rug-measurement', $html);
             $this->assertStringContainsString('/riyadh/north-riyadh', $crumbs[1]['item']);
             $this->assertStringContainsString('/services/wash-and-iron', $html);
             $this->assertStringContainsString($locale === 'ar' ? 'حي الياسمين بالرياض' : 'Al Yasmin, Riyadh', $html);
@@ -513,6 +515,26 @@ class SeoOutputTest extends IsolatedAuditTestCase
         $this->assertSame('en', $data['inLanguage']);
         $this->assertSame('2025-01-01T10:00:00+03:00', $data['datePublished']);
         $this->assertArrayNotHasKey('author', $data);
+    }
+
+    public function test_rug_guide_links_are_scoped_to_the_carpet_article(): void
+    {
+        Schema::create('settings', function (Blueprint $t) {
+            $t->id(); $t->string('key'); $t->text('value')->nullable();
+        });
+        $blog = (object) ['title' => 'Guide', 'image' => null, 'formatted_content' => '<p>Original article</p>',
+            'published_at' => null, 'updated_at' => null];
+        foreach (['ar', 'en'] as $locale) {
+            app()->setLocale($locale);
+            $blog->slug = 'luxury-persian-carpet-cleaning-company';
+            $render = fn () => view('pages.single-blog', ['blog' => $blog, 'errors' => new \Illuminate\Support\ViewErrorBag])->render();
+            $html = $render();
+            $this->assertStringContainsString('<p>Original article</p>', $html);
+            $this->assertStringContainsString($locale === 'ar' ? '٦ أمتار مربعة' : '6 square metres', $html);
+            $this->assertStringContainsString('/services/carpet-upholstery-cleaning#rug-measurement', $html);
+            $blog->slug = 'other-guide';
+            $this->assertStringNotContainsString('#rug-measurement', $render());
+        }
     }
 
     public function test_article_does_not_invent_missing_dates(): void

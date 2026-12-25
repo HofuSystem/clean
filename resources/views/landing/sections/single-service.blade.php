@@ -72,7 +72,7 @@
             @endif
 
             @if (($slug ?? null) === 'carpet-upholstery-cleaning')
-                <section class="space-y-3">
+                <section id="rug-measurement" class="space-y-3 scroll-mt-24">
                     <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $isRtl ? 'كيف تقيس السجادة قبل طلب الغسيل؟' : 'How do you measure a rug before cleaning?' }}</h2>
                     <p>{{ $isRtl ? 'للسجادة المستطيلة، اضرب الطول في العرض بالمتر. سجادة طولها ٣ أمتار وعرضها متران مساحتها ٦ أمتار مربعة. قِس كل سجادة على حدة.' : 'For a rectangular rug, multiply the length by the width in metres. A 3 m by 2 m rug covers 6 m². Measure each rug separately.' }}</p>
                     @if (isset($carpetRate))
@@ -174,6 +174,9 @@
             @if (!empty($pickupLabel))
                 <section id="pickup" class="space-y-3">
                     <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $pickupLabel }}</h2>
+                    @if ($slug === 'shoe-care')
+                        <p>{{ $isRtl ? 'هل حذاؤك من الشمواه أو الجلد، أم يجمع أكثر من خامة؟ اذكر الخامات وموضع البقعة وأي محاولة تنظيف سابقة في ملاحظات الطلب. إذا كنت تحتاج الحذاء لمناسبة، تحقّق من موعد إعادته قبل التأكيد.' : 'Is your pair suede, leather or a mix of materials? In the order notes, describe the materials, where the stain is and what you have already tried. If you need the shoes for an event, check the return date before confirming.' }}</p>
+                    @endif
                     <p>{{ $isRtl ? 'حدّد عنوانك في التطبيق واختر موعدَي الاستلام والتوصيل المتاحين لحيّك. أضف أي تعليمات خاصة بالعناية بالقطع عند الطلب.' : 'Enter your address in the app to choose pickup and delivery times for your district. Include any special care instructions when you order.' }}</p>
                     <a class="inline-block text-sky-700 underline" href="{{ route('coverage') }}">{{ $isRtl ? 'تحقّق من تغطية حيّك' : 'Check district coverage' }}</a>
                 </section>

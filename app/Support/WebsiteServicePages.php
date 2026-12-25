@@ -10,6 +10,7 @@ class WebsiteServicePages
     {
         $ar = $lang === 'ar';
         $service = match ($slug) {
+            'shoe-care' => $ar ? 'تنظيف الأحذية' : 'Shoe cleaning',
             'abayas' => $ar ? 'غسيل العبايات' : 'Abaya cleaning',
             'bedding-blankets' => $ar ? 'غسيل البطانيات والمفارش' : 'Blanket and bedding cleaning',
             'carpet-upholstery-cleaning' => $ar ? 'غسيل السجاد والمفروشات' : 'Carpet and upholstery cleaning',

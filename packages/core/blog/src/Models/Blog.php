@@ -118,6 +118,13 @@ class Blog extends CoreModel implements TranslatableContract{
     // Use the article title only when an image has no explicit alt attribute.
     $content = $this->content;
     $content = preg_replace('#https?://www\.cleanstation\.app#i', 'https://cleanstation.app', $content);
+    // Normalize historical article links after stripping www, without modifying stored editor HTML.
+    $content = preg_replace_callback(
+        '~(<a\b[^>]*?\shref\s*=\s*["\'])(?:https?://cleanstation\.app)?/(ar|en)/services/(womens|mens)-laundry/?(?=["\'?#])~i',
+        static fn ($link) => $link[1].'https://cleanstation.app/'.strtolower($link[2]).'/services'
+            .(strtolower($link[3]) === 'mens' ? '/wash-and-iron' : ''),
+        $content
+    );
     // The article title is the page H1; normalize editor content headings to H2.
     $content = preg_replace('/<h1(\b[^>]*)>/i', '<h2$1>', $content);
     $content = preg_replace('/<\/h1\s*>/i', '</h2>', $content);

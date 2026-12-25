@@ -74,6 +74,8 @@ class PublicCatalog
             'blankets' => 'blanket',
             'abayas' => 'abaya',
             'carpets' => 'carpet',
+            'shoes' => 'shoe',
+            'حذاء' => 'احذيه',
             'bags' => 'bag',
             default => $m[0],
         }, $text);
