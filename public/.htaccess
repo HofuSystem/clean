@@ -25,6 +25,10 @@
 
     <IfModule mod_deflate.c>
         AddOutputFilterByType DEFLATE text/css text/javascript application/javascript image/svg+xml
+        # Match the original public homepage request across Laravel's index.php rewrite.
+        <If "%{THE_REQUEST} =~ m#^GET /(ar|en) HTTP/#">
+            AddOutputFilterByType DEFLATE text/html
+        </If>
     </IfModule>
 
     # Allow all HTTP methods (DELETE, PUT, PATCH) for API/AJAX requests
