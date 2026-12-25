@@ -833,13 +833,13 @@
                                         <div class="form-group mb-3 col-md-6">
                                             <label class=""
                                                 for="first_order_min_price ">{{ trans('first order min price') }}</label>
-                                            <input type="number" name="first_order_min_price" class="form-control "
+                                            <input type="number" name="first_order_min_price" step="0.01" class="form-control "
                                                 placeholder="{{ trans('Enter first order min price') }} "
                                                 value="{{ $settings['first_order_min_price'] ?? null }}">
                                         </div>
                                         <div class="form-group mb-3 col-md-6">
                                             <label class="" for="order_min_price ">{{ trans('order min price') }}</label>
-                                            <input type="number" name="order_min_price" class="form-control "
+                                            <input type="number" name="order_min_price" step="0.01" class="form-control "
                                                 placeholder="{{ trans('Enter order min price') }} "
                                                 value="{{ $settings['order_min_price'] ?? null }}">
                                         </div>
@@ -851,7 +851,7 @@
                                         </div>
                                         <div class="form-group mb-3 col-md-6">
                                             <label class="" for="delivery_charge ">{{ trans('delivery charge') }}</label>
-                                            <input type="number" name="delivery_charge" class="form-control "
+                                            <input type="number" name="delivery_charge" step="0.01" class="form-control "
                                                 placeholder="{{ trans('Enter delivery_charge') }} "
                                                 value="{{ $settings['delivery_charge'] ?? null }}">
                                         </div>
