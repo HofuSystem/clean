@@ -99,6 +99,31 @@ class WebsiteImagesTest extends IsolatedAuditTestCase
         $this->assertNotEmpty(WebsiteImages::attributes('gallery/example.png'));
     }
 
+    public function test_home_preloads_the_same_responsive_image_as_the_phone_preview(): void
+    {
+        \Illuminate\Support\Facades\Schema::create('settings', function ($table) {
+            $table->id(); $table->string('key'); $table->text('value')->nullable();
+        });
+        $this->withoutVite();
+        $this->original();
+        $src = 'https://cleanstation.app/storage/gallery/example.png';
+        $render = fn () => view('landing.land', [
+            'heroImageUrl' => $src, 'page' => null, 'bags' => collect(), 'extraPrices' => [],
+            'sampleProducts' => [], 'testimonials' => collect(), 'freeDeliveryMin' => null,
+        ])->render();
+        $this->assertStringContainsString('src="'.$src.'"', $render());
+        $this->assertTrue(WebsiteImages::prepare('gallery/example.png'));
+        $html = $render();
+        $set = e(WebsiteImages::attributes($src, false)['srcset']);
+        $this->assertStringContainsString('imagesrcset="'.$set.'"', $html);
+        $this->assertStringContainsString(' srcset="'.$set.'"', $html);
+        $this->assertSame(2, substr_count($html, 'sizes="(max-width: 600px) 216px, 249px"'));
+        $this->assertStringNotContainsString('fonts.googleapis.com', $html);
+        $this->assertStringNotContainsString('href="'.asset('assets/css/bag-options.css').'"', $html);
+        $this->assertStringContainsString('.bag-option-tabs', $html);
+        $this->assertStringContainsString('googletagmanager.com/gtm.js', $html);
+    }
+
     public function test_updated_landing_templates_compile_without_php_errors(): void
     {
         foreach (['layouts/landing', 'layouts/partials/navbar', 'layouts/partials/footer', 'landing/sections/hero', 'landing/sections/app-features'] as $view) {

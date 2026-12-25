@@ -1,6 +1,6 @@
 @props(['src', 'width' => null, 'height' => null])
 @php
-    $image = \App\Support\WebsiteImages::attributes($src);
+    $image = \App\Support\WebsiteImages::attributes($src, false);
 @endphp
 <img src="{{ $image['src'] ?? $src }}"
      @if($image)

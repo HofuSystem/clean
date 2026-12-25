@@ -187,7 +187,7 @@
                 </a>
                 <a href="{{ config('analytics.web_download_url') }}" data-app-cta data-store="android" data-placement="website_footer" target="_blank" rel="noopener"
                    class="inline-flex items-center justify-center min-h-[48px] hover:scale-105 transition-transform duration-200" aria-label="Google Play">
-                    <img width="161" height="48" src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" 
+                    <img width="161" height="48" src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" @if($isRtl) srcset="{{ asset('assets/store-badges/google-play-ar-164.webp') }} 1x, {{ asset('assets/store-badges/google-play-ar-328.webp') }} 2x, {{ asset('assets/store-badges/google-play-ar.png') }} 3x" @endif
                          class="store-badge store-badge-google" alt="{{ $isRtl ? 'احصل عليه من Google Play' : 'Google Play' }}">
                 </a>
             </div>

@@ -1,4 +1,6 @@
 <style>
+    #navbar a[href^="https://wa.me/"] { background-color: #047857; }
+    #navbar a[href^="https://wa.me/"]:hover { background-color: #065f46; }
     .nav-new-badge {
         display: inline-flex !important;
         align-items: center !important;
@@ -6,7 +8,7 @@
         font-size: 10px !important;
         font-weight: 700 !important;
         line-height: 1.5 !important;
-        background-color: #E5484D !important;
+        background-color: #BC3038 !important;
         color: #ffffff !important;
         border-radius: 999px !important;
         padding: 1px 7px !important;
@@ -195,7 +197,7 @@
                 <a href="{{ route('b2b') }}" class="px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold {{ Route::is('b2b') ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-700 hover:text-brand-700' }} transition-all whitespace-nowrap">{{ trans('business') }}</a>
                 <a href="{{ route('gifts') }}" class="px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold inline-flex items-center gap-1 {{ Route::is('gifts*') ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-700 hover:text-brand-700' }} transition-all whitespace-nowrap">
                     <span>{{ app()->getLocale() === 'ar' ? 'الورود والهدايا' : 'Flowers & Gifts' }}</span>
-                    <span class="nav-new-badge" style="background-color: #E5484D !important; color: #ffffff !important; font-size: 10px !important; font-weight: 700 !important; border-radius: 999px !important; padding: 1px 7px !important; margin-inline-start: 5px !important; display: inline-flex !important; align-items: center !important; line-height: 1.5 !important; white-space: nowrap !important;">{{ app()->getLocale() === 'ar' ? 'جديد' : 'New' }}</span>
+                    <span class="nav-new-badge" style="background-color: #BC3038 !important; color: #ffffff !important; font-size: 10px !important; font-weight: 700 !important; border-radius: 999px !important; padding: 1px 7px !important; margin-inline-start: 5px !important; display: inline-flex !important; align-items: center !important; line-height: 1.5 !important; white-space: nowrap !important;">{{ app()->getLocale() === 'ar' ? 'جديد' : 'New' }}</span>
                 </a>
                 <a href="{{ route('blog') }}" class="px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold {{ Route::is('blog*') || Route::is('blogs*') ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-700 hover:text-brand-700' }} transition-all whitespace-nowrap">{{ trans('blog') }}</a>
                 <a href="{{ route('faq') }}" class="px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold {{ Route::is('faq') ? 'bg-white text-brand-700 shadow-sm' : 'text-gray-700 hover:text-brand-700' }} transition-all whitespace-nowrap">{{ trans('faq') }}</a>

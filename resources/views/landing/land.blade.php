@@ -22,6 +22,8 @@
         ->filter(fn ($item) => HomepageSectionCopy::hasDescription($item->translate($lang, false)?->title))
         ->values();
     $heroImageUrl ??= null;
+    $heroResponsive = \App\Support\WebsiteImages::attributes($heroImageUrl, false);
+    $heroSizes = '(max-width: 600px) 216px, 249px';
     $bags ??= collect();
     $extraPrices ??= [];
     $sampleProducts ??= [];
@@ -74,12 +76,13 @@
 <!doctype html>
 <html lang="{{ $lang }}" dir="{{ $dir }}" class="scroll-smooth">
 <head>
-@include('layouts.partials.agent-search')
-@include('layouts.partials.gtm')
-@include('landing.partials.bag-option-assets')
-@include('layouts.partials.branch-web')
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+@include('layouts.partials.agent-search')
+@include('layouts.partials.gtm')
+@vite(['resources/css/landing.css'])
+@include('landing.partials.bag-option-assets', ['inlineBagStyles' => true])
+@include('layouts.partials.branch-web')
 <meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="icon" href="{{ config('app.icon') }}">
 
@@ -96,9 +99,9 @@
 <link rel="alternate" hreflang="en-SA" href="https://cleanstation.app/en{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
 <link rel="alternate" hreflang="x-default" href="https://cleanstation.app/ar{{ $pathSuffix !== '/' ? $pathSuffix : '' }}" />
 
-{{-- Preload LCP Hero Image for 100% Performance Score --}}
+{{-- Match the preload to the visible hero candidate --}}
 @if(!empty($heroImageUrl))
-<link rel="preload" as="image" href="{{ $heroResponsive['preload'] ?? $heroResponsive['src'] ?? $heroImageUrl }}" fetchpriority="high" @if(!empty($heroResponsive['srcset'])) imagesrcset="{{ $heroResponsive['srcset'] }}" imagesizes="(min-width: 768px) 265px, 220px" @endif>
+<link rel="preload" as="image" href="{{ $heroResponsive['preload'] ?? $heroResponsive['src'] ?? $heroImageUrl }}" fetchpriority="high" @if(!empty($heroResponsive['srcset'])) imagesrcset="{{ $heroResponsive['srcset'] }}" imagesizes="{{ $heroSizes }}" @endif>
 @else
 <link rel="preload" as="image" href="{{ asset('assets/images/app-screen.png') }}" fetchpriority="high">
 @endif
@@ -361,12 +364,6 @@
 @endphp
 @include('landing.partials.faq-schema', ['questions' => $homeFaqs, 'language' => $lang, 'pageUrl' => $resolvedCanonicalUrl])
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"></noscript>
-@vite(['resources/css/landing.css'])
 <style>
 :root{
   --navy:#1F3364; --blue:#01659f; --sky:#68C9E2; --mid:#4675B9; --sky-soft:#EAF6FB;
@@ -374,7 +371,7 @@
   --green:#3BA55C; --wa:#25D366;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,sans-serif;color:var(--ink);background:#FFFFFF;line-height:1.7}
+body{font-family:"Tajawal",system-ui,-apple-system,sans-serif;color:var(--ink);background:#FFFFFF;line-height:1.7}
 a{color:inherit;text-decoration:none}
 img{max-width:100%;display:block}
 
@@ -968,7 +965,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
         <!-- Official App Store & Google Play Badges -->
         <div class="stores">
           <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
-            <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img" width="161" height="48" fetchpriority="high" decoding="async">
+            <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" @if($isRtl) srcset="{{ asset('assets/store-badges/google-play-ar-164.webp') }} 1x, {{ asset('assets/store-badges/google-play-ar-328.webp') }} 2x, {{ asset('assets/store-badges/google-play-ar.png') }} 3x" @endif alt="Google Play" class="store-badge-img" width="161" height="48" fetchpriority="high" decoding="async">
           </a>
           <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
             <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img" width="144" height="48" fetchpriority="high" decoding="async">
@@ -983,10 +980,10 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
           <div class="phone-screen">
             @if(!empty($heroImageUrl))
               <img src="{{ $heroResponsive['src'] ?? $heroImageUrl }}"
-                   @if(!empty($heroResponsive['srcset'])) srcset="{{ $heroResponsive['srcset'] }}" sizes="(min-width: 768px) 265px, 220px" @endif
+                   @if(!empty($heroResponsive['srcset'])) srcset="{{ $heroResponsive['srcset'] }}" sizes="{{ $heroSizes }}" @endif
                    width="265" height="510"
                    fetchpriority="high" loading="eager" decoding="async"
-                   onerror="this.onerror=null;this.src='{{ asset('assets/images/app-screen.png') }}';"
+                   onerror="this.onerror=null;this.removeAttribute('srcset');this.src='{{ asset('assets/images/app-screen.png') }}';"
                    alt="{{ $isRtl ? 'تطبيق كلين ستيشن' : 'Clean Station App' }}">
             @else
               <img src="{{ asset('assets/images/app-screen.png') }}" width="265" height="510" fetchpriority="high" loading="eager" decoding="async" alt="{{ $isRtl ? 'تطبيق كلين ستيشن' : 'Clean Station App' }}">
@@ -1239,7 +1236,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       </div>
       <div class="stores" style="justify-content:center;margin-top:28px">
         <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
-          <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img" width="161" height="48" loading="lazy" decoding="async">
+          <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" @if($isRtl) srcset="{{ asset('assets/store-badges/google-play-ar-164.webp') }} 1x, {{ asset('assets/store-badges/google-play-ar-328.webp') }} 2x, {{ asset('assets/store-badges/google-play-ar.png') }} 3x" @endif alt="Google Play" class="store-badge-img" width="161" height="48" loading="lazy" decoding="async">
         </a>
         <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="App Store">
           <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img" width="144" height="48" loading="lazy" decoding="async">
@@ -1330,7 +1327,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
             <img src="{{ asset($isRtl ? 'assets/store-badges/app-store-ar.svg' : 'assets/store-badges/app-store.svg') }}" alt="App Store" class="store-badge-img" width="144" height="48" loading="lazy" decoding="async">
           </a>
           <a href="{{ $gPlayLink }}" data-app-cta data-store="android" data-placement="home_store_badge" target="_blank" rel="noopener" class="store-link" aria-label="Google Play">
-            <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" alt="Google Play" class="store-badge-img" width="161" height="48" loading="lazy" decoding="async">
+            <img src="{{ asset($isRtl ? 'assets/store-badges/google-play-ar.png' : 'assets/store-badges/google-play.svg') }}" @if($isRtl) srcset="{{ asset('assets/store-badges/google-play-ar-164.webp') }} 1x, {{ asset('assets/store-badges/google-play-ar-328.webp') }} 2x, {{ asset('assets/store-badges/google-play-ar.png') }} 3x" @endif alt="Google Play" class="store-badge-img" width="161" height="48" loading="lazy" decoding="async">
           </a>
         </div>
 @if(filled($closingContact['link'] ?? null))
