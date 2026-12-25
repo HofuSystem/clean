@@ -685,6 +685,7 @@ class PageController extends Controller
             'metaTitle' => $translation?->meta_title ?: $copy['meta_title'],
             'metaDescription' => $translation?->meta_description ?: $copy['meta_description'],
             'area' => $available[$slug][$locale === 'ar' ? 0 : 1],
+            'showAbayaGuide' => $slug === 'north-riyadh' && Page::where('slug', 'abayas')->where('is_active', true)->exists(),
             'inNorth' => isset($available['north-riyadh']) && in_array($slug, WebsiteRiyadhDistricts::NORTH_SLUGS, true),
             'districtLinks' => $slug === 'north-riyadh' ? array_intersect_key($available, array_flip(WebsiteRiyadhDistricts::NORTH_SLUGS)) : [],
         ]);

@@ -162,6 +162,9 @@ class PublicCatalog
             $description = self::plain($copy?->description ?: $service[$lang]['description']);
             $url = "$base/services/$slug";
             $entries[] = "- [$name]($url) — $description";
+            if ($guide = WebsiteServicePages::careGuide($slug, $lang)) {
+                $entries[] = "- [{$guide['title']}]($url#care-guide) — {$guide['advice']}";
+            }
             if ($pickup = WebsiteServicePages::pickupLabel($slug, $lang)) {
                 $entries[] = "- [$pickup]($url#pickup)";
             }

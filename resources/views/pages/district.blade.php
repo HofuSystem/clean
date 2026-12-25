@@ -48,8 +48,25 @@
                 </ul>
             @endif
             <section class="space-y-3">
-                <h2 class="text-xl font-bold">{{ $rtl ? 'كيف تختار خدمة الغسيل؟' : 'Which laundry service should you choose?' }}</h2>
+                @if ($districtLinks)
+                    <h2 class="text-xl font-bold">{{ $rtl ? 'كيف ترتّب استلام ملابس مناسبة في شمال الرياض؟' : 'Planning laundry pickup in North Riyadh before an event?' }}</h2>
+                    <p>{{ $rtl ? 'ابدأ بموعد المناسبة. بعد تحديد عنوانك في التطبيق، راجع موعد الإعادة المتاح لكل خدمة قبل اختيار وقت الاستلام. إذا كان طلبك يضم قطعًا تحتاج إلى عناية مختلفة، اذكر كل قطعة وخدمتها في ملاحظات الطلب.' : 'Start with the event date. Enter your address in the app and check the available return time for each service before choosing a pickup slot. If your items need different care, list each piece and its service in your order notes.' }}</p>
+                @else
+                    <h2 class="text-xl font-bold">{{ $rtl ? 'كيف تختار خدمة الغسيل؟' : 'Which laundry service should you choose?' }}</h2>
+                @endif
                 <ul class="space-y-2 text-slate-700">
+                    @if ($districtLinks)
+                        <li>
+                            <a class="text-sky-700 underline" href="{{ route('services.single', ['slug' => 'dry-cleaning']) }}#care-guide">{{ $rtl ? 'العناية بالبدل الرسمية' : 'Formal suit care' }}</a>
+                            {{ $rtl ? 'لمراجعة تعليمات الجاكيت والبنطال قبل تسليمهما.' : 'for checking jacket and trouser labels before pickup.' }}
+                        </li>
+                        @if ($showAbayaGuide)
+                            <li>
+                                <a class="text-sky-700 underline" href="{{ route('services.single', ['slug' => 'abayas']) }}#care-guide">{{ $rtl ? 'العناية بالعبايات المطرّزة' : 'Embroidered abaya care' }}</a>
+                                {{ $rtl ? 'لتحديد تفاصيل التطريز والزينة التي تستحق التنبيه عند الطلب.' : 'for noting delicate embroidery and beadwork in your order.' }}
+                            </li>
+                        @endif
+                    @endif
                     <li>
                         <a class="text-sky-700 underline" href="{{ route('services.single', ['slug' => 'wash-and-iron']) }}">{{ $rtl ? 'الغسيل والكي بالقطعة' : 'Wash and iron by item' }}</a>
                         {{ $rtl ? 'لمراجعة سعر كل قطعة، مثل الثوب أو القميص.' : 'to check individual prices for items such as thobes and shirts.' }}

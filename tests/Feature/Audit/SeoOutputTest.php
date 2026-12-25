@@ -461,6 +461,10 @@ class SeoOutputTest extends IsolatedAuditTestCase
         });
         foreach (['ar' => 'الياسمين', 'en' => 'Al Yasmin'] as $locale => $area) {
             app()->setLocale($locale);
+            $north = $controller->district('north-riyadh')->with('errors', new \Illuminate\Support\ViewErrorBag)->render();
+            $this->assertStringContainsString('/services/dry-cleaning#care-guide', $north);
+            $this->assertStringNotContainsString('/services/abayas#care-guide', $north);
+            $this->assertStringContainsString($locale === 'ar' ? 'موعد المناسبة' : 'event date', $north);
             $html = $controller->district('al-yasmin')->with('errors', new \Illuminate\Support\ViewErrorBag)->render();
             $crumbs = $this->structuredData($html, 'BreadcrumbList')['itemListElement'];
             $this->assertCount(3, $crumbs);
@@ -471,6 +475,10 @@ class SeoOutputTest extends IsolatedAuditTestCase
             $this->assertStringContainsString('/services/wash-and-iron', $html);
             $this->assertStringContainsString($locale === 'ar' ? 'حي الياسمين بالرياض' : 'Al Yasmin, Riyadh', $html);
         }
+        DB::table('pages')->insert(['slug' => 'abayas', 'is_active' => true, 'image' => '']);
+        $north = $controller->district('north-riyadh')->with('errors', new \Illuminate\Support\ViewErrorBag)->render();
+        $this->assertStringContainsString('/services/abayas#care-guide', $north);
+        $this->assertStringNotContainsString('/services/abayas#care-guide', $html);
         (new \ReflectionProperty(\Core\Settings\Services\SettingsService::class, 'allSettings'))->setValue(null, null);
         app()->setLocale('en');
         $id = DB::table('pages')->where('slug', 'riyadh/al-yasmin')->value('id');

@@ -150,6 +150,17 @@
             @endif
 
             <!-- FAQ Section -->
+            @if ($guide = \App\Support\WebsiteServicePages::careGuide($slug ?? '', app()->getLocale()))
+                <section id="care-guide" class="space-y-3 scroll-mt-24">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900">{{ $guide['title'] }}</h2>
+                    <p>{{ $guide['advice'] }}</p>
+                    <p class="rounded-xl bg-slate-50 p-4">
+                        <strong class="block">{{ $isRtl ? 'مثال لملاحظة تكتبها في الطلب' : 'Example order note' }}</strong>
+                        {{ $guide['example'] }}
+                    </p>
+                </section>
+            @endif
+
             @if(!empty($faqs))
             <section id="faq" class="space-y-4 pt-4 border-t border-gray-100">
                 <h2 class="text-lg md:text-xl font-bold text-slate-900 mb-4">

@@ -48,6 +48,42 @@
 
 [روابط متاجر التطبيق](https://cleanstation.app/ar/contact-us#app-reviews)
 
+## مسودات المرحلة السابعة لمتجري التطبيق
+
+راجع وصف كل لغة في [App Store](https://apps.apple.com/sa/app/clean-station-ksa/id1670950492) و[Google Play](https://play.google.com/store/apps/details?id=com.googansolutions.cleanstation) قبل النشر. قد تختلف النسخة المعروضة حسب البلد والتاريخ. المقترحات التالية تخص مقدمة خدمات الغسيل وتُبقي بقية تفاصيل التطبيق.
+
+### مقدمة عربية
+
+اطلب غسيل الملابس والكي والتنظيف الجاف من منزلك في الأحياء المشمولة بالرياض والمبرز. حدّد عنوانك في تطبيق كلين ستيشن، وراجع الأسعار واختر موعدي الاستلام والتوصيل. لكل عميل غسيل منفصل، ويمكنك متابعة طلبك حتى يعود إلى بابك.
+
+لديك عباية مطرّزة أو بدلة لمناسبة؟ راجع بطاقة العناية وأضف ملاحظاتك على القطعة قبل تأكيد الطلب. تجد في التطبيق أيضًا خدمات تنظيف الأحذية والسجاد.
+
+### مقدمة إنجليزية
+
+Schedule laundry pickup and delivery in covered districts of Riyadh and Al Mubarraz. Enter your address in the Clean Station app, review prices and choose your pickup and return times. Each customer’s laundry is washed separately. Track your order from pickup to delivery.
+
+Preparing an embroidered abaya or a suit for an event? Check the care label and add any special instructions before you confirm. You can also book shoe and carpet cleaning in the app.
+
+### مسودة منشور لقنوات كلين ستيشن
+
+عندك مناسبة في شمال الرياض؟ ابدأ بموعد رجوع الملابس. اختر عنوانك في التطبيق وتأكد أن عندك وقت لتجربة البدلة أو العباية بعد التوصيل. وإذا في خرزة مفكوكة أو بقعة على الياقة، اذكر مكانها في ملاحظات الطلب.
+
+[تحقّق من حيّك واختر الخدمة](https://cleanstation.app/ar/riyadh/north-riyadh?utm_source=instagram&utm_medium=organic_social&utm_campaign=north_riyadh_care)
+
+الرابط مخصّص لإنستغرام. غيّر قيمة utm_source عند استخدام قناة أخرى.
+
+### متابعة البحث العام
+
+قارن أداء الصفحات التالية في Search Console خلال 28 يومًا بعد النشر مع الفترة السابقة لها. سجّل تاريخ نشر المتاجر منفصلًا. قارن مرات الظهور والنقرات لكل صفحة ولغة، وسجّل الاستعلامات التي لا تذكر اسم العلامة. العيّنة الصغيرة لا تكفي لإثبات تحسن الترتيب.
+
+| المسار بعد /ar أو /en | سؤال عربي للمتابعة | سؤال إنجليزي للمتابعة |
+| --- | --- | --- |
+| /riyadh/north-riyadh | وين ألقى مغسلة تستلم من البيت في شمال الرياض قبل مناسبة؟ | Which laundry offers home pickup in North Riyadh before an event? |
+| /services/abayas | كيف أختار خدمة تنظيف لعباية مطرّزة في الرياض؟ | Where can I book cleaning for an embroidered abaya in Riyadh? |
+| /services/dry-cleaning | وين أطلب دراي كلين لبدلة رسمية مع التوصيل بالرياض؟ | Which dry cleaners pick up formal suits in Riyadh? |
+| /services/shoe-care | وين أنظّف حذاء جلد وشمواه في الرياض؟ | Who cleans mixed leather and suede shoes in Riyadh? |
+| /services/carpet-upholstery-cleaning | كيف أطلب غسيل سجادة عجمية فيها حرير بالرياض؟ | How can I arrange pickup for a Persian silk rug in Riyadh? |
+
 ## قياس الأثر
 
 سجّل تاريخ تفعيل الملف وتاريخ نشر كل منشور. قارن 28 يومًا قبل وبعد باستخدام نقرات الموقع من ملف النشاط، والزيارات حسب الحملة، وعدد المراجعات الجديدة لكل منصة بصورة منفصلة. عند توفر Search Console، تتبّع نقرات وظهور استعلامات الخدمات والأحياء بعد استبعاد صيغ اسم العلامة. سجّل ظهور النطاق ضمن المصادر في إجابات محركات الذكاء الاصطناعي لكل سؤال وتاريخ ولغة بصورة مستقلة عن نتائج بحث الموقع.

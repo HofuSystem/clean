@@ -86,21 +86,33 @@ SQL);
         $search('blankets pickup in Riyadh')->assertSee('/en/services/bedding-blankets#pickup');
         $search('shoes pickup Riyadh')->assertSee('/en/services/shoe-care#pickup');
         $search('تنظيف حذاء بالرياض')->assertSee('/ar/services/shoe-care#pickup');
+        $search('غسيل عباية مطرزة بالرياض')->assertSee('/ar/services/abayas#care-guide')->assertDontSee('خرزة مفكوكة');
+        $search('suit dry cleaning pickup Riyadh')->assertSee('/en/services/dry-cleaning#pickup');
+        $search('leather shoe cleaning Riyadh')->assertSee('/en/services/shoe-care#care-guide');
+        $search('غسيل السجاد العجمي')->assertSee('/ar/services/carpet-upholstery-cleaning#care-guide');
         $search('غسيل بطانيات بجدة')->assertSee('لا توجد نتائج');
         foreach (['ar', 'en'] as $locale) {
             app()->setLocale($locale);
-            foreach (['abayas', 'bedding-blankets', 'carpet-upholstery-cleaning', 'shoe-care'] as $slug) {
+            foreach (['abayas', 'bedding-blankets', 'carpet-upholstery-cleaning', 'shoe-care', 'dry-cleaning'] as $slug) {
                 $data = app(PageController::class)->servicePost(Request::create("/$locale/services/$slug"), $slug)->getData();
                 $html = view('landing.sections.single-service', $data)->render();
                 $this->assertStringContainsString('id="pickup"', $html);
                 $this->assertStringContainsString(e($data['pickupLabel']), $html);
+                if ($slug !== 'bedding-blankets') {
+                    $guide = \App\Support\WebsiteServicePages::careGuide($slug, $locale);
+                    $this->assertSame(1, substr_count($html, 'id="care-guide"'));
+                    $this->assertStringContainsString(e($guide['advice']), $html);
+                    $this->assertStringContainsString(e($guide['example']), $html);
+                } else {
+                    $this->assertStringNotContainsString('id="care-guide"', $html);
+                }
                 if ($slug === 'carpet-upholstery-cleaning') {
                     $this->assertStringContainsString('id="rug-measurement"', $html);
                     $this->assertStringContainsString('#carpet-calculator', $html);
                 } elseif ($slug === 'shoe-care') {
                     $this->assertStringContainsString($locale === 'ar' ? 'موضع البقعة' : 'where the stain is', $html);
                     $this->assertStringContainsString('/riyadh', $html);
-                } else {
+                } elseif ($slug !== 'dry-cleaning') {
                     $this->assertCount(1, $data['carePrices']);
                     $this->assertStringContainsString($slug === 'abayas' ? '23.75' : '49', $html);
                 }
@@ -110,6 +122,8 @@ SQL);
         $this->assertSame([], \App\Support\WebsitePrices::carePrices('bedding-blankets', false));
         DB::table('pages')->where('slug', 'bedding-blankets')->update(['is_active' => false]);
         $search('blankets pickup in Riyadh')->assertDontSee('/services/bedding-blankets');
+        DB::table('pages')->where('slug', 'abayas')->update(['is_active' => false]);
+        $search('embroidered abaya cleaning')->assertDontSee('/services/abayas#care-guide');
     }
 
     public function test_pickup_search_links_only_available_districts_and_preserves_city_boundaries(): void

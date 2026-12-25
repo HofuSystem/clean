@@ -10,6 +10,7 @@ class WebsiteServicePages
     {
         $ar = $lang === 'ar';
         $service = match ($slug) {
+            'dry-cleaning' => $ar ? 'دراي كلين للبدل والملابس الرسمية' : 'Suit dry cleaning',
             'shoe-care' => $ar ? 'تنظيف الأحذية' : 'Shoe cleaning',
             'abayas' => $ar ? 'غسيل العبايات' : 'Abaya cleaning',
             'bedding-blankets' => $ar ? 'غسيل البطانيات والمفارش' : 'Blanket and bedding cleaning',
@@ -21,6 +22,44 @@ class WebsiteServicePages
         return $service === null ? null : ($ar
             ? "$service مع الاستلام والتوصيل في الرياض"
             : "$service with pickup and delivery in Riyadh");
+    }
+
+    /** @return array{title: string, advice: string, example: string}|null */
+    public static function careGuide(string $slug, string $lang): ?array
+    {
+        $ar = $lang === 'ar';
+
+        return match ($slug) {
+            'abayas' => [
+                'title' => $ar ? 'غسيل العبايات المطرّزة في الرياض' : 'Embroidered abaya cleaning in Riyadh',
+                'advice' => $ar
+                    ? 'راجعي بطاقة العناية قبل اختيار الغسيل أو التنظيف الجاف. إذا كانت العباءة مزيّنة بخرز أو أحجار، حدّدي موضع الزينة وأي خيط مفكوك. إذا غابت البطاقة، اسألي عن طريقة العناية قبل تأكيد الطلب.'
+                    : 'Check the care label before choosing washing or dry cleaning. Point out any loose threads and where the beadwork sits. If the label is missing, ask which method is suitable before confirming.',
+                'example' => $ar ? 'على الكمّ الأيمن تطريز يدوي وخرزة مفكوكة قرب الحافة.' : 'The right cuff has hand embroidery and a loose bead near the edge.',
+            ],
+            'dry-cleaning' => [
+                'title' => $ar ? 'دراي كلين للبدل الرسمية في الرياض' : 'Dry cleaning for formal suits in Riyadh',
+                'advice' => $ar
+                    ? 'راجع بطاقة العناية في الجاكيت والبنطال كلًّا على حدة، وأفرغ الجيوب قبل التسليم. إذا كنت تستعد لمناسبة، قارن موعد إعادة البدلة المتاح في التطبيق بموعد المناسبة واترك وقتًا لتجربتها.'
+                    : 'Check the jacket and trouser labels separately and empty the pockets. For an upcoming event, check the return slot in the app and allow time to try the suit on.',
+                'example' => $ar ? 'الجاكيت والبنطال من بدلة واحدة، وعلى ياقة الجاكيت بقعة قهوة.' : 'The jacket and trousers are a matching set. There is a coffee stain on the lapel.',
+            ],
+            'shoe-care' => [
+                'title' => $ar ? 'تنظيف الأحذية الجلدية والشمواه في الرياض' : 'Leather and suede shoe cleaning in Riyadh',
+                'advice' => $ar
+                    ? 'في الأحذية الفاخرة، ميّز بين البقعة والخدش أو تغيّر لون الجلد. إذا كان هدفك إصلاح خدش أو استعادة اللون، اسأل عن إمكان ذلك قبل الطلب. تنظيف الحذاء وحده قد لا يعالج تلف السطح.'
+                    : 'Check whether the mark is a stain, a scratch or fading. If you want a scuff repaired or the colour restored, ask before booking. Cleaning alone may leave surface damage visible.',
+                'example' => $ar ? 'الحذاء جلد أملس ومقدّمته شمواه. توجد بقعة على الفردة اليسرى وخدش قديم على الكعب.' : 'The shoes are smooth leather with suede toes. The left shoe has a stain and an older scratch on the heel.',
+            ],
+            'carpet-upholstery-cleaning' => [
+                'title' => $ar ? 'غسيل السجاد العجمي والحريري في الرياض' : 'Persian and silk rug cleaning in Riyadh',
+                'advice' => $ar
+                    ? 'قد تكون السجادة العجمية من الصوف أو الحرير أو مزيج منهما. راجع بطاقة الخامة، وسجّل الأبعاد وحالة الأطراف. استخدم حاسبة المساحة للتقدير واسأل عن ملاءمة طريقة التنظيف والسعر لقطعتك قبل الاستلام.'
+                    : 'A Persian rug may be wool, silk or a blend. Check the fibre label, measure the rug and note any loose fringe. Use the calculator for an estimate and confirm the method and price for your rug before pickup.',
+                'example' => $ar ? 'السجادة يدوية، وبطاقتها تذكر الصوف والحرير. توجد بقعة قرب الطرف وشراشيب مفكوكة.' : 'The label on this handwoven rug lists wool and silk. There is a stain near the edge and some loose fringe.',
+            ],
+            default => null,
+        };
     }
 
     public static function duration(string $slug, string $lang): ?string
