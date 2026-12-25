@@ -844,9 +844,9 @@
                                                 value="{{ $settings['order_min_price'] ?? null }}">
                                         </div>
                                         <div class="form-group mb-3 col-md-6">
-                                            <label class="" for="free_delivery ">{{ trans('free delivery') }}</label>
-                                            <input type="number" name="free_delivery" class="form-control "
-                                                placeholder="{{ trans('Enter clothes_hours') }} "
+                                            <label for="free_delivery">{{ trans('free delivery') }}</label>
+                                            <input type="number" id="free_delivery" name="free_delivery" step="0.01" class="form-control"
+                                                placeholder="{{ trans('Enter clothes_hours') }}"
                                                 value="{{ $settings['free_delivery'] ?? null }}">
                                         </div>
                                         <div class="form-group mb-3 col-md-6">
