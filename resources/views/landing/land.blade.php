@@ -1415,6 +1415,6 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
     });
   </script>
 
-    <script src="{{ asset('assets/js/site-tracking.js') }}?v=20261215-1" defer></script>
+    <script src="{{ asset('assets/js/site-tracking.js') }}?v=20261226-1" defer></script>
 </body>
 </html>

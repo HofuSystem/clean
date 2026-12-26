@@ -74,7 +74,7 @@
         if (anchor.hasAttribute('data-app-cta') || host === 'cleanstation.app.link' || host === 'play.google.com' || host === 'apps.apple.com') {
             var destination = host === 'play.google.com' ? 'google_play' : host === 'apps.apple.com' ? 'app_store' : 'app_link';
             var eventId = typeof window.cleanTrackingEventId === 'function'
-                ? window.cleanTrackingEventId(anchor)
+                ? window.cleanTrackingEventId(event)
                 : null;
             var clickDetails = {
                 destination: destination,

@@ -1,0 +1,19 @@
+<script>
+(function () {
+  var tid = '{{Const - TikTok Pixel ID}}';
+  var event = '{{Event}}';
+  var eid = '{{JS - Event ID (Deduplicated)}}';
+  if (!tid || !window.ttq || typeof window.ttq.instance !== 'function') return;
+  var pixel = window.ttq.instance(tid);
+  if (event === 'web_b2b_lead_submit') {
+    pixel.track('SubmitForm', {
+      content_name: 'b2b_lead',
+      description: 'b2b_confirmed_' + ('{{DLV - language}}' || 'ar')
+    }, { event_id: eid });
+  } else if (event === 'app_download_click') {
+    pixel.track('ClickButton', {
+      description: 'app_download_' + ('{{DLV - platform}}' || 'smart_link')
+    }, { event_id: eid });
+  }
+})();
+</script>

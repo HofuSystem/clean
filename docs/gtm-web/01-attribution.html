@@ -1,0 +1,110 @@
+<script>
+(function() {
+  // GTM must require ad_storage for this tag. Also respect an explicit site denial.
+  function denied() {
+    var consent = window.cleanStationConsent;
+    return consent && (consent.ad_storage === false || consent.ad_storage === "denied");
+  }
+  if (denied() || window.__csAttributionBridge) return;
+  window.__csAttributionBridge = true;
+  var KEYS = ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','wbraid','gbraid','fbclid','ttclid','ScCid'];
+  var attr = {};
+  var original = new Map();
+  var revoked = false;
+  document.addEventListener('cleanstation:consent-updated', function (event) {
+    if (revoked) return;
+    var state = event.detail || {};
+    if (state.ad_storage !== false && state.ad_storage !== 'denied') return;
+    revoked = true;
+    window.__csAttributionBridge = false;
+    attr = {};
+    try { window.sessionStorage.removeItem('cs_attribution'); } catch (e) {}
+    document.cookie = 'cs_attr=; path=/; max-age=0; SameSite=Lax; Secure';
+    original.forEach(function (value, link) {
+      if (link.getAttribute('href') === value.decorated) link.setAttribute('href', value.href);
+    });
+    original.clear();
+    document.removeEventListener('click', onClick, true);
+  });
+  try {
+    var saved = window.sessionStorage.getItem('cs_attribution');
+    if (saved) attr = JSON.parse(saved) || {};
+  } catch (e) {}
+
+  try {
+    var sp = new URLSearchParams(window.location.search);
+    var updated = false;
+    for (var i = 0; i < KEYS.length; i++) {
+      var k = KEYS[i];
+      var val = sp.get(k);
+      if (val) { attr[k] = val; updated = true; }
+    }
+    if (updated) {
+      attr.landing_page = window.location.pathname;
+      attr.captured_at = new Date().toISOString();
+      window.sessionStorage.setItem('cs_attribution', JSON.stringify(attr));
+      document.cookie = 'cs_attr=' + encodeURIComponent(JSON.stringify(attr)) + '; path=/; max-age=2592000; SameSite=Lax; Secure';
+    }
+  } catch (e) {}
+
+  // Branch Web SDK non-duplicating bridge (uses existing branch-web.js SDK)
+  try {
+    if (window.branch && typeof window.branch.setRequestMetaData === 'function') {
+      if (attr.utm_source) window.branch.setRequestMetaData('$utm_source', attr.utm_source);
+      if (attr.utm_medium) window.branch.setRequestMetaData('$utm_medium', attr.utm_medium);
+      if (attr.utm_campaign) window.branch.setRequestMetaData('$utm_campaign', attr.utm_campaign);
+      if (attr.gclid) window.branch.setRequestMetaData('$gclid', attr.gclid);
+    }
+  } catch (e) {}
+
+  function decorateUrl(rawHref) {
+    try {
+      var u = new URL(rawHref, window.location.href);
+      var host = u.hostname.toLowerCase();
+      if (host === 'cleanstation.app.link' || host === 'cleanstation-alternate.app.link') {
+        if (attr.utm_source && !u.searchParams.has('utm_source')) u.searchParams.set('utm_source', attr.utm_source);
+        if (attr.utm_medium && !u.searchParams.has('utm_medium')) u.searchParams.set('utm_medium', attr.utm_medium);
+        if (attr.utm_campaign && !u.searchParams.has('~campaign')) u.searchParams.set('~campaign', attr.utm_campaign);
+        if (attr.utm_campaign && !u.searchParams.has('utm_campaign')) u.searchParams.set('utm_campaign', attr.utm_campaign);
+        if (attr.utm_term && !u.searchParams.has('utm_term')) u.searchParams.set('utm_term', attr.utm_term);
+        if (attr.utm_content && !u.searchParams.has('utm_content')) u.searchParams.set('utm_content', attr.utm_content);
+        if (attr.gclid && !u.searchParams.has('$gclid')) {
+          u.searchParams.set('$gclid', attr.gclid);
+          if (!u.searchParams.has('gclid')) u.searchParams.set('gclid', attr.gclid);
+        }
+        return u.toString();
+      }
+      if (host === 'play.google.com' && u.pathname.indexOf('/store/apps/details') === 0) {
+        var refParts = [];
+        if (attr.utm_source) refParts.push('utm_source=' + encodeURIComponent(attr.utm_source));
+        if (attr.utm_medium) refParts.push('utm_medium=' + encodeURIComponent(attr.utm_medium));
+        if (attr.utm_campaign) refParts.push('utm_campaign=' + encodeURIComponent(attr.utm_campaign));
+        if (attr.utm_term) refParts.push('utm_term=' + encodeURIComponent(attr.utm_term));
+        if (attr.utm_content) refParts.push('utm_content=' + encodeURIComponent(attr.utm_content));
+        if (attr.gclid) refParts.push('gclid=' + encodeURIComponent(attr.gclid));
+        if (refParts.length && !u.searchParams.has('referrer')) {
+          u.searchParams.set('referrer', refParts.join('&'));
+        }
+        return u.toString();
+      }
+    } catch (e) {}
+    return rawHref;
+  }
+
+  function decorate(link) {
+    if (!link || revoked || denied() || link.hasAttribute('data-app-reviews')) return;
+    var href = link.getAttribute('href');
+    if (!href || !/cleanstation(-alternate)?\.app\.link|play\.google\.com\/store\/apps/i.test(href)) return;
+    var decorated = decorateUrl(href);
+    if (decorated === href) return;
+    original.set(link, {href: link.getAttribute('data-clean-original-href') || href, decorated: decorated});
+    link.setAttribute('href', decorated);
+  }
+  function onClick(ev) {
+    if (ev.target && ev.target.closest) decorate(ev.target.closest('a[href]'));
+  }
+  var links = document.querySelectorAll('a[href]');
+  for (var j = 0; j < links.length; j++) decorate(links[j]);
+  document.addEventListener('click', onClick, true);
+})();
+</script>

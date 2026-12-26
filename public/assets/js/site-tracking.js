@@ -1,13 +1,16 @@
 (function (window, document) {
     'use strict';
+    if (window.cleanSiteTrackingReady) return;
 
     var allowedCampaignParameters = [
         'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term',
         'gclid', 'gbraid', 'wbraid', 'ttclid'
     ];
 
-    function eventId(anchor) {
-        if (anchor && anchor.__cleanTrackingEventId) return anchor.__cleanTrackingEventId;
+    // Branch and dataLayer observe the same DOM event, even for rapid clicks on one link.
+    var eventIds = new WeakMap();
+    function eventId(click) {
+        if (click && eventIds.has(click)) return eventIds.get(click);
 
         var id;
         if (window.crypto && typeof window.crypto.randomUUID === 'function') {
@@ -15,7 +18,7 @@
         } else {
             id = 'web-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
         }
-        if (anchor) anchor.__cleanTrackingEventId = id;
+        if (click) eventIds.set(click, id);
         return id;
     }
     window.cleanTrackingEventId = eventId;
@@ -137,13 +140,13 @@
     }
 
     window.cleanTrack = window.cleanTrack || {};
-    window.cleanTrack.appDownload = function (anchor, position) {
+    window.cleanTrack.appDownload = function (anchor, position, click) {
         window.dataLayer = window.dataLayer || [];
         var store = appStore(anchor);
         var linkPosition = position || anchor.getAttribute('data-placement') || anchor.id || 'unknown';
         window.dataLayer.push({
             event: 'app_download_click',
-            event_id: eventId(anchor),
+            event_id: eventId(click),
             store: store,
             platform: store,
             channel: campaignChannel(anchor),
@@ -151,16 +154,35 @@
             button_location: linkPosition
         });
         decorateBranchLink(anchor);
-        window.setTimeout(function () { delete anchor.__cleanTrackingEventId; }, 0);
+    };
+
+    window.cleanTrack.contact = function (method, click) {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({
+            event: 'contact_click',
+            event_id: eventId(click),
+            contact_method: method || 'unknown'
+        });
     };
 
     applyCampaignConsent(window.cleanStationConsent);
 
     document.addEventListener('click', function (event) {
         var target = event.target;
-        var anchor = target && target.closest ? target.closest('a[data-app-cta]') : null;
-        if (!anchor) return;
-
-        window.cleanTrack.appDownload(anchor);
-    });
+        var anchor = target && target.closest ? target.closest('a[href]') : null;
+        if (!anchor || anchor.hasAttribute('data-app-reviews')) return;
+        var url;
+        try { url = new URL(anchor.href, window.location.href); } catch (_) { return; }
+        if (anchor.hasAttribute('data-app-cta') ||
+            ['cleanstation.app.link', 'cleanstation-alternate.app.link', 'play.google.com', 'apps.apple.com'].indexOf(url.hostname) !== -1) {
+            window.cleanTrack.appDownload(anchor, null, event);
+            return;
+        }
+        var method = anchor.getAttribute('data-contact-method');
+        if (!method && (url.hostname === 'wa.me' || url.hostname === 'api.whatsapp.com')) method = 'whatsapp';
+        if (url.protocol === 'tel:') method = 'phone';
+        if (url.protocol === 'mailto:') method = 'email';
+        if (method) window.cleanTrack.contact(method, event);
+    }, true);
+    window.cleanSiteTrackingReady = true;
 })(window, document);

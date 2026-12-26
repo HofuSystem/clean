@@ -466,7 +466,7 @@
     @if (setting('whatsapp'))
         <a href="https://wa.me/{{ setting('whatsapp') }}" target="_blank" rel="noopener" aria-label="{{ trans('Contact us on WhatsApp') }}" class="floating-wa"
            id="floating-whatsapp-btn"
-           onclick="window.cleanTrack && window.cleanTrack.contact('whatsapp')"><i
+           data-contact-method="whatsapp"><i
                 class="fa-brands fa-whatsapp text-3xl"></i></a>
     @endif
 
@@ -513,31 +513,6 @@
     window.dataLayer = window.dataLayer || [];
 
     window.cleanTrack = {
-        /**
-         * Fire an app_download_click event.
-         * @param {string} platform   - 'ios' | 'android'
-         * @param {string} location   - e.g. 'hero', 'navbar', 'footer'
-         */
-        appDownload: function(platform, location) {
-            dataLayer.push({
-                'event': 'app_download_click',
-                'platform': platform,
-                'button_location': location || 'unknown'
-            });
-            // Mirror to TikTok Pixel
-        },
-
-        /**
-         * Fire a contact_click event.
-         * @param {string} method - 'whatsapp' | 'phone' | 'email'
-         */
-        contact: function(method) {
-            dataLayer.push({
-                'event': 'contact_click',
-                'contact_method': method || 'unknown'
-            });
-        },
-
         /**
          * Push a virtual pageview (for SPA-style navigation if needed).
          * @param {string} path  - e.g. '/faq'
@@ -605,22 +580,19 @@
                 'district_city': district || '',
                 'page_path': window.location.pathname
             });
-        },
-
-        /**
-         * contact_form_confirmed — only after user confirms sending via WhatsApp/form backend.
-         */
-        contactFormConfirmed: function() {
-            dataLayer.push({
-                'event': 'contact_form_confirmed',
-                'page_path': window.location.pathname,
-                'language': document.documentElement.lang || 'ar'
-            });
         }
     };
 
+    @if ($contactEventId = session()->pull('contact_event_id'))
+        window.dataLayer.push({
+            event: 'contact_form_confirmed',
+            event_id: @js($contactEventId),
+            page_path: window.location.pathname,
+            language: document.documentElement.lang || 'ar'
+        });
+    @endif
     </script>
-    <script src="{{ asset('assets/js/site-tracking.js') }}?v=20261215-1" defer></script>
+    <script src="{{ asset('assets/js/site-tracking.js') }}?v=20261226-1" defer></script>
     
     {{-- SweetAlert flash messages: success, error, or validation errors --}}
     @if (session('success_message') || session('success') || session('error') || $errors->any())

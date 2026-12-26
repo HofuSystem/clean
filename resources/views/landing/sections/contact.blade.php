@@ -19,14 +19,14 @@
                                 class="fa-brands fa-whatsapp"></i></div>
                         <div class="text-xl font-bold" dir="ltr"><a href="https://wa.me/{{ setting('whatsapp') }}" target="_blank"
                             id="contact-whatsapp-link"
-                            onclick="window.cleanTrack && window.cleanTrack.contact('whatsapp')">{{ setting('whatsapp') }}</a></div>
+                            data-contact-method="whatsapp">{{ setting('whatsapp') }}</a></div>
                     </div>
                     <div class="flex items-center gap-4">
                         <div class="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center"><i
                                 class="fa-solid fa-envelope"></i></div>
                         <div class="text-xl font-bold"><a href="mailto:{{ setting('email') }}" target="_blank"
                             id="contact-email-link"
-                            onclick="window.cleanTrack && window.cleanTrack.contact('email')">{{ setting('email') }}</a></div>
+                            data-contact-method="email">{{ setting('email') }}</a></div>
                     </div>
                     <div class="flex items-center gap-4">
                         <div class="w-12 h-12 bg-white/10 rounded-full flex items-center justify-center"><i
@@ -72,15 +72,3 @@
         </div>
     </div>
 </section>
-
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-    var contactForm = document.querySelector('form[action="{{ route('contact') }}"]');
-    if (contactForm) {
-        contactForm.addEventListener('submit', function() {
-            // Fires on form submit — real backend POST is triggered after this
-            window.cleanTrack && window.cleanTrack.contactFormConfirmed();
-        });
-    }
-});
-</script>

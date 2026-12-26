@@ -219,7 +219,9 @@ class PageController extends Controller
             DB::beginTransaction();
             $record             = $this->contactRequestsService->storeOrUpdate($request->validated());
             DB::commit();
-            return redirect()->back()->with('success', trans('contact requests saved'));
+            return redirect()->back()
+                ->with('success', trans('contact requests saved'))
+                ->with('contact_event_id', (string) \Illuminate\Support\Str::uuid());
         } catch (\Throwable $e) {     
             DB::rollback();
             report($e);
