@@ -1,0 +1,2572 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "CleanStation Accounting",
+    "version": "1.0.0",
+    "description": "Read-only. All row values are strings or null. Examples are fictional. See README for sync rules."
+  },
+  "servers": [
+    {
+      "url": "https://example.invalid"
+    }
+  ],
+  "security": [
+    {
+      "bearer": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/accounting/orders": {
+      "get": {
+        "summary": "orders",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "reference_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "client_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "company_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "branch_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "city_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "b2b_type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "pay_type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "online_payment_method": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "coupon_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "total_coupon": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "order_price": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "delivery_price": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "total_price": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "total_cost": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "total_provider_invoice": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "paid": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wallet_amount_used": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "points_amount_used": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cash_amount_used": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "card_amount_used": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "cashback": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "has_been_refunded": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "b2b_profit": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "lab_cost": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "washer_cost": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "payment_ref": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "101",
+                      "reference_id": "TEST-101",
+                      "type": null,
+                      "status": "finished",
+                      "client_id": "25",
+                      "company_id": null,
+                      "branch_id": null,
+                      "city_id": null,
+                      "b2b_type": null,
+                      "pay_type": null,
+                      "online_payment_method": null,
+                      "coupon_id": null,
+                      "total_coupon": "0.00",
+                      "order_price": "115.00",
+                      "delivery_price": "0.00",
+                      "total_price": "115.00",
+                      "total_cost": null,
+                      "total_provider_invoice": null,
+                      "paid": "115.00",
+                      "wallet_amount_used": null,
+                      "points_amount_used": null,
+                      "cash_amount_used": null,
+                      "card_amount_used": null,
+                      "cashback": null,
+                      "has_been_refunded": null,
+                      "b2b_profit": null,
+                      "lab_cost": null,
+                      "washer_cost": null,
+                      "payment_ref": null,
+                      "created_at": "2026-01-02 12:00:00",
+                      "updated_at": "2026-01-02 12:00:00",
+                      "deleted_at": null
+                    }
+                  ],
+                  "meta": {
+                    "next_after_id": null,
+                    "checkpoint": 1767344280,
+                    "timezone": "Asia/Riyadh"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/order-items": {
+      "get": {
+        "summary": "order-items",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "product_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "product_price": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "product_cost": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "quantity": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "width": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "height": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wash_type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "final_delete": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "1",
+                      "order_id": "101",
+                      "product_id": "82",
+                      "product_price": "115.00",
+                      "product_cost": null,
+                      "quantity": "1",
+                      "width": null,
+                      "height": null,
+                      "wash_type": null,
+                      "final_delete": null,
+                      "created_at": "2026-01-02 12:00:00",
+                      "updated_at": "2026-01-02 12:00:00",
+                      "deleted_at": null
+                    }
+                  ],
+                  "meta": {
+                    "next_after_id": null,
+                    "checkpoint": 1767344280,
+                    "timezone": "Asia/Riyadh"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/order-adjustments": {
+      "get": {
+        "summary": "order-adjustments",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "adjustment_type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "previous_total": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "final_total": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "value_delta": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/invoices": {
+      "get": {
+        "summary": "invoices",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "invoice_number": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "subtotal": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "vat_amount": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "delivery_price": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "total_coupon": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "total_price": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "filed_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "1",
+                      "order_id": "101",
+                      "invoice_number": "TEST-1",
+                      "type": "B2C",
+                      "subtotal": "115.00",
+                      "vat_amount": "15.00",
+                      "delivery_price": "0.00",
+                      "total_coupon": "0.00",
+                      "total_price": "115.00",
+                      "filed_at": "2026-01-02 12:00:00",
+                      "created_at": "2026-01-02 12:00:00",
+                      "updated_at": "2026-01-02 12:00:00",
+                      "deleted_at": null
+                    }
+                  ],
+                  "meta": {
+                    "next_after_id": null,
+                    "checkpoint": 1767344280,
+                    "timezone": "Asia/Riyadh"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/order-invoices": {
+      "get": {
+        "summary": "order-invoices",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "invoice_num": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/order-transactions": {
+      "get": {
+        "summary": "order-transactions",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "online_payment_method": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "amount": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "payment_ref": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "point_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wallet_transaction_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "1",
+                      "order_id": "101",
+                      "type": "cash",
+                      "online_payment_method": null,
+                      "amount": "115.00",
+                      "payment_ref": null,
+                      "point_id": null,
+                      "wallet_transaction_id": null,
+                      "created_at": "2026-01-02 12:00:00",
+                      "updated_at": "2026-01-02 12:00:00",
+                      "deleted_at": null
+                    }
+                  ],
+                  "meta": {
+                    "next_after_id": null,
+                    "checkpoint": 1767344280,
+                    "timezone": "Asia/Riyadh"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/payment-transactions": {
+      "get": {
+        "summary": "payment-transactions",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "payment_ref": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "for": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "stage": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "gateway": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "attempt_number": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wallet_bucket": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "succeeded_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "amount": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "fee": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "payment_method": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/wallet-transactions": {
+      "get": {
+        "summary": "wallet-transactions",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "package_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "amount": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wallet_before": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wallet_after": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "status": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "payment_ref": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "transaction_type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "wallet_bucket": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "expired_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/points": {
+      "get": {
+        "summary": "points",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "order_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "operation": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "amount": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "expire_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/companies": {
+      "get": {
+        "summary": "companies",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "name_ar": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "name_en": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "is_active": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/contracts": {
+      "get": {
+        "summary": "contracts",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "company_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "client_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "months_count": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "month_fees": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "start_date": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "end_date": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/financials": {
+      "get": {
+        "summary": "financials",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "company_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "user_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reference_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "amount": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "type": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "collection_date": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/purchases": {
+      "get": {
+        "summary": "purchases",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "item_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "provider_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "reference_id": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "value_before_tax": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "tax_value": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "value_after_tax": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "collection_date": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/purchase-items": {
+      "get": {
+        "summary": "purchase-items",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/purchase-providers": {
+      "get": {
+        "summary": "purchase-providers",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "deleted_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/fixed-costs": {
+      "get": {
+        "summary": "fixed-costs",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "name": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "amount": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "frequency": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "date": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting/daily-financial-reports": {
+      "get": {
+        "summary": "daily-financial-reports",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            },
+            "description": "Page size"
+          },
+          {
+            "name": "after_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Previous next_after_id, omit on page one"
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Inclusive Unix seconds. Omit for full history."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "nullable": false
+                          },
+                          "date": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "ad_cost": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "operating_expenses": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "bank_balance": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "created_at": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "updated_at": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "next_after_id": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "checkpoint": {
+                          "type": "integer"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    },
+    "/api/v1/accounting": {
+      "get": {
+        "summary": "Resource catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Read only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "resources": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "timezone": "Asia/Riyadh",
+                  "resources": {
+                    "orders": [
+                      "id",
+                      "reference_id",
+                      "type",
+                      "status",
+                      "client_id",
+                      "company_id",
+                      "branch_id",
+                      "city_id",
+                      "b2b_type",
+                      "pay_type",
+                      "online_payment_method",
+                      "coupon_id",
+                      "total_coupon",
+                      "order_price",
+                      "delivery_price",
+                      "total_price",
+                      "total_cost",
+                      "total_provider_invoice",
+                      "paid",
+                      "wallet_amount_used",
+                      "points_amount_used",
+                      "cash_amount_used",
+                      "card_amount_used",
+                      "cashback",
+                      "has_been_refunded",
+                      "b2b_profit",
+                      "lab_cost",
+                      "washer_cost",
+                      "payment_ref",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "order-items": [
+                      "id",
+                      "order_id",
+                      "product_id",
+                      "product_price",
+                      "product_cost",
+                      "quantity",
+                      "width",
+                      "height",
+                      "wash_type",
+                      "final_delete",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "order-adjustments": [
+                      "id",
+                      "order_id",
+                      "adjustment_type",
+                      "previous_total",
+                      "final_total",
+                      "value_delta",
+                      "created_at",
+                      "updated_at"
+                    ],
+                    "invoices": [
+                      "id",
+                      "order_id",
+                      "invoice_number",
+                      "type",
+                      "subtotal",
+                      "vat_amount",
+                      "delivery_price",
+                      "total_coupon",
+                      "total_price",
+                      "filed_at",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "order-invoices": [
+                      "id",
+                      "invoice_num",
+                      "order_id",
+                      "user_id",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "order-transactions": [
+                      "id",
+                      "order_id",
+                      "type",
+                      "online_payment_method",
+                      "amount",
+                      "payment_ref",
+                      "point_id",
+                      "wallet_transaction_id",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "payment-transactions": [
+                      "id",
+                      "order_id",
+                      "user_id",
+                      "payment_ref",
+                      "for",
+                      "stage",
+                      "gateway",
+                      "attempt_number",
+                      "wallet_bucket",
+                      "status",
+                      "succeeded_at",
+                      "amount",
+                      "fee",
+                      "payment_method",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "wallet-transactions": [
+                      "id",
+                      "user_id",
+                      "order_id",
+                      "package_id",
+                      "type",
+                      "amount",
+                      "wallet_before",
+                      "wallet_after",
+                      "status",
+                      "payment_ref",
+                      "transaction_type",
+                      "wallet_bucket",
+                      "expired_at",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "points": [
+                      "id",
+                      "user_id",
+                      "order_id",
+                      "operation",
+                      "amount",
+                      "expire_at",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "companies": [
+                      "id",
+                      "name_ar",
+                      "name_en",
+                      "is_active",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "contracts": [
+                      "id",
+                      "company_id",
+                      "client_id",
+                      "months_count",
+                      "month_fees",
+                      "start_date",
+                      "end_date",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "financials": [
+                      "id",
+                      "company_id",
+                      "user_id",
+                      "reference_id",
+                      "amount",
+                      "type",
+                      "collection_date",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "purchases": [
+                      "id",
+                      "item_id",
+                      "provider_id",
+                      "reference_id",
+                      "value_before_tax",
+                      "tax_value",
+                      "value_after_tax",
+                      "collection_date",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "purchase-items": [
+                      "id",
+                      "name",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "purchase-providers": [
+                      "id",
+                      "name",
+                      "created_at",
+                      "updated_at",
+                      "deleted_at"
+                    ],
+                    "fixed-costs": [
+                      "id",
+                      "name",
+                      "amount",
+                      "frequency",
+                      "date",
+                      "created_at",
+                      "updated_at"
+                    ],
+                    "daily-financial-reports": [
+                      "id",
+                      "date",
+                      "ad_cost",
+                      "operating_expenses",
+                      "bank_balance",
+                      "created_at",
+                      "updated_at"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials or insecure transport"
+          },
+          "422": {
+            "description": "Unsupported query"
+          },
+          "429": {
+            "description": "Retry after rate limit"
+          }
+        }
+      }
+    }
+  }
+}

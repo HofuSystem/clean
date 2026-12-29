@@ -23,6 +23,7 @@ Read this index first, then one relevant reference. Refresh changed areas using 
 | Public website, CMS, SEO and sharing | [WEBSITE.md](WEBSITE.md) |
 | Products, variants, categories and prices | `packages/core/products/src`, `packages/core/categories/src` |
 | Wallet, payment gateway and financial records | `packages/core/wallet/src`, `packages/core/payment-gateways/src`, `packages/core/financials/src` |
+| Read-only accounting integration | [ACCOUNTING.md](ACCOUNTING.md) |
 | Users, roles, addresses, cities and districts | `packages/core/users/src`, `packages/core/info/src` |
 | Notifications and tracking | `packages/core/notification/src`, order observers and analytics services |
 | Shared settings, media and caching | `packages/core/settings/src`, `packages/core/media-center/src`, `packages/core/cache/src` |

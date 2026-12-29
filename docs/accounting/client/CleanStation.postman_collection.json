@@ -1,0 +1,421 @@
+{
+  "info": {
+    "name": "CleanStation Accounting v1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accounting_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://example.invalid/api/v1/accounting"
+    },
+    {
+      "key": "since",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "Catalog",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}"
+      },
+      "response": [
+        {
+          "name": "Synthetic example",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"timezone\": \"Asia/Riyadh\",\n  \"resources\": {\n    \"orders\": [\n      \"id\",\n      \"reference_id\",\n      \"type\",\n      \"status\",\n      \"client_id\",\n      \"company_id\",\n      \"branch_id\",\n      \"city_id\",\n      \"b2b_type\",\n      \"pay_type\",\n      \"online_payment_method\",\n      \"coupon_id\",\n      \"total_coupon\",\n      \"order_price\",\n      \"delivery_price\",\n      \"total_price\",\n      \"total_cost\",\n      \"total_provider_invoice\",\n      \"paid\",\n      \"wallet_amount_used\",\n      \"points_amount_used\",\n      \"cash_amount_used\",\n      \"card_amount_used\",\n      \"cashback\",\n      \"has_been_refunded\",\n      \"b2b_profit\",\n      \"lab_cost\",\n      \"washer_cost\",\n      \"payment_ref\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"order-items\": [\n      \"id\",\n      \"order_id\",\n      \"product_id\",\n      \"product_price\",\n      \"product_cost\",\n      \"quantity\",\n      \"width\",\n      \"height\",\n      \"wash_type\",\n      \"final_delete\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"order-adjustments\": [\n      \"id\",\n      \"order_id\",\n      \"adjustment_type\",\n      \"previous_total\",\n      \"final_total\",\n      \"value_delta\",\n      \"created_at\",\n      \"updated_at\"\n    ],\n    \"invoices\": [\n      \"id\",\n      \"order_id\",\n      \"invoice_number\",\n      \"type\",\n      \"subtotal\",\n      \"vat_amount\",\n      \"delivery_price\",\n      \"total_coupon\",\n      \"total_price\",\n      \"filed_at\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"order-invoices\": [\n      \"id\",\n      \"invoice_num\",\n      \"order_id\",\n      \"user_id\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"order-transactions\": [\n      \"id\",\n      \"order_id\",\n      \"type\",\n      \"online_payment_method\",\n      \"amount\",\n      \"payment_ref\",\n      \"point_id\",\n      \"wallet_transaction_id\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"payment-transactions\": [\n      \"id\",\n      \"order_id\",\n      \"user_id\",\n      \"payment_ref\",\n      \"for\",\n      \"stage\",\n      \"gateway\",\n      \"attempt_number\",\n      \"wallet_bucket\",\n      \"status\",\n      \"succeeded_at\",\n      \"amount\",\n      \"fee\",\n      \"payment_method\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"wallet-transactions\": [\n      \"id\",\n      \"user_id\",\n      \"order_id\",\n      \"package_id\",\n      \"type\",\n      \"amount\",\n      \"wallet_before\",\n      \"wallet_after\",\n      \"status\",\n      \"payment_ref\",\n      \"transaction_type\",\n      \"wallet_bucket\",\n      \"expired_at\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"points\": [\n      \"id\",\n      \"user_id\",\n      \"order_id\",\n      \"operation\",\n      \"amount\",\n      \"expire_at\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"companies\": [\n      \"id\",\n      \"name_ar\",\n      \"name_en\",\n      \"is_active\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"contracts\": [\n      \"id\",\n      \"company_id\",\n      \"client_id\",\n      \"months_count\",\n      \"month_fees\",\n      \"start_date\",\n      \"end_date\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"financials\": [\n      \"id\",\n      \"company_id\",\n      \"user_id\",\n      \"reference_id\",\n      \"amount\",\n      \"type\",\n      \"collection_date\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"purchases\": [\n      \"id\",\n      \"item_id\",\n      \"provider_id\",\n      \"reference_id\",\n      \"value_before_tax\",\n      \"tax_value\",\n      \"value_after_tax\",\n      \"collection_date\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"purchase-items\": [\n      \"id\",\n      \"name\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"purchase-providers\": [\n      \"id\",\n      \"name\",\n      \"created_at\",\n      \"updated_at\",\n      \"deleted_at\"\n    ],\n    \"fixed-costs\": [\n      \"id\",\n      \"name\",\n      \"amount\",\n      \"frequency\",\n      \"date\",\n      \"created_at\",\n      \"updated_at\"\n    ],\n    \"daily-financial-reports\": [\n      \"id\",\n      \"date\",\n      \"ad_cost\",\n      \"operating_expenses\",\n      \"bank_balance\",\n      \"created_at\",\n      \"updated_at\"\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "orders",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/orders"
+      },
+      "response": [
+        {
+          "name": "Synthetic example",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/orders"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"id\": \"101\",\n      \"reference_id\": \"TEST-101\",\n      \"type\": null,\n      \"status\": \"finished\",\n      \"client_id\": \"25\",\n      \"company_id\": null,\n      \"branch_id\": null,\n      \"city_id\": null,\n      \"b2b_type\": null,\n      \"pay_type\": null,\n      \"online_payment_method\": null,\n      \"coupon_id\": null,\n      \"total_coupon\": \"0.00\",\n      \"order_price\": \"115.00\",\n      \"delivery_price\": \"0.00\",\n      \"total_price\": \"115.00\",\n      \"total_cost\": null,\n      \"total_provider_invoice\": null,\n      \"paid\": \"115.00\",\n      \"wallet_amount_used\": null,\n      \"points_amount_used\": null,\n      \"cash_amount_used\": null,\n      \"card_amount_used\": null,\n      \"cashback\": null,\n      \"has_been_refunded\": null,\n      \"b2b_profit\": null,\n      \"lab_cost\": null,\n      \"washer_cost\": null,\n      \"payment_ref\": null,\n      \"created_at\": \"2026-01-02 12:00:00\",\n      \"updated_at\": \"2026-01-02 12:00:00\",\n      \"deleted_at\": null\n    }\n  ],\n  \"meta\": {\n    \"next_after_id\": null,\n    \"checkpoint\": 1767344280,\n    \"timezone\": \"Asia/Riyadh\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "order-items",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/order-items"
+      },
+      "response": [
+        {
+          "name": "Synthetic example",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/order-items"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"order_id\": \"101\",\n      \"product_id\": \"82\",\n      \"product_price\": \"115.00\",\n      \"product_cost\": null,\n      \"quantity\": \"1\",\n      \"width\": null,\n      \"height\": null,\n      \"wash_type\": null,\n      \"final_delete\": null,\n      \"created_at\": \"2026-01-02 12:00:00\",\n      \"updated_at\": \"2026-01-02 12:00:00\",\n      \"deleted_at\": null\n    }\n  ],\n  \"meta\": {\n    \"next_after_id\": null,\n    \"checkpoint\": 1767344280,\n    \"timezone\": \"Asia/Riyadh\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "order-adjustments",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/order-adjustments"
+      },
+      "response": []
+    },
+    {
+      "name": "invoices",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/invoices"
+      },
+      "response": [
+        {
+          "name": "Synthetic example",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/invoices"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"order_id\": \"101\",\n      \"invoice_number\": \"TEST-1\",\n      \"type\": \"B2C\",\n      \"subtotal\": \"115.00\",\n      \"vat_amount\": \"15.00\",\n      \"delivery_price\": \"0.00\",\n      \"total_coupon\": \"0.00\",\n      \"total_price\": \"115.00\",\n      \"filed_at\": \"2026-01-02 12:00:00\",\n      \"created_at\": \"2026-01-02 12:00:00\",\n      \"updated_at\": \"2026-01-02 12:00:00\",\n      \"deleted_at\": null\n    }\n  ],\n  \"meta\": {\n    \"next_after_id\": null,\n    \"checkpoint\": 1767344280,\n    \"timezone\": \"Asia/Riyadh\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "order-invoices",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/order-invoices"
+      },
+      "response": []
+    },
+    {
+      "name": "order-transactions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/order-transactions"
+      },
+      "response": [
+        {
+          "name": "Synthetic example",
+          "originalRequest": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/order-transactions"
+          },
+          "status": "OK",
+          "code": 200,
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"data\": [\n    {\n      \"id\": \"1\",\n      \"order_id\": \"101\",\n      \"type\": \"cash\",\n      \"online_payment_method\": null,\n      \"amount\": \"115.00\",\n      \"payment_ref\": null,\n      \"point_id\": null,\n      \"wallet_transaction_id\": null,\n      \"created_at\": \"2026-01-02 12:00:00\",\n      \"updated_at\": \"2026-01-02 12:00:00\",\n      \"deleted_at\": null\n    }\n  ],\n  \"meta\": {\n    \"next_after_id\": null,\n    \"checkpoint\": 1767344280,\n    \"timezone\": \"Asia/Riyadh\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "name": "payment-transactions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/payment-transactions"
+      },
+      "response": []
+    },
+    {
+      "name": "wallet-transactions",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/wallet-transactions"
+      },
+      "response": []
+    },
+    {
+      "name": "points",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/points"
+      },
+      "response": []
+    },
+    {
+      "name": "companies",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/companies"
+      },
+      "response": []
+    },
+    {
+      "name": "contracts",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/contracts"
+      },
+      "response": []
+    },
+    {
+      "name": "financials",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/financials"
+      },
+      "response": []
+    },
+    {
+      "name": "purchases",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/purchases"
+      },
+      "response": []
+    },
+    {
+      "name": "purchase-items",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/purchase-items"
+      },
+      "response": []
+    },
+    {
+      "name": "purchase-providers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/purchase-providers"
+      },
+      "response": []
+    },
+    {
+      "name": "fixed-costs",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/fixed-costs"
+      },
+      "response": []
+    },
+    {
+      "name": "daily-financial-reports",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/daily-financial-reports"
+      },
+      "response": []
+    },
+    {
+      "name": "Invoices • first page",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/invoices?limit=100&after_id=0"
+      }
+    },
+    {
+      "name": "Invoices • changes",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{base_url}}/invoices?since={{since}}&limit=100"
+      }
+    }
+  ]
+}
