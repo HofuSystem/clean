@@ -92,16 +92,27 @@ final class AccountingApiTest extends IsolatedAuditTestCase
                 }
             }
         }
-        DB::table('wallet_transactions')->insert(['id' => 4, 'user_id' => 42]);
+        DB::table('wallet_transactions')->insert(['id' => 4, 'user_id' => 42, 'transaction_id' => 'wallet-test']);
+        DB::table('payment_transactions')->insert(['id' => 4, 'user_id' => 43, 'transaction_id' => 'payment-test']);
         DB::table('points')->insert(['id' => 5, 'user_id' => 43]);
         DB::table('order_transactions')->insert(['id' => 6, 'wallet_transaction_id' => 4]);
         DB::table('order_transactions')->insert(['id' => 7, 'point_id' => 5]);
-        DB::table('payment_transactions')->insert(['id' => 2, 'transaction_id' => 'test-ref']);
+        foreach (['order_transactions', 'payment_transactions', 'wallet_transactions'] as $table) {
+            foreach (['test-ref', 'wallet-test', 'payment-test'] as $index => $reference) {
+                DB::table($table)->insert(['id' => 20 + $index, 'transaction_id' => $reference, 'updated_at' => now()]);
+            }
+            DB::table($table)->insert(['id' => 30, 'transaction_id' => 'normal', 'updated_at' => now()]);
+        }
         DB::table('invoices')->insert(['id' => 3, 'order_id' => 2]);
         foreach (array_keys($catalog) as $resource) {
             foreach (['', '?since=0'] as $suffix) {
                 $rows = $this->getJson(self::ROOT.'/'.$resource.$suffix)->assertOk()->json('data');
-                $this->assertSame($resource === 'orders' ? ['8', '9'] : ['8'], array_column($rows, 'id'), $resource);
+                $expected = match ($resource) {
+                    'orders' => ['8', '9'],
+                    'order-transactions', 'payment-transactions', 'wallet-transactions' => ['8', '30'],
+                    default => ['8'],
+                };
+                $this->assertSame($expected, array_column($rows, 'id'), $resource);
             }
         }
         $this->getJson(self::ROOT.'/orders?limit=1')->assertJsonPath('meta.next_after_id', '8');

@@ -56,12 +56,19 @@ final class AccountingAccountFilter
         }
         if (in_array($table, ['payment_transactions', 'wallet_transactions', 'order_transactions'], true)) {
             // Older payment attempts may only share a checkout reference.
-            $refs = (clone $orders)->select('transaction_id')->where('transaction_id', '<>', '');
-            $refs->unionAll(DB::table('payment_transactions')->select('transaction_id')
-                ->whereIn('user_id', $ids)->where('transaction_id', '<>', ''));
-            $refs->unionAll(DB::table('wallet_transactions')->select('transaction_id')
-                ->whereIn('user_id', $ids)->where('transaction_id', '<>', ''));
-            self::exclude($query, 'transaction_id', $refs);
+            // Legacy tables can have different collations. Compare each source separately
+            // with the same explicit collation, without altering stored payment IDs.
+            $reference = in_array($query->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)
+                ? DB::raw('CONVERT(transaction_id USING utf8mb4) COLLATE utf8mb4_unicode_ci')
+                : 'transaction_id';
+            foreach ([
+                clone $orders,
+                DB::table('payment_transactions')->whereIn('user_id', $ids),
+                DB::table('wallet_transactions')->whereIn('user_id', $ids),
+            ] as $source) {
+                $refs = $source->select($reference)->where('transaction_id', '<>', '');
+                self::exclude($query, 'transaction_id', $refs);
+            }
         }
     }
 
