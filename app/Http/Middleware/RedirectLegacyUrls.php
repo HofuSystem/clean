@@ -55,6 +55,20 @@ class RedirectLegacyUrls
             $modified = true;
         }
         
+        if ($read && in_array($request->getHost(), ['cleanstation.app', 'www.cleanstation.app'], true)
+            && preg_match('#^(?:(ar|en)/)?(blog|(?:services|locations/riyadh)/(?:car-wash|mobile-car-wash|home-cleaning|house-cleaning))$#i', $newPath, $match)) {
+            $locale = strtolower($match[1] ?: 'ar');
+            $destination = match (strtolower($match[2])) {
+                'blog' => 'blogs',
+                'services/home-cleaning', 'services/house-cleaning',
+                'locations/riyadh/home-cleaning', 'locations/riyadh/house-cleaning' => 'services/carpet-upholstery-cleaning',
+                default => 'services/wash-and-iron',
+            };
+            $query = (string) $request->server->get('QUERY_STRING', '');
+
+            return redirect()->away("https://cleanstation.app/$locale/$destination".($query !== '' ? '?'.$query : ''), 301);
+        }
+
         // 3. Legacy map from the brief
         $legacyMap = [
             'land' => 'ar',

@@ -1,0 +1,32 @@
+// GTM web Tag Template > Code. Use only when this is the sole default provider.
+const setDefaultConsentState = require('setDefaultConsentState');
+const gtagSet = require('gtagSet');
+
+setDefaultConsentState({
+  region: [
+    'AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IS',
+    'IE','IT','LV','LI','LT','LU','MT','NL','NO','PL','PT','RO','SK','SI',
+    'ES','SE','GB'
+  ],
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  analytics_storage: 'denied',
+  functionality_storage: 'granted',
+  security_storage: 'granted',
+  wait_for_update: 500
+});
+
+// Existing global fallback, not an indication of the visitor's choice.
+setDefaultConsentState({
+  ad_storage: 'granted',
+  ad_user_data: 'granted',
+  ad_personalization: 'granted',
+  analytics_storage: 'granted',
+  functionality_storage: 'granted',
+  security_storage: 'granted'
+});
+
+gtagSet('url_passthrough', true);
+gtagSet('ads_data_redaction', true);
+data.gtmOnSuccess();

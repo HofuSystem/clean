@@ -4,6 +4,20 @@ import vm from 'node:vm';
 import fs from 'node:fs';
 const read = path => fs.readFileSync(path, 'utf8');
 const site = read('public/assets/js/site-tracking.js');
+test('repeated GTM partial loads one container and emits one start event', () => {
+    const code = read('resources/views/layouts/partials/gtm.blade.php').split('<script>')[1].split('</script>')[0];
+    const scripts = [];
+    const context = {window: {}, document: {
+        querySelector: selector => scripts.find(script => selector.includes('[src="' + script.src + '"]')),
+        createElement: () => ({}),
+        getElementsByTagName: () => [{parentNode: {insertBefore: script => scripts.push(script)}}],
+    }};
+    vm.runInNewContext(code, context);
+    vm.runInNewContext(code, context);
+    assert.deepEqual(scripts.map(script => script.src), ['https://www.googletagmanager.com/gtm.js?id=GTM-WQTQ9CV']);
+    assert.equal(context.window.dataLayer.length, 1);
+    assert.equal(context.window.dataLayer[0].event, 'gtm.js');
+});
 const tag = read('docs/gtm-web/01-attribution.html').replace(/<\/?script>/g, '');
 
 function setup(consent = 'denied') {

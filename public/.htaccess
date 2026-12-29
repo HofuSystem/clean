@@ -25,9 +25,9 @@
 
     <IfModule mod_deflate.c>
         AddOutputFilterByType DEFLATE text/css text/javascript application/javascript image/svg+xml
-        # Match the original public homepage request across Laravel's index.php rewrite.
-        <If "%{THE_REQUEST} =~ m#^GET /(ar|en) HTTP/#">
-            AddOutputFilterByType DEFLATE text/html
+        # Only public pages and sitemaps, including campaign URLs, across the index.php rewrite.
+        <If "%{THE_REQUEST} =~ m#^GET /(?:(?:ar|en)(?:/(?:services|pricing|riyadh|blogs|b2b|why-us|faq|app-features|contact-us|gifts|privacy|terms)(?:/[^? ]*)?)?|sitemap(?:-pages|-blog|-districts)?\.xml)(?:\?[^ ]*)? HTTP/#">
+            AddOutputFilterByType DEFLATE text/html application/xml text/xml
         </If>
     </IfModule>
 
