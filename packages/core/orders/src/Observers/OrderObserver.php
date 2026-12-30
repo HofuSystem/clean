@@ -27,7 +27,9 @@ class OrderObserver
      */
     public function created(Order $order)
     {
-        app(\Core\Orders\Services\CartFollowUpsService::class)->checkAndMarkAsSale($order);
+        if ($order->type !== 'nano') {
+            app(\Core\Orders\Services\CartFollowUpsService::class)->checkAndMarkAsSale($order);
+        }
     }
 
     /**

@@ -6,6 +6,7 @@
     <div class="container-fluid flex-grow-1 container-p-y admin-orders-list">
 
         <div id="kt_toolbar_container" class="container-fluid d-flex flex-stack">
+            <a class="btn btn-primary mb-3" href="{{ route('dashboard.nano.index') }}">طلبات النانو</a>
             <!--begin::Page title-->
             <div data-kt-swapper="true" data-kt-swapper-mode="prepend"
                 data-kt-swapper-parent="{default: '#kt_content_container', 'lg': '#kt_toolbar_container'}"

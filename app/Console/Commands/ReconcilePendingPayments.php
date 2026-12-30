@@ -39,6 +39,8 @@ class ReconcilePendingPayments extends Command
                     $failed++;
                 } elseif ($controller->reconcileConfirmedPayment($row, $result)) {
                     $settled++;
+                } elseif ($row->for === 'nano_payment') {
+                    $controller->reconcileClosedNanoInvoice($row, $result);
                 }
             } catch (Throwable $exception) {
                 $failed++;

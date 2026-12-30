@@ -188,6 +188,7 @@
                                     id="order_type">
 
                                     <option value="">{{ trans('select order Type') }}</option>
+                                    <option value="nano" @selected(($item->order_type ?? '') === 'nano')>النانو / Nano</option>
                                     <option value="clothes" @selected(isset($item) and $item->order_type == 'clothes')>{{ trans('clothes') }}</option>
                                     <option value="sales" @selected(isset($item) and $item->order_type == 'sales')>{{ trans('sales') }}</option>
                                     <option value="services" @selected(isset($item) and $item->order_type == 'services')>{{ trans('services') }}</option>

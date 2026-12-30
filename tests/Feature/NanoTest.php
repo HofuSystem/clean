@@ -1,0 +1,427 @@
+<?php
+
+namespace Tests\Feature;
+
+use Core\Financials\Services\InvoiceService;
+use Core\Orders\Controllers\Dashboard\NanoController;
+use Core\Orders\Services\NanoCatalog;
+use Core\Orders\Services\NanoCheckout;
+use Core\Orders\Services\NanoWorkflow;
+use Core\Orders\Services\OrderLoyaltyService;
+use Core\Orders\Services\OrdersService;
+use Core\PaymentGateways\Controllers\FrontEnd\PaymentGatewayController;
+use Core\PaymentGateways\Models\PaymentTransaction;
+use Core\PaymentGateways\Services\MyFatoorahService;
+use Core\Settings\Services\SettingsService;
+use Core\Users\Models\User;
+use Core\Wallet\Services\WalletTransactionsService;
+use Database\Seeders\NanoSeeder;
+use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\Support\ViewErrorBag;
+use Illuminate\Validation\ValidationException;
+use Tests\Support\IsolatedAuditTestCase;
+
+class NanoTest extends IsolatedAuditTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['activitylog.enabled' => false]);
+        DB::statement('PRAGMA foreign_keys = OFF');
+        foreach (['categories' => ['categories', 'prices'], 'products' => ['products'], 'orders' => ['orders', 'order_items', 'order_representatives', 'order_transactions', 'analytics_outbox', 'order_analytics_contexts'], 'payment-gateways' => ['payment_transactions']] as $package => $tables) {
+            foreach ($tables as $table) {
+                (require glob(base_path("packages/core/$package/src/database/migrations/*_create_{$table}_table.php"))[0])->up();
+            }
+        }
+        (require glob(base_path('packages/core/orders/src/database/migrations/*_create_checkout_events_table.php'))[0])->up();
+        (require base_path('packages/core/orders/src/database/migrations/2026_12_30_120000_add_nano_orders.php'))->up();
+        (require base_path('packages/core/orders/src/database/migrations/2026_10_21_100000_add_locked_at_to_analytics_outbox.php'))->up();
+        foreach ([
+            'city_translations' => 'name, city_id, locale', 'users' => 'fullname,default_language,wallet,points_balance',
+            'addresses' => 'user_id, city_id,district_id,lat,lng', 'notifications' => 'types,"for",for_data,payload,title,body,order_id,sender_id',
+            'order_histories' => 'order_id, action_type, notes, changed_by, old_value, new_value',
+            'wallet_transactions' => 'order_id,type,status,wallet_bucket,amount,user_id,transaction_type,wallet_before,wallet_after,added_by_id,transaction_id',
+            'points' => 'title,operation,amount,user_id,order_id,creator_id',
+            'coupons' => 'code,order_type,status,applying,type,value,all_products,all_users,max_use_per_user,max_use,order_minimum,order_maximum,start_at,end_at,payment_method,max_value',
+            'coupon_translations' => 'locale,title,coupon_id',
+            'coupons_products' => 'coupon_id,product_id', 'coupons_categories' => 'coupon_id,category_id',
+            'coupons_users' => 'coupon_id,user_id', 'coupons_roles' => 'coupon_id,role_id',
+            'roles' => 'name', 'model_has_roles' => 'model_type,model_id,role_id',
+        ] as $table => $fields) {
+            DB::statement("create table $table(id integer primary key,$fields,created_at,updated_at,deleted_at)");
+        }
+        foreach ([
+            'orders' => 'city_id district_id total_coupon points_used points_amount points_amount_used card_amount_used cash_amount_used has_been_refunded hide_payment_option online_payment_method',
+            'order_items' => 'width height product_cost final_delete is_delivered', 'order_representatives' => 'to_time address_id',
+            'order_transactions' => 'online_payment_method notes', 'payment_transactions' => 'stage gateway attempt_number wallet_bucket order_id succeeded_at failure_reason',
+        ] as $table => $fields) {
+            foreach (explode(' ', $fields) as $field) {
+                if (! \Schema::hasColumn($table, $field)) {
+                    DB::statement("alter table $table add column $field");
+                }
+            }
+        }
+        Event::fake(['eloquent.created: Core\Notification\Models\Notification', 'eloquent.created: Core\Orders\Models\OrderRepresentative']);
+        DB::table('city_translations')->insert(['name' => 'الرياض', 'city_id' => 1, 'locale' => 'ar']);
+        DB::table('users')->insert(['fullname' => 'test']);
+        DB::table('addresses')->insert(['user_id' => 1, 'city_id' => 1, 'district_id' => 123]);
+        (new NanoSeeder)->run();
+    }
+
+    public function test_legacy_order_list_filters_joined_tables_without_exposing_nano(): void
+    {
+        DB::table('orders')->insert([
+            ['type' => 'clothes', 'reference_id' => 'L1', 'order_price' => 10],
+            ['type' => 'nano', 'reference_id' => 'N1', 'order_price' => 0],
+        ]);
+        request()->merge(['filters' => ['cancel_testing' => 1, 'type' => 'nano']]);
+        $table = app(OrdersService::class)->dataTable(1);
+        $this->assertSame(1, $table['recordsTotal']);
+        $this->assertSame(0, $table['recordsFiltered']);
+    }
+
+    public function test_app_settings_remain_available_before_migration_and_after_seed(): void
+    {
+        DB::statement('create table settings ("key" text, value text)');
+        $this->withoutMiddleware();
+        $seeded = $this->getJson('/api/app_settings')->assertOk()->assertJsonPath('data.nano_tab', false)->json('data');
+        (require base_path('packages/core/orders/src/database/migrations/2026_12_30_120000_add_nano_orders.php'))->down();
+        $legacy = $this->getJson('/api/app_settings')->assertOk()->assertJsonPath('data.nano_tab', false)->json('data');
+        unset($legacy['nano_allowed_payment_methods'], $seeded['nano_allowed_payment_methods']);
+        $this->assertSame($legacy, $seeded);
+    }
+
+    public function test_dashboard_can_edit_prices_and_schedules_without_reseeding(): void
+    {
+        $this->withoutMiddleware();
+        $this->actingAs(User::findOrFail(1));
+        DB::statement('create table cities(id integer primary key)');
+        DB::table('cities')->insert(['id' => 1]);
+        $catalog = app(NanoCatalog::class);
+        $config = $catalog->settings();
+        $schedule = [];
+        foreach ($config['services'] as $key => $service) {
+            $schedule[$key] = ['slots' => '12:00-13:00', 'days' => [0, 1, 2]];
+        }
+        $this->post(route('dashboard.nano.save'), [
+            'enabled' => 1, 'cities' => [1], 'methods' => ['card'], 'ar' => 'تواصل', 'en' => 'Contact',
+            'schedule' => $schedule, 'max_photos' => 2,
+        ])->assertRedirect();
+        $this->post(route('dashboard.nano.catalog', 'carpet'), [
+            'kind' => 'product', 'ar' => 'يدوي', 'en' => 'Handmade', 'price' => 130, 'status' => 'active', 'city_prices' => [1 => 150],
+        ])->assertRedirect();
+        (new NanoSeeder)->run();
+        $config = $catalog->settings();
+        $this->assertTrue($config['enabled']);
+        $this->assertSame(['12:00-13:00'], $config['services']['thermal']['slots']);
+        $this->assertEquals(150, collect($catalog->services($config, false, 1)['carpet']['products'])->firstWhere('en', 'Handmade')['price']);
+    }
+
+    public function test_catalog_and_measurements(): void
+    {
+        $catalog = app(NanoCatalog::class);
+        $config = $catalog->settings();
+        $this->assertFalse($config['enabled']);
+        $this->assertSame([1], $config['cities']);
+        $services = $catalog->services($config);
+        $this->assertCount(4, $services);
+        $id = $services['carpet']['products'][0]['id'];
+        DB::table('products')->whereId($id)->update(['price' => 100]);
+        (new NanoSeeder)->run();
+        $lines = $catalog->lines($catalog->services($config)['carpet'], [['product_id' => $id, 'width' => 1.5, 'height' => 3]]);
+        $this->assertEquals(450, $lines[0]['total']);
+        foreach (['thermal', 'marble'] as $key) {
+            $item = ['product_id' => $services[$key]['products'][0]['id'], 'quantity' => 10];
+            $this->assertNull($catalog->lines($services[$key], [$item])[0]['total']);
+            $this->assertEquals(375, $catalog->lines($services[$key], [$item + ['unit_price' => 150, 'area' => 2.5]], true)[0]['total']);
+        }
+    }
+
+    public function test_client_routes_validate_city_consent_and_keep_marketing_metadata(): void
+    {
+        $this->withoutMiddleware();
+        $this->actingAs(User::findOrFail(1));
+        $catalog = app(NanoCatalog::class);
+        $config = $catalog->settings();
+        $this->getJson('/api/client/nano/home')->assertOk()->assertJsonPath('data.enabled', false);
+        $config['enabled'] = true;
+        DB::table('nano_settings')->update(['config' => json_encode($config)]);
+        DB::table('addresses')->insert(['user_id' => 1, 'city_id' => 2]);
+        $this->getJson('/api/client/nano/slots?service=carpet&address_id=2')->assertStatus(422);
+        $slot = $this->getJson('/api/client/nano/slots?service=carpet&address_id=1')->assertOk()->json('data.0');
+        $product = $catalog->services($config)['carpet']['products'][0];
+        $event = ['main_section' => 'nano', 'nano_service' => 'carpet', 'event_name' => 'view_item',
+            'platform' => 'android', 'app_instance_id' => 'test-instance', 'event_id' => (string) Str::uuid(),
+            'checkout_id' => (string) Str::uuid(), 'product_id' => $product['id']];
+        $this->postJson('/api/client/analytics/checkout-events', $event)->assertOk();
+        $this->postJson('/api/client/analytics/checkout-events', $event)->assertOk();
+        $this->assertDatabaseCount('analytics_outbox', 1);
+        $this->assertDatabaseCount('checkout_events', 1);
+        $this->postJson('/api/client/analytics/checkout-events', ['event_name' => 'purchase'] + $event)->assertStatus(422);
+        $input = ['address_id' => 1, 'service' => 'carpet', 'slot' => $slot,
+            'items' => [['product_id' => $product['id'], 'width' => 2, 'height' => 3, 'unit_price' => 1]],
+            'analytics_context' => ['platform' => 'android', 'app_instance_id' => 'test-instance', 'checkout_id' => $event['checkout_id']]];
+        $headers = ['Idempotency-Key' => (string) Str::uuid()];
+        $this->postJson('/api/client/nano/orders', $input, $headers)->assertStatus(422);
+        $this->postJson('/api/client/nano/orders', $input + ['phone_share_consent' => true], $headers)
+            ->assertSuccessful()->assertJsonPath('data.original.estimate', 1350)->assertJsonPath('data.hide_payment_option', true);
+        $this->postJson('/api/client/nano/orders', ['phone_share_consent' => true, 'note' => 'Different request'] + $input, $headers)->assertStatus(409);
+        $this->assertDatabaseCount('orders', 1);
+        $this->assertDatabaseHas('checkout_events', ['order_id' => 1]);
+        $this->assertDatabaseHas('order_analytics_contexts', ['app_instance_id' => 'test-instance']);
+        $this->assertDatabaseHas('analytics_outbox', ['event_key' => 'ga4:lead_1']);
+    }
+
+    private function fundedQuote(): array
+    {
+        DB::table('users')->update(['wallet' => 500, 'points_balance' => 50000]);
+        DB::table('wallet_transactions')->insert(['user_id' => 1, 'type' => 'deposit', 'status' => 'accepted', 'wallet_bucket' => 'cash', 'amount' => 500]);
+        DB::table('points')->insert(['user_id' => 1, 'operation' => 'deposit', 'amount' => 50000]);
+        $catalog = app(NanoCatalog::class);
+        $config = $catalog->settings();
+        $config['enabled'] = true;
+        $config['methods'] = ['card', 'wallet', 'points'];
+        DB::table('nano_settings')->update(['config' => json_encode($config)]);
+        $user = User::findOrFail(1);
+        $item = ['product_id' => $catalog->services($config)['furniture']['products'][0]['id'], 'quantity' => 2];
+        $workflow = app(NanoWorkflow::class);
+        $data = ['request_key' => (string) Str::uuid(), 'address_id' => 1, 'service' => 'furniture',
+            'slot' => $catalog->slots($config, 'furniture')[0], 'items' => [$item]];
+        $order = $workflow->submit($user, $data, []);
+        $this->assertSame($order->id, $workflow->submit($user, $data, [])->id);
+        $this->assertSame('pending_contact', $order->status);
+        $this->assertDatabaseCount('payment_transactions', 0);
+        $workflow->change($order->id, 1, ['status' => 'awaiting_pricing']);
+        $workflow->change($order->id, 1, ['status' => 'awaiting_approval', 'execute_date' => now()->addDays(2)->toDateString(),
+            'from' => '10:00', 'to' => '11:00', 'items' => [$item + ['unit_price' => 200]]]);
+        $order->refresh();
+
+        return [$user, $order, ['quote_id' => $order->nanoQuote->id, 'expected_total' => 400]];
+    }
+
+    public function test_dashboard_cannot_convert_or_delete_a_wallet_hold(): void
+    {
+        [$user,$order,$input] = $this->fundedQuote();
+        app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card', 'wallet_amount' => 100, 'expected_card_amount' => 300], false);
+        $id = $order->refresh()->nanoQuote->wallet_hold_id;
+        $wallet = app(WalletTransactionsService::class);
+        foreach ([fn () => $wallet->storeOrUpdate(['status' => 'accepted'], $id), fn () => $wallet->delete($id, true)] as $change) {
+            try {
+                $change();
+                $this->fail('Reservation was editable');
+            } catch (ValidationException $error) {
+                $this->assertArrayHasKey('transaction_type', $error->errors());
+            }
+        }
+        $this->assertDatabaseHas('wallet_transactions', ['id' => $id, 'status' => 'pending']);
+    }
+
+    public function test_dashboard_renders_order_and_locks_actions_while_paying(): void
+    {
+        [$user,$order,$input] = $this->fundedQuote();
+        DB::statement('create table districts(id integer primary key, deleted_at)');
+        view()->replaceNamespace('admin', base_path('tests/Fixtures/nano'));
+        view()->share('errors', new ViewErrorBag);
+        $dashboard = app(NanoController::class);
+        $this->assertStringContainsString('methods[]', $dashboard->settings()->render());
+        $this->assertStringContainsString($order->reference_id, $dashboard->index(request())->render());
+        $this->assertStringContainsString('id="lines"', $dashboard->show($order->id)->render());
+        app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);
+        $html = $dashboard->show($order->id)->render();
+        $this->assertStringContainsString(PaymentTransaction::first()->transaction_id, $html);
+        $this->assertStringNotContainsString('id="lines"', $html);
+    }
+
+    public function test_points_only_payment(): void
+    {
+        [$user,$order,$input] = $this->fundedQuote();
+        $settings = new \ReflectionProperty(SettingsService::class, 'allSettings');
+        $previous = $settings->getValue();
+        $settings->setValue(null, ['riyal_per_point_redeem' => 100]);
+        try {
+            $checkout = app(NanoCheckout::class);
+            $result = $checkout->approve($user, $order->id, $input + ['method' => 'points', 'points_amount' => 40000], false);
+            $this->assertSame('paid', $result['state']);
+            $this->assertEquals(10000, $user->refresh()->points_balance);
+            $this->assertEquals(400, $order->refresh()->paid);
+            $this->assertDatabaseCount('payment_transactions', 0);
+        } finally {
+            $settings->setValue(null, $previous);
+        }
+    }
+
+    public function test_mixed_payment_expiry_and_settlement(): void
+    {
+        [$user,$order,$input] = $this->fundedQuote();
+        $settings = new \ReflectionProperty(SettingsService::class, 'allSettings');
+        $previous = $settings->getValue();
+        $settings->setValue(null, ['riyal_per_point_redeem' => 100]);
+        try {
+            $checkout = app(NanoCheckout::class);
+            $input += ['method' => 'card', 'points_amount' => 1000, 'wallet_amount' => 100, 'expected_card_amount' => 290];
+            $this->assertEquals(290, $checkout->approve($user, $order->id, $input, true)['card_amount']);
+            $checkout->approve($user, $order->id, $input, false);
+            $this->assertEquals(400, $user->refresh()->wallet);
+            $this->assertEquals(49000, $user->points_balance);
+            $this->travel(16)->minutes();
+            $this->artisan('nano:expire-unused')->assertSuccessful();
+            $this->assertEquals(500, $user->refresh()->wallet);
+            $this->assertEquals(50000, $user->points_balance);
+            $this->assertSame('open', $order->refresh()->nanoQuote->state);
+            $checkout->approve($user, $order->id, $input, false);
+            $tx = PaymentTransaction::latest('id')->first();
+            $this->assertTrue($checkout->claim($tx->id));
+            $this->assertFalse($checkout->claim($tx->id));
+            $this->travel(16)->minutes();
+            $checkout->expireUnused($tx->id);
+            $this->assertSame('paying', $order->refresh()->nanoQuote->state);
+            $gateway = app(PaymentGatewayController::class);
+            $result = ['success' => true, 'data' => ['InvoiceStatus' => 'Paid', 'InvoiceId' => '620', 'CustomerReference' => $tx->transaction_id, 'InvoiceValue' => '290', 'InvoiceDisplayValue' => '290.00 SAR']];
+            $this->assertTrue($gateway->reconcileConfirmedPayment($tx, $result));
+            $this->assertFalse($gateway->reconcileConfirmedPayment($tx, $result));
+            $this->assertEquals(400, $order->refresh()->paid);
+            $this->assertEquals(400, $user->refresh()->wallet);
+            $this->assertEquals(49000, $user->points_balance);
+        } finally {
+            $settings->setValue(null, $previous);
+        }
+    }
+
+    public function test_verified_expiry_then_wallet_payment(): void
+    {
+        [$user,$order,$input] = $this->fundedQuote();
+        $checkout = app(NanoCheckout::class);
+        $checkout->approve($user, $order->id, $input + ['method' => 'card', 'wallet_amount' => 100, 'expected_card_amount' => 300], false);
+        $tx = PaymentTransaction::first();
+        $gateway = app(PaymentGatewayController::class);
+        $result = ['success' => true, 'data' => ['InvoiceStatus' => 'Pending', 'InvoiceId' => '620', 'CustomerReference' => $tx->transaction_id, 'InvoiceValue' => '300', 'InvoiceDisplayValue' => '300.00 SAR']];
+        $this->assertFalse($gateway->reconcileClosedNanoInvoice($tx, $result));
+        $result['data']['InvoiceStatus'] = 'Expired';
+        $this->assertTrue($gateway->reconcileClosedNanoInvoice($tx, $result));
+        $this->assertFalse($gateway->reconcileClosedNanoInvoice($tx, $result));
+        $checkout->approve($user, $order->id, $input + ['method' => 'wallet'], false);
+        $this->assertEquals(100, $user->refresh()->wallet);
+        $this->assertEquals(400, $order->refresh()->paid);
+    }
+
+    public function test_validation_rejection_can_retry_but_timeout_cannot_charge_twice(): void
+    {
+        [$user,$order,$input] = $this->fundedQuote();
+        app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);
+        $tx = PaymentTransaction::first();
+        $request = Request::create('/', 'POST', ['session_id' => 'test-session']);
+        Http::swap(new Factory);
+        Http::preventStrayRequests();
+        Http::fake(['*' => Http::sequence()->push(['IsSuccess' => false, 'Data' => null, 'ValidationErrors' => [['Name' => 'SessionId']]], 400)->push([], 504)]);
+        $gateway = app(PaymentGatewayController::class);
+        $this->assertSame(400, $gateway->executeEmbeddedPayment($request, $tx->transaction_id)->getStatusCode());
+        $this->assertSame('nano_payment', $tx->refresh()->stage);
+        $this->assertSame(400, $gateway->executeEmbeddedPayment($request, $tx->transaction_id)->getStatusCode());
+        $this->assertSame('nano_submitted', $tx->refresh()->stage);
+        $this->assertSame(409, $gateway->executeEmbeddedPayment($request, $tx->transaction_id)->getStatusCode());
+        Http::assertSentCount(2);
+    }
+
+    public function test_recover_invoice_requires_verified_reference_and_value(): void
+    {
+        [$user,$order,$input] = $this->fundedQuote();
+        $checkout = app(NanoCheckout::class);
+        $checkout->approve($user, $order->id, $input + ['method' => 'card'], false);
+        $tx = PaymentTransaction::first();
+        $this->assertTrue($checkout->claim($tx->id));
+        $invoice = ['InvoiceId' => '620', 'CustomerReference' => $tx->transaction_id, 'InvoiceValue' => '400', 'InvoiceDisplayValue' => '400.00 SAR'];
+        $this->mock(MyFatoorahService::class)->shouldReceive('getPaymentStatus')
+            ->with('620', 'InvoiceId')->times(3)->andReturn(
+                ['success' => true, 'data' => ['InvoiceStatus' => 'Paid', 'InvoiceValue' => 1] + $invoice],
+                ['success' => true, 'data' => ['InvoiceStatus' => 'Pending'] + $invoice],
+                ['success' => true, 'data' => ['InvoiceStatus' => 'Paid'] + $invoice]
+            );
+        $args = ['reference' => $tx->transaction_id, 'invoice' => '620'];
+        $this->artisan('nano:verify-invoice', $args)->assertFailed();
+        $this->assertNull($tx->refresh()->gateway_transaction_id);
+        $this->artisan('nano:verify-invoice', $args)->assertSuccessful();
+        $this->assertEquals('620', $tx->refresh()->gateway_transaction_id);
+        $this->assertEquals('pending', $tx->status);
+        $this->artisan('nano:verify-invoice', $args)->assertSuccessful();
+        $this->assertSame('confirmed', $order->refresh()->status);
+    }
+
+    public function test_inspection_retry_and_verified_settlement(): void
+    {
+        $catalog = app(NanoCatalog::class);
+        $config = $catalog->settings();
+        $config['enabled'] = true;
+        DB::table('nano_settings')->update(['config' => json_encode($config)]);
+        $user = User::findOrFail(1);
+        $item = ['product_id' => $catalog->services($config)['furniture']['products'][0]['id'], 'quantity' => 2];
+        $workflow = app(NanoWorkflow::class);
+        $data = ['request_key' => (string) Str::uuid(), 'address_id' => 1, 'service' => 'furniture',
+            'slot' => $catalog->slots($config, 'furniture')[0], 'items' => [$item]];
+        $data['analytics_context'] = ['platform' => 'ios', 'app_instance_id' => 'test-instance'];
+        $order = $workflow->submit($user, $data, []);
+        $this->assertSame($order->id, $workflow->submit($user, $data, [])->id);
+        $this->assertSame('pending_contact', $order->status);
+        $this->assertDatabaseCount('payment_transactions', 0);
+        $workflow->change($order->id, 1, ['status' => 'awaiting_pricing']);
+        $workflow->change($order->id, 1, ['status' => 'awaiting_approval', 'execute_date' => now()->addDays(2)->toDateString(),
+            'from' => '10:00', 'to' => '11:00', 'items' => [$item + ['unit_price' => 200]]]);
+        $order->refresh();
+        $this->assertEquals(450, $order->nanoDetail->original['estimate']);
+        $checkout = app(NanoCheckout::class);
+        $input = ['method' => 'card', 'quote_id' => $order->nanoQuote->id, 'expected_total' => 400];
+        $this->assertEquals(400, $checkout->approve($user, $order->id, $input, true)['total']);
+        DB::table('coupons')->where('code', 'NANO20')->update(['status' => 'active']);
+        $this->assertEquals(320, $checkout->approve($user, $order->id, $input + ['coupon_code' => 'NANO20'], true)['total']);
+        $this->withoutMiddleware();
+        $this->actingAs($user);
+        $url = '/api/client/nano/orders/'.$order->id.'/approve';
+        $this->postJson($url, ['expected_total' => 1] + $input)->assertStatus(409);
+        $this->postJson($url, ['quote_id' => 999] + $input)->assertStatus(409);
+        $this->postJson($url, ['method' => 'cash'] + $input)->assertStatus(422);
+        $this->assertDatabaseCount('payment_transactions', 0);
+        DB::table('users')->insert(['fullname' => 'another client']);
+        $this->actingAs(User::findOrFail(2));
+        $this->postJson($url, $input)->assertNotFound();
+        $this->actingAs($user);
+        $first = $checkout->approve($user, $order->id, $input, false);
+        $this->assertEquals($first, $checkout->approve($user, $order->id, $input, false));
+        $this->assertDatabaseCount('payment_transactions', 1);
+        $checkout->gateway(PaymentTransaction::first(), false);
+        $this->assertSame('awaiting_approval', $order->refresh()->status);
+        $checkout->approve($user, $order->id, $input, false);
+        $transaction = PaymentTransaction::latest('id')->first();
+        $result = ['success' => true, 'data' => ['InvoiceStatus' => 'Paid', 'InvoiceId' => '620',
+            'CustomerReference' => $transaction->transaction_id, 'InvoiceValue' => '400', 'InvoiceDisplayValue' => '400.00 SAR']];
+        $gateway = app(PaymentGatewayController::class);
+        $this->assertTrue($gateway->reconcileConfirmedPayment($transaction, $result));
+        $this->assertFalse($gateway->reconcileConfirmedPayment($transaction, $result));
+        $this->assertSame('confirmed', $order->refresh()->status);
+        $this->assertEquals(400, $order->paid);
+        $this->assertDatabaseCount('order_transactions', 1);
+        $this->assertDatabaseHas('analytics_outbox', ['event_name' => 'generate_lead']);
+        $this->assertDatabaseMissing('analytics_outbox', ['event_name' => 'purchase']);
+        $this->mock(InvoiceService::class)->shouldReceive('generateInvoice')->once()->andReturnNull();
+        $this->mock(OrderLoyaltyService::class)->shouldReceive('awardForFinishedOrder')->once()->andReturnNull();
+        foreach (['in_the_way', 'started', 'finished'] as $state) {
+            $workflow->change($order->id, 1, ['status' => $state]);
+        }
+        $this->assertDatabaseHas('analytics_outbox', ['event_key' => 'ga4:nano_'.$order->id, 'status' => 'pending']);
+        $this->assertDatabaseHas('analytics_outbox', ['event_key' => 'branch:nano_'.$order->id, 'status' => 'pending']);
+        Http::swap(new Factory);
+        Http::preventStrayRequests();
+        config(['analytics.ga4.ios.firebase_app_id' => 'test-app', 'analytics.ga4.ios.api_secret' => 'test-secret', 'analytics.branch.ios_key' => 'key_test_example']);
+        Http::fake(['www.google-analytics.com/*' => Http::response('', 204), 'api2.branch.io/*' => Http::response([], 200)]);
+        $this->artisan('analytics:send-outbox')->assertSuccessful();
+        $this->assertEquals(2, DB::table('analytics_outbox')->where('event_name', 'purchase')->where('status', 'sent')->count());
+        $sent = Http::recorded()->count();
+        $this->assertGreaterThanOrEqual(2, $sent);
+        $this->artisan('analytics:send-outbox')->assertSuccessful();
+        Http::assertSentCount($sent);
+        $this->assertDatabaseCount('order_transactions', 1);
+    }
+}

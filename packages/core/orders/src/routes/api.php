@@ -31,6 +31,15 @@ Route::group([
     'middleware'    =>  ['auth:sanctum', 'role:client', 'active']
 ], function () {
 
+    Route::prefix('nano')->controller(\Core\Orders\Controllers\Api\Client\NanoController::class)->group(function () {
+        Route::get('home','home');
+        Route::get('slots','slots');
+        Route::post('orders','store')->middleware('throttle:20,1');
+        Route::post('orders/{id}/preview','preview');
+        Route::post('orders/{id}/approve','approve')->middleware('throttle:10,1');
+        Route::get('orders/{id}/photos/{index}','photo')->whereNumber(['id','index']);
+    });
+
     //all client routes on carts
     Route::group(['prefix' => 'cart'], function () {
         Route::post('', [CartsController::class, 'save']);

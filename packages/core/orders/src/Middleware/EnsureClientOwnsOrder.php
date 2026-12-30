@@ -18,6 +18,7 @@ class EnsureClientOwnsOrder
 
         if (! $user || ! is_scalar($id) || ! Order::query()
             ->whereKey($id)
+            ->when(!$request->isMethod('GET'), fn($query) => $query->where('type', '!=', 'nano'))
             ->where('client_id', $user->getAuthIdentifier())
             ->exists()) {
             // Match the existing order API error envelope without disclosing ownership.

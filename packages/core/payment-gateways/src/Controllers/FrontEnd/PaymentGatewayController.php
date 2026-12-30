@@ -66,6 +66,15 @@ class PaymentGatewayController extends Controller
                 ]);
             }
 
+            if ($transaction->for === 'nano_payment' && ($transaction->stage !== 'nano_payment'
+                || $transaction->created_at->lte(now()->subMinutes(\Core\Orders\Services\NanoCheckout::START_MINUTES)))) {
+                return view('payment-gateways::frontend.payment-gateway', [
+                    'title' => __('Payment Gateway'), 'status' => 'pending',
+                    'message' => __('Return to the app to check your order status.'),
+                    'transaction' => $transaction, 'sessionId' => null, 'countryCode' => null, 'configError' => true,
+                ]);
+            }
+
             // Check if MyFatoorah is configured
             if (!$this->myfatoorahService->isConfigured()) {
                 return view('payment-gateways::frontend.payment-gateway', [
@@ -126,6 +135,17 @@ class PaymentGatewayController extends Controller
     {
         try {
             $transaction = PaymentTransaction::where('transaction_id', $transaction_id)->firstOrFail();
+            if ($transaction->for === 'nano_payment') {
+                $lock = \Illuminate\Support\Facades\Cache::lock('nano-payment:'.$transaction->id, 120);
+                if (!$lock->get()) {
+                    return response()->json(['success'=>false,'message'=>'Payment in progress'],409);
+                }
+                $heldLock = $lock;
+                $transaction->refresh();
+            }
+            if ($transaction->for === 'nano_payment' && ($transaction->status !== 'pending' || $transaction->gateway_transaction_id)) {
+                return response()->json(['success'=>false,'message'=>'Payment already submitted'],409);
+            }
             $paymentType = $request->input('payment_type', 'Card');
             $paymentMethodId = $request->input('payment_method_id');
 
@@ -144,6 +164,17 @@ class PaymentGatewayController extends Controller
                 'payment_type' => $paymentType,
                 'payment_method_id' => $paymentMethodId, // Pass payment method ID for Apple Pay
             ];
+
+            if ($transaction->for === 'nano_payment') {
+                if (! is_string($paymentData['session_id']) || trim($paymentData['session_id']) === '') {
+                    return response()->json(['success' => false, 'message' => 'Invalid session'], 422);
+                }
+                $paymentData['nano_payment'] = true;
+                // Never retry an ambiguous external charge.
+                if (! app(\Core\Orders\Services\NanoCheckout::class)->claim($transaction->id)) {
+                    return response()->json(['success' => false, 'message' => 'Payment expired or submitted'], 409);
+                }
+            }
 
             // Execute payment with card token
             $result = $this->myfatoorahService->executeEmbeddedPayment($paymentData);
@@ -189,6 +220,11 @@ class PaymentGatewayController extends Controller
                 ]);
             }
 
+            if ($transaction->for === 'nano_payment' && ($result['validation_rejected'] ?? false)) {
+                PaymentTransaction::whereKey($transaction->id)->where('stage', 'nano_submitted')
+                    ->where('status', 'pending')->whereNull('gateway_transaction_id')->update(['stage' => 'nano_payment']);
+            }
+
             return response()->json([
                 'success' => false,
                 'error' => $result['error'] ?? __('Payment execution failed'),
@@ -202,6 +238,10 @@ class PaymentGatewayController extends Controller
                 'error' => $th->getMessage(),
                 'message' => __('An error occurred while processing your payment')
             ], 500);
+        } finally {
+            if (isset($heldLock)) {
+                $heldLock->release();
+            }
         }
     }
 
@@ -279,7 +319,7 @@ class PaymentGatewayController extends Controller
                 if ($status === 'Paid') {
                     return $this->handleSuccessPayment($transaction);
                 }
-                if ($status === 'Failed') {
+                if ($status === 'Failed' || ($transaction->for === 'nano_payment' && $status === 'Expired')) {
                     return $this->handleFailedPayment($transaction, $this->myfatoorahService->getMessage($result));
                 }
                 if (in_array($status, ['Canceled', 'Cancelled'], true)) {
@@ -287,7 +327,7 @@ class PaymentGatewayController extends Controller
                 }
                 
                 // If the invoice is Unpaid/Pending but the specific transaction failed
-                if (in_array($status, ['Unpaid', 'Pending'], true)) {
+                if ($transaction->for !== 'nano_payment' && in_array($status, ['Unpaid', 'Pending'], true)) {
                     $transactions = $result['data']['InvoiceTransactions'] ?? [];
                     if (!empty($transactions)) {
                         $lastTransaction = end($transactions);
@@ -313,6 +353,32 @@ class PaymentGatewayController extends Controller
                 'message' => __('Unable to verify payment status'),
             ]);
         }
+    }
+
+    public function reconcileClosedNanoInvoice(PaymentTransaction $transaction, array $result): bool
+    {
+        $status = $result['data']['InvoiceStatus'] ?? null;
+        if (! ($result['success'] ?? false) || ! in_array($status, ['Expired', 'Failed', 'Canceled', 'Cancelled'], true)) {
+            return false;
+        }
+
+        return DB::transaction(function () use ($transaction, $result, $status) {
+            $row = PaymentTransaction::where('for', 'nano_payment')->where('status', 'pending')
+                ->lockForUpdate()->find($transaction->id);
+            if (! $row) {
+                return false;
+            }
+            (new PaymentResultVerifier)->verify($row, $result['data']);
+            $row->payment_response = json_encode($result['data'], JSON_THROW_ON_ERROR);
+            $row->gateway_transaction_id = (string) $result['data']['InvoiceId'];
+            if (in_array($status, ['Canceled', 'Cancelled'], true)) {
+                $this->handleCancelPayment($row);
+            } else {
+                $this->handleFailedPayment($row);
+            }
+
+            return true;
+        });
     }
 
     /** Settle a pending payment only after MyFatoorah confirms its invoice is paid. */
@@ -373,6 +439,8 @@ class PaymentGatewayController extends Controller
                 $requestData['points_amount_used'] = 0;
             }
             $this->ordersService->payFastOrder($requestData['order_id'], $requestData, $user);
+        } elseif ($transaction->for === 'nano_payment') {
+            app(\Core\Orders\Services\NanoCheckout::class)->gateway($transaction, true);
         } elseif ($transaction->for === 'wallet_charge') {
             $chargeData = (new WalletChargePricing)->ledgerData($transaction);
             $this->walletTransactionsService->charge($chargeData, $user);
@@ -416,6 +484,9 @@ class PaymentGatewayController extends Controller
     {
         $transaction->status = 'failed';
         $transaction->failure_reason = 'gateway_payment_failed';
+        if ($transaction->for === 'nano_payment') {
+            app(\Core\Orders\Services\NanoCheckout::class)->gateway($transaction, false);
+        }
         $transaction->save();
 
         if (in_array($transaction->for, ['order_payment', 'fast_payment'], true)) {
@@ -457,6 +528,9 @@ class PaymentGatewayController extends Controller
     {
         $transaction->status = 'canceled';
         $transaction->failure_reason = 'customer_canceled';
+        if ($transaction->for === 'nano_payment') {
+            app(\Core\Orders\Services\NanoCheckout::class)->gateway($transaction, false);
+        }
         $transaction->save();
 
         if ($transaction->for == 'order_payment') {

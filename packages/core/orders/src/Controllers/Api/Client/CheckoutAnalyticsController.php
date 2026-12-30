@@ -36,6 +36,22 @@ class CheckoutAnalyticsController extends Controller
             'updated_at' => now(),
         ]);
 
+        if ($inserted && ($data['main_section'] ?? null)==='nano') {
+            app(\Core\Orders\Services\AnalyticsOutboxService::class)->recordUserEvent(
+                $data['event_name'], $request->user()->id, $data + ['app_version'=>mb_substr((string)$appVersion,0,100)],
+                array_filter(['main_section'=>'nano','service'=>$data['nano_service'] ?? null,
+                    'checkout_id'=>$data['checkout_id'],'block_reason'=>$data['block_reason'] ?? null,
+                    'city_id'=>$data['city_id'] ?? null,'district_id'=>$data['district_id'] ?? null,
+                    'value'=>$data['cart_value'] ?? null,'item_count'=>$data['cart_item_count'] ?? null,
+                    'payment_type'=>in_array($data['payment_method'] ?? '', ['card','wallet','points','apple_pay'],true)
+                        ? $data['payment_method'] : null,
+                    'items'=>isset($data['product_id']) ? [['item_id'=>(string)$data['product_id'],
+                        'quantity'=>$data['quantity'] ?? 1]] : null,
+                    'prompt_result'=>$data['prompt_result'] ?? null],fn($value)=>$value!==null),
+                $data['event_id']
+            );
+        }
+
         if ($inserted === 0) {
             $existing = DB::table('checkout_events')
                 ->where('event_id', $data['event_id'])

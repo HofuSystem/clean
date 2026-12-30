@@ -121,6 +121,9 @@ class OrdersController extends Controller
     }
     public function edit(Request $request,$id ){
         $order                  = $this->ordersService->get($id) ;
+        if ($order->type === 'nano') {
+            return redirect()->route('dashboard.nano.show',$order->id);
+        }
         $recipientUser          = $this->findRecipientUser($order->recipient_phone);
         $screen                 = $order->type;
         $title                  = trans($order->type)  ;

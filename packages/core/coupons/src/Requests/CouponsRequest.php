@@ -39,7 +39,7 @@ class CouponsRequest extends FormRequest
 			 "payment_method"         =>  ['nullable','in:cash,card'], 
 			 "start_at"               =>  ['nullable','date'], 
 			 "end_at"                 =>  ['nullable','date'], 
-			 "order_type"             =>  ['nullable','in:clothes,sales,services,maid,host'], 
+			 "order_type"             =>  ['nullable','in:clothes,sales,services,maid,host,nano'],
 			 "all_products"           =>  ['nullable','boolean'], 
 			 "products"               =>  ['nullable','array'], 
 			 "products.*"             =>  ['nullable','exists:products,id'], 

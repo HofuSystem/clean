@@ -20,7 +20,10 @@ class PurchasePayloadBuilder
         }
 
         $grossItemsTotal = (float) $order->order_price;
-        $itemsGrossSum = (float) $items->sum(fn ($item) => (float) $item->total_price);
+        // Nano quotes round each measured line to halalas before adding the total.
+        $lineAmount = static fn ($item) => $order->type === 'nano'
+            ? round((float) $item->total_price, 2) : (float) $item->total_price;
+        $itemsGrossSum = (float) $items->sum($lineAmount);
         if ($grossItemsTotal <= 0 || abs($grossItemsTotal - $itemsGrossSum) > 0.01) {
             return ['ready' => false, 'reason' => 'purchase_item_total_mismatch'];
         }
@@ -37,7 +40,7 @@ class PurchasePayloadBuilder
         $lastIndex = $items->count() - 1;
 
         foreach ($items->values() as $index => $item) {
-            $lineGross = (float) $item->total_price;
+            $lineGross = $lineAmount($item);
             $lineDiscount = $index === $lastIndex
                 ? $remainingDiscount
                 : ($grossItemsTotal > 0 ? $couponDiscount * $lineGross / $grossItemsTotal : 0);

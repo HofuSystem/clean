@@ -438,6 +438,16 @@ class Order extends CoreModel
         return $this->belongsTo(\Core\B2B\Models\CompanyBranch::class, 'branch_id', 'id');
     }
 
+    public function nanoDetail()
+    {
+        return $this->hasOne(NanoDetail::class);
+    }
+
+    public function nanoQuote()
+    {
+        return $this->hasOne(OrderQuote::class)->latestOfMany();
+    }
+
     public function client()
     {
         return $this->belongsTo(User::class, 'client_id', 'id');

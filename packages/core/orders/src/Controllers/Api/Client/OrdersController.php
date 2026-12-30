@@ -66,6 +66,8 @@ class OrdersController extends Controller
 
             $orders = Order::with($with)
             ->where('client_id', $request->user()->id)
+            ->when(!$request->type, fn($q) => $q->where('type','!=','nano'))
+            ->when($request->type === 'nano', fn($q) => $q->with(['nanoDetail','nanoQuote']))
             ->whereNotIn('status', ['pending_payment', 'failed_payment', 'cancel_payment'])
             ->when($request->type, function ($query) use ($request) {
                 if ($request->type == 'clothes') {
@@ -79,6 +81,9 @@ class OrdersController extends Controller
                 }
             })
             ->latest()->paginate(10);
+            if ($request->type === 'nano') {
+                return \Core\Orders\DataResources\Api\Client\Order\NanoResource::collection($orders)->additional(['status'=>'success','message'=>'']);
+            }
             if (in_array($request->type, ['clothes', 'fastorder', 'services', 'sales'])) {
                 return OrderResource::collection($orders)->additional(['status' => 'success', 'message' => '']);
             } else {
@@ -106,6 +111,9 @@ class OrdersController extends Controller
                 ->whereNotIn('status', ['pending_payment', 'failed_payment', 'cancel_payment'])
                 ->where('client_id', $request->user()->id)
                 ->findorFail($id);
+            if ($order->type === 'nano') {
+                return (new \Core\Orders\DataResources\Api\Client\Order\NanoResource($order))->additional(['status'=>'success','message'=>'']);
+            }
             if (in_array($order->type, ['clothes', 'fastorder', 'services', 'sales'])) {
                 return (new OrderDetailsResource($order))->additional(['status' => 'success', 'message' => '']);
             } else {

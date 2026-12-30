@@ -27,6 +27,19 @@ Schedule::command('app:create-scheduled-orders')->dailyAt('18:00');
 Schedule::command('app:prune-system-records')->dailyAt('02:00');
 Schedule::command('analytics:send-outbox')->everyMinute()->withoutOverlapping(10);
 Schedule::command('payments:reconcile-pending')->everyFiveMinutes()->withoutOverlapping(30);
+
+\Illuminate\Support\Facades\Artisan::command('nano:expire-unused', function (\Core\Orders\Services\NanoCheckout $checkout) {
+    $ids = $checkout->unused()->where('created_at', '<=', now()->subMinutes($checkout::START_MINUTES))
+        ->orderBy('id')->limit(100)->pluck('id');
+    foreach ($ids as $id) {
+        try {
+            $checkout->expireUnused($id);
+        } catch (\Throwable $error) {
+            report($error);
+        }
+    }
+});
+Schedule::command('nano:expire-unused')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('model:prune', ['--model' => [\Core\Orders\Models\CheckoutEvent::class]])->dailyAt('02:15');
 Schedule::command('telescope:prune --hours=48')->daily();
 

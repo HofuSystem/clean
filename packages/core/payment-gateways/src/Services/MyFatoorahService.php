@@ -226,6 +226,14 @@ class MyFatoorahService
                 ])
                 ->post($this->baseUrl . '/v2/ExecutePayment', $executeFields);
 
+            // Only an explicit input rejection without invoice data is safe to retry.
+            if (($params['nano_payment'] ?? false) && in_array($response->status(), [200, 400, 422], true)
+                && $response->json('IsSuccess') === false && $response->json('Data') === null
+                && ! empty($response->json('ValidationErrors'))) {
+                return ['success' => false, 'validation_rejected' => true,
+                    'error' => $response->json('Message') ?: 'Invalid payment details'];
+            }
+
             if ($response->successful()) {
                 $data = $response->json();
                 

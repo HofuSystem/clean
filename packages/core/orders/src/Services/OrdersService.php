@@ -224,6 +224,7 @@ class OrdersService
     public function changeStatus(int $orderId, string $status, $notes = null)
     {
         $order = Order::findOrFail($orderId);
+        abort_if($order->type === 'nano', 409, 'Use the Nano order workflow');
         $client = $order->client;
 
         if ($status === 'accept') {
@@ -447,6 +448,7 @@ class OrdersService
     {
         $order                  = Order::where('id', $orderId)->firstOrFail();
         $product                = Product::findOrFail($productId);
+        abort_if($order->type === 'nano' || $product->type === 'nano', 409);
         $orderItem              = OrderItem::where('order_id', $orderId)
             ->where('product_id', $productId)
             ->where('width', $width)
@@ -838,11 +840,11 @@ class OrdersService
     public function dataTable($draw)
     {
 
-        $recordsTotal       = Order::count();
-        $recordsFiltered    = Order::search()->count();
+        $recordsTotal       = Order::where('orders.type', '!=', 'nano')->count();
+        $recordsFiltered    = Order::where('orders.type', '!=', 'nano')->search()->count();
         $records            = Order::select(['id', 'reference_id', 'type', 'status', 'client_id', 'company_id', 'branch_id', 'b2b_type', 'operator_id', 'pay_type', 'note', 'coupon_id', 'total_price','total_provider_invoice', 'paid', 'is_admin_accepted', 'admin_cancel_reason', 'wallet_used', 'wallet_amount_used', 'online_payment_method', 'city_id', 'district_id', 'created_at', 'updated_at'])
             ->with(['client.profile.city.translations', 'client.profile.district.translations', 'company', 'branch', 'operator', 'coupon', 'city.translations', 'district.translations', 'orderRepresentatives', 'electronicInvoice'])
-            ->search()->dataTable()->get();
+            ->where('orders.type', '!=', 'nano')->search()->dataTable()->get();
 
         return [
             'draw'              => $draw,
@@ -1266,6 +1268,9 @@ class OrdersService
         $order = Order::findOrFail($orderId);
         foreach ($products as $item) {
             $product = Product::where('id', $item['id'])->firstOrFail();
+            if ($product->type === 'nano') {
+                throw ValidationException::withMessages(['products'=>'Use Nano checkout']);
+            }
             $variant = null;
             if (! empty($item['variant_id'])) {
                 $variant = ProductVariant::whereKey($item['variant_id'])

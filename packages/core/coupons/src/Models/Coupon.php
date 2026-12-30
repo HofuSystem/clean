@@ -214,11 +214,11 @@ class Coupon extends CoreModel implements TranslatableContract
                 $query->where(function ($query) use ($userId){
                     $query->where(function ($query) use ($userId) {
                         $query->whereHas('users', function ($query) use ($userId) {
-                            $query->where('id', $userId);
+                            $query->where('users.id', $userId);
                         })
                         ->orWhereHas('roles', function ($query) use ($userId) {
                             $query->whereHas('users', function ($query) use ($userId) {
-                                $query->where('id', $userId);
+                                $query->where('users.id', $userId);
                             });
                         });
                     })->orWhere(function ($query) {

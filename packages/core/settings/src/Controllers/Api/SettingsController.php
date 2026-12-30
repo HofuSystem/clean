@@ -48,11 +48,15 @@ class SettingsController extends Controller
     }
     public function appSettings(Request $request)
     {
+        $nano = \Illuminate\Support\Facades\Schema::hasTable('nano_settings')
+            ? json_decode(\Illuminate\Support\Facades\DB::table('nano_settings')->where('id',1)->value('config') ?? '{}',true)
+            : [];
         $firstOrderMinPrice = SettingsService::getDataBaseSetting('first_order_min_price');
         $orderMinPrice = SettingsService::getDataBaseSetting('order_min_price');
         $user = auth('api')->user();
         if($user){
-            $hasOrder = $user->orders()->whereNotIn('status',['cancel_payment','failed_payment','cancelled','failed'])->exists();
+            $hasOrder = $user->orders()->whereNotIn('status',['cancel_payment','failed_payment','cancelled','failed'])
+                ->where(fn($q) => $q->where('type','!=','nano')->orWhere('is_admin_accepted', true))->exists();
             if($hasOrder){
                 $firstOrderMinPrice = $orderMinPrice;
             }
@@ -70,6 +74,8 @@ class SettingsController extends Controller
                 "referral_points"        => SettingsService::getDataBaseSetting('referral_points'),
                 "referral_riyals"        => SettingsService::getDataBaseSetting('referral_riyals'),
                 "login_using"            => SettingsService::getDataBaseSetting('login_using'),
+                "nano_tab" => (bool) ($nano['enabled'] ?? false),
+                "nano_allowed_payment_methods" => $nano['methods'] ?? [],
                 "allowed_payment_methods" => SettingsService::getDataBaseSetting('allowed_payment_methods'),
                 "clothes_allowed_payment_methods"   => SettingsService::getDataBaseSetting('clothes_allowed_payment_methods') ?? ["cash", "card", "points", "wallet"],
                 "maid_allowed_payment_methods"      => SettingsService::getDataBaseSetting('maid_allowed_payment_methods') ?? ["cash", "card", "points", "wallet"],

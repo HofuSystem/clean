@@ -92,6 +92,12 @@ class AnalyticsOutboxService
     public function record(string $eventName, Order $order, array $parameters = [], ?string $sourceKey = null): void
     {
         $context = $order->analyticsContext;
+        if ($order->type === 'nano') {
+            $parameters['service'] = $order->nanoDetail?->service;
+            if ($eventName === 'purchase') {
+                $parameters['event_id'] = 'nano_'.$order->id;
+            }
+        }
         $blockedReason = $parameters['_analytics_blocked_reason'] ?? null;
         unset($parameters['_analytics_blocked_reason']);
         $eventId = (string) ($parameters['event_id'] ?? sprintf(
