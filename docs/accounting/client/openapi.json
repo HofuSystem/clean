@@ -3,7 +3,7 @@
   "info": {
     "title": "CleanStation Accounting",
     "version": "1.0.0",
-    "description": "Read-only. All row values are strings or null. Examples are fictional. See README for sync rules."
+    "description": "**نطاق الإصدار** يدعم تحليل النشاط والمطابقة الداخلية. لا يوفّر كشف تسويات بنكية أو إشعارات دائنة مستقلة. يلزم للمطابقة البنكية كشف البنك وتقارير التسوية من بوابة الدفع. قبل الإغلاق الضريبي طابق الفواتير مع وثائق التصحيح والإشعارات المعتمدة من مصدرها. لا يكفي رصيد يومي أو حركة ردّ لإثبات أي منهما.\n\n**العملة والوحدات** العملة المرجعية للمبالغ النقدية في هذا التكامل هي الريال السعودي (SAR). بوابة الدفع تنشئ العمليات بالريال وتتحقق منه. لا يوجد حقل currency لكل صف ولا تحويل عملات. تحقّق من وحدة القيود اليدوية والبيانات المستوردة تاريخياً قبل اعتمادها. الأرقام ترد كنصوص أو null. لا تستبدل القيمة الغائبة بصفر.\n\n**المزامنة** لكل مورد id نصي ثابت داخل المورد. استخدم الزوج (resource, id). يظهر deleted_at في 14 مورداً. لا يظهر في order-adjustments وfixed-costs وdaily-financial-reports. لا تكشف المزامنة التدريجية الحذف النهائي، فطابق قائمة المعرفات بعد سحب كامل ناجح ولا تحذف قيوداً لمجرد غيابها عن صفحة.\n\n**القيم** القاموس يشرح القيم المعروفة في كود الإصدار. احتفظ بأي قيمة جديدة أو تاريخية غير معروفة للمراجعة دون ترحيل آلي. لا تفترض أن المبالغ موجبة دائماً."
   },
   "servers": [
     {
@@ -74,7 +74,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "reference_id": {
                             "type": "string",
@@ -82,11 +83,44 @@
                           },
                           "type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "clothes — غسيل ملابس، fastorder — طلب سريع، sales — مبيعات منتجات، services — خدمات، host — ضيافة، care — عناية، selfcare — عناية ذاتية، maid — عمالة منزلية، maidflex — عمالة مرنة، maidscheduled — عمالة مجدولة، maidPackage — باقة عمالة، maidoffer — عرض عمالة",
+                            "x-known-values": {
+                              "clothes": "غسيل ملابس",
+                              "fastorder": "طلب سريع",
+                              "sales": "مبيعات منتجات",
+                              "services": "خدمات",
+                              "host": "ضيافة",
+                              "care": "عناية",
+                              "selfcare": "عناية ذاتية",
+                              "maid": "عمالة منزلية",
+                              "maidflex": "عمالة مرنة",
+                              "maidscheduled": "عمالة مجدولة",
+                              "maidPackage": "باقة عمالة",
+                              "maidoffer": "عرض عمالة"
+                            }
                           },
                           "status": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "pending_payment — بانتظار الدفع، failed_payment — فشل الدفع، cancel_payment — إلغاء الدفع، pending — طلب قيد الانتظار، receiving_driver_accepted — قبول سائق الاستلام، order_has_been_delivered_to_admin — تسلّمت الإدارة الطلب، ready_to_delivered — جاهز للتسليم، in_the_way — في الطريق، technical_accepted — قبول الفني، service_started — بدأ تنفيذ الخدمة، delivered — تم التسليم، finished — اكتمل التنفيذ، canceled — إلغاء الطلب، rejected — رفض الطلب، issue — مشكلة قيد المعالجة",
+                            "x-known-values": {
+                              "pending_payment": "بانتظار الدفع",
+                              "failed_payment": "فشل الدفع",
+                              "cancel_payment": "إلغاء الدفع",
+                              "pending": "طلب قيد الانتظار",
+                              "receiving_driver_accepted": "قبول سائق الاستلام",
+                              "order_has_been_delivered_to_admin": "تسلّمت الإدارة الطلب",
+                              "ready_to_delivered": "جاهز للتسليم",
+                              "in_the_way": "في الطريق",
+                              "technical_accepted": "قبول الفني",
+                              "service_started": "بدأ تنفيذ الخدمة",
+                              "delivered": "تم التسليم",
+                              "finished": "اكتمل التنفيذ",
+                              "canceled": "إلغاء الطلب",
+                            "rejected": "رفض الطلب",
+                              "issue": "مشكلة قيد المعالجة"
+                            }
                           },
                           "client_id": {
                             "type": "string",
@@ -106,11 +140,23 @@
                           },
                           "b2b_type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "company — طلب لحساب الشركة، client — طلب لعميل الشركة في سياق B2B",
+                            "x-known-values": {
+                              "company": "طلب لحساب الشركة",
+                              "client": "طلب لعميل الشركة في سياق B2B"
+                            }
                           },
                           "pay_type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "cash — نقدي، card — بطاقة أو دفع إلكتروني، wallet — محفظة، contract — عقد",
+                            "x-known-values": {
+                              "cash": "نقدي",
+                              "card": "بطاقة أو دفع إلكتروني",
+                              "wallet": "محفظة",
+                              "contract": "عقد"
+                            }
                           },
                           "online_payment_method": {
                             "type": "string",
@@ -198,9 +244,44 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "reference_id",
+                          "type",
+                          "status",
+                          "client_id",
+                          "company_id",
+                          "branch_id",
+                          "city_id",
+                          "b2b_type",
+                          "pay_type",
+                          "online_payment_method",
+                          "coupon_id",
+                          "total_coupon",
+                          "order_price",
+                          "delivery_price",
+                          "total_price",
+                          "total_cost",
+                          "total_provider_invoice",
+                          "paid",
+                          "wallet_amount_used",
+                          "points_amount_used",
+                          "cash_amount_used",
+                          "card_amount_used",
+                          "cashback",
+                          "has_been_refunded",
+                          "b2b_profit",
+                          "lab_cost",
+                          "washer_cost",
+                          "payment_ref",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -275,7 +356,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "يعامل مولّد الفواتير total_price كإجمالي شامل للضريبة. order_price قيمة البنود، وtotal_coupon قيمة الخصم لا تُطرح مرة أخرى من الإجمالي. لا تفصيل مستقل لضريبة التوصيل أو التكلفة. paid مبلغ مسجل، وpay_type لا يكفي لمعرفة توزيع السداد. cashback نسبة مئوية وpoints_amount عدد نقاط، بينما points_amount_used قيمتها بالريال. لا تعتبر حالة الطلب دليلاً على التحصيل.\n\nيتضمن `id` و`deleted_at`.\n\n**status** — pending_payment — بانتظار الدفع، failed_payment — فشل الدفع، cancel_payment — إلغاء الدفع، pending — طلب قيد الانتظار، receiving_driver_accepted — قبول سائق الاستلام، order_has_been_delivered_to_admin — تسلّمت الإدارة الطلب، ready_to_delivered — جاهز للتسليم، in_the_way — في الطريق، technical_accepted — قبول الفني، service_started — بدأ تنفيذ الخدمة، delivered — تم التسليم، finished — اكتمل التنفيذ، canceled — إلغاء الطلب، rejected — رفض الطلب، issue — مشكلة قيد المعالجة\n\n**type** — clothes — غسيل ملابس، fastorder — طلب سريع، sales — مبيعات منتجات، services — خدمات، host — ضيافة، care — عناية، selfcare — عناية ذاتية، maid — عمالة منزلية، maidflex — عمالة مرنة، maidscheduled — عمالة مجدولة، maidPackage — باقة عمالة، maidoffer — عرض عمالة\n\n**pay_type** — cash — نقدي، card — بطاقة أو دفع إلكتروني، wallet — محفظة، contract — عقد\n\n**b2b_type** — company — طلب لحساب الشركة، client — طلب لعميل الشركة في سياق B2B"
       }
     },
     "/api/v1/accounting/order-items": {
@@ -328,7 +410,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "order_id": {
                             "type": "string",
@@ -360,7 +443,12 @@
                           },
                           "wash_type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "washer — غسالة، lab — معمل",
+                            "x-known-values": {
+                              "washer": "غسالة",
+                              "lab": "معمل"
+                            }
                           },
                           "final_delete": {
                             "type": "string",
@@ -376,9 +464,25 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "order_id",
+                          "product_id",
+                          "product_price",
+                          "product_cost",
+                          "quantity",
+                          "width",
+                          "height",
+                          "wash_type",
+                          "final_delete",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -434,7 +538,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "product_price سعر البند وproduct_cost تكلفته. لا يوجد فصل ضريبي للبند. راجع الكمية والأبعاد والفاتورة قبل المطابقة.\n\nيتضمن `id` و`deleted_at`.\n\n**wash_type** — washer — غسالة، lab — معمل"
       }
     },
     "/api/v1/accounting/order-adjustments": {
@@ -487,7 +592,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "order_id": {
                             "type": "string",
@@ -495,7 +601,11 @@
                           },
                           "adjustment_type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "price_change — تغير إجمالي الطلب",
+                            "x-known-values": {
+                              "price_change": "تغير إجمالي الطلب"
+                            }
                           },
                           "previous_total": {
                             "type": "string",
@@ -517,7 +627,17 @@
                             "type": "string",
                             "nullable": true
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "order_id",
+                          "adjustment_type",
+                          "previous_total",
+                          "final_total",
+                          "value_delta",
+                          "created_at",
+                          "updated_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -549,7 +669,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "value_delta يساوي final_total ناقص previous_total مقرباً إلى منزلتين. الموجب زيادة والسالب تخفيض في إجمالي الطلب الشامل وفق منطق الفوترة. لا يثبت الفرق حصول تحصيل أو ردّ فعلي ولا يفصل فرق الضريبة.\n\nيتضمن `id` ولا يوجد حقل `deleted_at`.\n\n**adjustment_type** — price_change — تغير إجمالي الطلب"
       }
     },
     "/api/v1/accounting/invoices": {
@@ -602,7 +723,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "order_id": {
                             "type": "string",
@@ -614,7 +736,12 @@
                           },
                           "type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "B2B — فاتورة مع رقم ضريبي في المولّد الحالي، B2C — فاتورة دون رقم ضريبي في المولّد الحالي",
+                            "x-known-values": {
+                              "B2B": "فاتورة مع رقم ضريبي في المولّد الحالي",
+                              "B2C": "فاتورة دون رقم ضريبي في المولّد الحالي"
+                            }
                           },
                           "subtotal": {
                             "type": "string",
@@ -650,9 +777,25 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "order_id",
+                          "invoice_number",
+                          "type",
+                          "subtotal",
+                          "vat_amount",
+                          "delivery_price",
+                          "total_coupon",
+                          "total_price",
+                          "filed_at",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -708,7 +851,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "total_price شامل للضريبة وفق المولّد الحالي. vat_amount جزء منه يحسبه المولّد بتقريب total_price × 15 ÷ 115 لمنزلتين. اعتمد القيمة المسجّلة تاريخياً. subtotal من order_price ولا يعني صافي ما قبل الضريبة. لاستبعاد الضريبة من الإجمالي اطرح vat_amount مرة واحدة عند توفر القيمتين.\n\nيتضمن `id` و`deleted_at`.\n\n**type** — B2B — فاتورة مع رقم ضريبي في المولّد الحالي، B2C — فاتورة دون رقم ضريبي في المولّد الحالي"
       }
     },
     "/api/v1/accounting/order-invoices": {
@@ -761,7 +905,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "invoice_num": {
                             "type": "string",
@@ -785,9 +930,19 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "invoice_num",
+                          "order_id",
+                          "user_id",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -819,7 +974,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "فهرس أرقام وربط بالطلب فقط، دون مبلغ أو ضريبة. لا تسجّل مبيعات إضافية.\n\nيتضمن `id` و`deleted_at`."
       }
     },
     "/api/v1/accounting/order-transactions": {
@@ -872,7 +1028,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "order_id": {
                             "type": "string",
@@ -880,7 +1037,14 @@
                           },
                           "type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "cash — نقدي، card — بطاقة أو دفع إلكتروني، wallet — حركة محفظة، points — المقابل النقدي للنقاط",
+                            "x-known-values": {
+                              "cash": "نقدي",
+                              "card": "بطاقة أو دفع إلكتروني",
+                              "wallet": "حركة محفظة",
+                              "points": "المقابل النقدي للنقاط"
+                            }
                           },
                           "online_payment_method": {
                             "type": "string",
@@ -912,9 +1076,23 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "order_id",
+                          "type",
+                          "online_payment_method",
+                          "amount",
+                          "payment_ref",
+                          "point_id",
+                          "wallet_transaction_id",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -968,7 +1146,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "amount بالريال حتى عند type=points. الموجب سداد في التدفقات المعتادة والسالب عكس أو ردّ أو إعادة فائض. قد تُعاد دفعة البطاقة إلى المحفظة فتظهر كحركة wallet سالبة. اجمع بالإشارة للمطابقة ولا تطبّق ضريبة إضافية على السداد.\n\nيتضمن `id` و`deleted_at`.\n\n**type** — cash — نقدي، card — بطاقة أو دفع إلكتروني، wallet — حركة محفظة، points — المقابل النقدي للنقاط"
       }
     },
     "/api/v1/accounting/payment-transactions": {
@@ -1021,7 +1200,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "order_id": {
                             "type": "string",
@@ -1037,15 +1217,31 @@
                           },
                           "for": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "order_payment — دفع طلب، fast_payment — دفع سريع لمبلغ طلب قائم، wallet_charge — شحن محفظة",
+                            "x-known-values": {
+                              "order_payment": "دفع طلب",
+                              "fast_payment": "دفع سريع لمبلغ طلب قائم",
+                              "wallet_charge": "شحن محفظة"
+                            }
                           },
                           "stage": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "order_payment — دفع طلب، fast_payment — دفع سريع لمبلغ طلب قائم، wallet_charge — شحن محفظة",
+                            "x-known-values": {
+                              "order_payment": "دفع طلب",
+                              "fast_payment": "دفع سريع لمبلغ طلب قائم",
+                              "wallet_charge": "شحن محفظة"
+                            }
                           },
                           "gateway": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "myfatoorah — بوابة ماي فاتورة",
+                            "x-known-values": {
+                              "myfatoorah": "بوابة ماي فاتورة"
+                            }
                           },
                           "attempt_number": {
                             "type": "string",
@@ -1053,11 +1249,24 @@
                           },
                           "wallet_bucket": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "funded — رصيد ممول يشمل ردّ المتبقي، promotional — رصيد ترويجي أو تعويضي، unclassified — مصدر غير مصنّف",
+                            "x-known-values": {
+                              "funded": "رصيد ممول يشمل ردّ المتبقي",
+                              "promotional": "رصيد ترويجي أو تعويضي",
+                              "unclassified": "مصدر غير مصنّف"
+                            }
                           },
                           "status": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "pending — محاولة قيد الانتظار، success — نجاح الدفع، failed — فشل المحاولة، canceled — إلغاء المحاولة",
+                            "x-known-values": {
+                              "pending": "محاولة قيد الانتظار",
+                              "success": "نجاح الدفع",
+                              "failed": "فشل المحاولة",
+                              "canceled": "إلغاء المحاولة"
+                            }
                           },
                           "succeeded_at": {
                             "type": "string",
@@ -1085,9 +1294,29 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "order_id",
+                          "user_id",
+                          "payment_ref",
+                          "for",
+                          "stage",
+                          "gateway",
+                          "attempt_number",
+                          "wallet_bucket",
+                          "status",
+                          "succeeded_at",
+                          "amount",
+                          "fee",
+                          "payment_method",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1119,7 +1348,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "amount مبلغ محاولة الدفع. افصل success عن بقية الحالات وافحص succeeded_at عند توفره. قيمة fee رسوم مسجلة دون بيان ضريبتها. لا تستنتج إيداعاً بنكياً من نجاح الدفع. stage يطابق for عند إنشاء المحاولة الحالية. لا تجمع شحن المحفظة مع المبيعات.\n\nيتضمن `id` و`deleted_at`.\n\n**status** — pending — محاولة قيد الانتظار، success — نجاح الدفع، failed — فشل المحاولة، canceled — إلغاء المحاولة\n\n**for** — order_payment — دفع طلب، fast_payment — دفع سريع لمبلغ طلب قائم، wallet_charge — شحن محفظة\n\n**stage** — order_payment — دفع طلب، fast_payment — دفع سريع لمبلغ طلب قائم، wallet_charge — شحن محفظة\n\n**gateway** — myfatoorah — بوابة ماي فاتورة\n\n**wallet_bucket** — funded — رصيد ممول يشمل ردّ المتبقي، promotional — رصيد ترويجي أو تعويضي، unclassified — مصدر غير مصنّف"
       }
     },
     "/api/v1/accounting/wallet-transactions": {
@@ -1172,7 +1402,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "user_id": {
                             "type": "string",
@@ -1188,7 +1419,12 @@
                           },
                           "type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "deposit — إضافة إلى الرصيد، withdraw — خصم من الرصيد",
+                            "x-known-values": {
+                              "deposit": "إضافة إلى الرصيد",
+                              "withdraw": "خصم من الرصيد"
+                            }
                           },
                           "amount": {
                             "type": "string",
@@ -1204,7 +1440,13 @@
                           },
                           "status": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "pending — قيد الانتظار، accepted — مقبولة، rejected — مرفوضة",
+                            "x-known-values": {
+                              "pending": "قيد الانتظار",
+                              "accepted": "مقبولة",
+                              "rejected": "مرفوضة"
+                            }
                           },
                           "payment_ref": {
                             "type": "string",
@@ -1212,11 +1454,31 @@
                           },
                           "transaction_type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "charge — شحن، deposit — إيداع، withdraw — سحب، order_payment — سداد طلب، remaining_amount — ردّ متبقٍ أو مبلغ إلغاء، cashback — استرداد ترويجي، compensation_add — إضافة تعويض، promotional_add — إضافة ترويجية، reward — مكافأة، expiry_deduction — خصم لانتهاء الصلاحية، manual_admin_deduction — خصم إداري يدوي",
+                            "x-known-values": {
+                              "charge": "شحن",
+                              "deposit": "إيداع",
+                              "withdraw": "سحب",
+                              "order_payment": "سداد طلب",
+                              "remaining_amount": "ردّ متبقٍ أو مبلغ إلغاء",
+                              "cashback": "استرداد ترويجي",
+                              "compensation_add": "إضافة تعويض",
+                              "promotional_add": "إضافة ترويجية",
+                              "reward": "مكافأة",
+                              "expiry_deduction": "خصم لانتهاء الصلاحية",
+                              "manual_admin_deduction": "خصم إداري يدوي"
+                            }
                           },
                           "wallet_bucket": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "funded — رصيد ممول يشمل ردّ المتبقي، promotional — رصيد ترويجي أو تعويضي، unclassified — مصدر غير مصنّف",
+                            "x-known-values": {
+                              "funded": "رصيد ممول يشمل ردّ المتبقي",
+                              "promotional": "رصيد ترويجي أو تعويضي",
+                              "unclassified": "مصدر غير مصنّف"
+                            }
                           },
                           "expired_at": {
                             "type": "string",
@@ -1232,9 +1494,28 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "user_id",
+                          "order_id",
+                          "package_id",
+                          "type",
+                          "amount",
+                          "wallet_before",
+                          "wallet_after",
+                          "status",
+                          "payment_ref",
+                          "transaction_type",
+                          "wallet_bucket",
+                          "expired_at",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1266,7 +1547,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "للحركات accepted فقط، أثر deposit يساوي +abs(amount) وأثر withdraw يساوي −abs(amount) وفق توزيع الأرصدة. طابقه مع wallet_after ناقص wallet_before عند توفرهما. لا ضريبة منفصلة هنا. مصدر الرصيد لا يحدد اتجاه الحركة.\n\nيتضمن `id` و`deleted_at`.\n\n**status** — pending — قيد الانتظار، accepted — مقبولة، rejected — مرفوضة\n\n**type** — deposit — إضافة إلى الرصيد، withdraw — خصم من الرصيد\n\n**wallet_bucket** — funded — رصيد ممول يشمل ردّ المتبقي، promotional — رصيد ترويجي أو تعويضي، unclassified — مصدر غير مصنّف\n\n**transaction_type** — charge — شحن، deposit — إيداع، withdraw — سحب، order_payment — سداد طلب، remaining_amount — ردّ متبقٍ أو مبلغ إلغاء، cashback — استرداد ترويجي، compensation_add — إضافة تعويض، promotional_add — إضافة ترويجية، reward — مكافأة، expiry_deduction — خصم لانتهاء الصلاحية، manual_admin_deduction — خصم إداري يدوي"
       }
     },
     "/api/v1/accounting/points": {
@@ -1319,7 +1601,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "user_id": {
                             "type": "string",
@@ -1331,7 +1614,12 @@
                           },
                           "operation": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "deposit — إضافة نقاط أو إعادتها، withdraw — خصم نقاط",
+                            "x-known-values": {
+                              "deposit": "إضافة نقاط أو إعادتها",
+                              "withdraw": "خصم نقاط"
+                            }
                           },
                           "amount": {
                             "type": "string",
@@ -1351,9 +1639,21 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "user_id",
+                          "order_id",
+                          "operation",
+                          "amount",
+                          "expire_at",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1385,7 +1685,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "amount عدد نقاط. الاتجاه من operation، الإضافة تزيد والخصم ينقص. لا تجمع النقاط مع الريالات. راجع أي كمية سالبة قبل الترحيل. لا ضريبة على مستوى هذا السجل.\n\nيتضمن `id` و`deleted_at`.\n\n**operation** — deposit — إضافة نقاط أو إعادتها، withdraw — خصم نقاط"
       }
     },
     "/api/v1/accounting/companies": {
@@ -1438,7 +1739,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "name_ar": {
                             "type": "string",
@@ -1462,9 +1764,19 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "name_ar",
+                          "name_en",
+                          "is_active",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1496,7 +1808,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "دليل شركات دون مبالغ أو ضريبة.\n\nيتضمن `id` و`deleted_at`."
       }
     },
     "/api/v1/accounting/contracts": {
@@ -1549,7 +1862,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "company_id": {
                             "type": "string",
@@ -1585,9 +1899,22 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "company_id",
+                          "client_id",
+                          "months_count",
+                          "month_fees",
+                          "start_date",
+                          "end_date",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1619,7 +1946,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "month_fees رسم شهري تعاقدي. لا يبيّن المورد شمول الضريبة أو التحصيل الفعلي.\n\nيتضمن `id` و`deleted_at`."
       }
     },
     "/api/v1/accounting/financials": {
@@ -1672,7 +2000,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "company_id": {
                             "type": "string",
@@ -1692,7 +2021,12 @@
                           },
                           "type": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "owed — مستحق، تعرضه الإدارة كدائن Credit وتدرجه تقارير التحليل ضمن التعويضات، paid — مدفوع، تعرضه الإدارة كمدين Debit",
+                            "x-known-values": {
+                              "owed": "مستحق، تعرضه الإدارة كدائن Credit وتدرجه تقارير التحليل ضمن التعويضات",
+                              "paid": "مدفوع، تعرضه الإدارة كمدين Debit"
+                            }
                           },
                           "collection_date": {
                             "type": "string",
@@ -1708,9 +2042,22 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "company_id",
+                          "user_id",
+                          "reference_id",
+                          "amount",
+                          "type",
+                          "collection_date",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1742,7 +2089,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "amount قيمة الحركة كما أُدخلت، والتحقق يسمح برقم سالب. استخدم type وصاحب الحساب معاً وراجع أي سالب قبل الترحيل. لا يوجد فصل ضريبي ولا يمكن حسم الشمول من السجل.\n\nيتضمن `id` و`deleted_at`.\n\n**type** — owed — مستحق، تعرضه الإدارة كدائن Credit وتدرجه تقارير التحليل ضمن التعويضات، paid — مدفوع، تعرضه الإدارة كمدين Debit"
       }
     },
     "/api/v1/accounting/purchases": {
@@ -1795,7 +2143,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "item_id": {
                             "type": "string",
@@ -1835,9 +2184,23 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "item_id",
+                          "provider_id",
+                          "reference_id",
+                          "value_before_tax",
+                          "tax_value",
+                          "value_after_tax",
+                          "collection_date",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1869,7 +2232,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "value_before_tax قبل الضريبة، tax_value قيمة الضريبة، value_after_tax شامل الضريبة. الإدخال الحالي يقبل الصفر والموجب. طابق مجموع الأولين مع الثالث ولا تفترض أن النظام ضمن تطابقها.\n\nيتضمن `id` و`deleted_at`."
       }
     },
     "/api/v1/accounting/purchase-items": {
@@ -1922,7 +2286,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "name": {
                             "type": "string",
@@ -1938,9 +2303,17 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -1972,7 +2345,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "دليل بنود دون مبالغ أو ضريبة.\n\nيتضمن `id` و`deleted_at`."
       }
     },
     "/api/v1/accounting/purchase-providers": {
@@ -2025,7 +2399,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "name": {
                             "type": "string",
@@ -2041,9 +2416,17 @@
                           },
                           "deleted_at": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "وقت الحذف المنطقي أو null عند عدم وجود حذف منطقي."
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "created_at",
+                          "updated_at",
+                          "deleted_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -2075,7 +2458,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "دليل مورّدين دون مبالغ أو ضريبة.\n\nيتضمن `id` و`deleted_at`."
       }
     },
     "/api/v1/accounting/fixed-costs": {
@@ -2128,7 +2512,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "name": {
                             "type": "string",
@@ -2140,7 +2525,13 @@
                           },
                           "frequency": {
                             "type": "string",
-                            "nullable": true
+                            "nullable": true,
+                            "description": "monthly — شهري، quarterly — كل ثلاثة أشهر، yearly — سنوي",
+                            "x-known-values": {
+                              "monthly": "شهري",
+                              "quarterly": "كل ثلاثة أشهر",
+                              "yearly": "سنوي"
+                            }
                           },
                           "date": {
                             "type": "string",
@@ -2154,7 +2545,16 @@
                             "type": "string",
                             "nullable": true
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "amount",
+                          "frequency",
+                          "date",
+                          "created_at",
+                          "updated_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -2186,7 +2586,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "amount تكلفة دورية غير سالبة في الإدخال الحالي. لا يوجد حقل يحدد شمول الضريبة. لا تعتبرها إثبات دفع لكل دورة.\n\nيتضمن `id` ولا يوجد حقل `deleted_at`.\n\n**frequency** — monthly — شهري، quarterly — كل ثلاثة أشهر، yearly — سنوي"
       }
     },
     "/api/v1/accounting/daily-financial-reports": {
@@ -2239,7 +2640,8 @@
                         "properties": {
                           "id": {
                             "type": "string",
-                            "nullable": false
+                            "nullable": false,
+                            "description": "معرّف نصي ثابت داخل المورد. مفتاح المطابقة مع اسم المورد."
                           },
                           "date": {
                             "type": "string",
@@ -2265,7 +2667,16 @@
                             "type": "string",
                             "nullable": true
                           }
-                        }
+                        },
+                        "required": [
+                          "id",
+                          "date",
+                          "ad_cost",
+                          "operating_expenses",
+                          "bank_balance",
+                          "created_at",
+                          "updated_at"
+                        ]
                       }
                     },
                     "meta": {
@@ -2297,7 +2708,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "ad_cost وoperating_expenses مصروفات غير سالبة في الإدخال الحالي، وشمول الضريبة غير محدد. bank_balance رصيد قد يكون سالباً، لا يُجمع عبر الأيام ولا يمثل كشف الحركات البنكية.\n\nيتضمن `id` ولا يوجد حقل `deleted_at`."
       }
     },
     "/api/v1/accounting": {
@@ -2565,7 +2977,8 @@
           "429": {
             "description": "Retry after rate limit"
           }
-        }
+        },
+        "description": "**نطاق الإصدار** يدعم تحليل النشاط والمطابقة الداخلية. لا يوفّر كشف تسويات بنكية أو إشعارات دائنة مستقلة. يلزم للمطابقة البنكية كشف البنك وتقارير التسوية من بوابة الدفع. قبل الإغلاق الضريبي طابق الفواتير مع وثائق التصحيح والإشعارات المعتمدة من مصدرها. لا يكفي رصيد يومي أو حركة ردّ لإثبات أي منهما.\n\n**العملة والوحدات** العملة المرجعية للمبالغ النقدية في هذا التكامل هي الريال السعودي (SAR). بوابة الدفع تنشئ العمليات بالريال وتتحقق منه. لا يوجد حقل currency لكل صف ولا تحويل عملات. تحقّق من وحدة القيود اليدوية والبيانات المستوردة تاريخياً قبل اعتمادها. الأرقام ترد كنصوص أو null. لا تستبدل القيمة الغائبة بصفر.\n\n**المزامنة** لكل مورد id نصي ثابت داخل المورد. استخدم الزوج (resource, id). يظهر deleted_at في 14 مورداً. لا يظهر في order-adjustments وfixed-costs وdaily-financial-reports. لا تكشف المزامنة التدريجية الحذف النهائي، فطابق قائمة المعرفات بعد سحب كامل ناجح ولا تحذف قيوداً لمجرد غيابها عن صفحة.\n\n**القيم** القاموس يشرح القيم المعروفة في كود الإصدار. احتفظ بأي قيمة جديدة أو تاريخية غير معروفة للمراجعة دون ترحيل آلي. لا تفترض أن المبالغ موجبة دائماً."
       }
     }
   }

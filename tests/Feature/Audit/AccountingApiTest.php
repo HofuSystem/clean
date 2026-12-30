@@ -9,6 +9,44 @@ final class AccountingApiTest extends IsolatedAuditTestCase
 {
     private const ROOT = 'https://localhost/api/v1/accounting';
 
+    public function test_docs_are_unindexed_and_show_the_contract_without_authentication(): void
+    {
+        $catalog = $this->getJson(self::ROOT)->json('resources');
+        $this->flushHeaders();
+        $page = $this->get('https://localhost/accounting/docs')->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertSee('<meta name="robots" content="noindex, nofollow, noarchive">', false)
+            ->assertSee('https://cleanstation.app/api/v1/accounting')
+            ->assertDontSee('csacct_')->assertDontSee(config('accounting.token_hash'));
+        foreach ($catalog as $resource => $fields) {
+            $page->assertSee('id="resource-'.$resource.'"', false);
+            foreach ($fields as $field) {
+                $page->assertSee('<code>'.$field.'</code>', false);
+            }
+        }
+        $this->getJson(self::ROOT.'/orders')->assertUnauthorized();
+    }
+
+    public function test_public_downloads_are_allowlisted_unindexed_and_secret_free(): void
+    {
+        $this->flushHeaders();
+        $root = 'https://localhost/accounting/docs/download/';
+        foreach (['openapi', 'dictionary', 'postman'] as $file) {
+            $response = $this->get($root.$file)->assertOk()
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+                ->assertDontSee('csacct_')->assertDontSee('example.invalid');
+            $this->assertStringStartsWith('attachment;', $response->headers->get('Content-Disposition'));
+            if ($file === 'postman') {
+                $response->assertJsonPath('auth.bearer.0.value', '{{vault:accounting_token}}')
+                    ->assertJsonPath('variable.0.value', 'https://cleanstation.app/api/v1/accounting')
+                    ->assertJsonCount(20, 'item');
+            } elseif ($file === 'openapi') {
+                $response->assertJsonPath('servers.0.url', 'https://cleanstation.app')->assertJsonCount(18, 'paths');
+            }
+        }
+        $this->getJson($root.'OPERATIONS.md')->assertNotFound();
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -47,11 +85,22 @@ final class AccountingApiTest extends IsolatedAuditTestCase
     public function test_all_published_resources_match_the_contract(): void
     {
         $spec = json_decode(file_get_contents(base_path('docs/accounting/client/openapi.json')), true, 512, JSON_THROW_ON_ERROR);
+        $postman = json_decode(file_get_contents(base_path('docs/accounting/client/CleanStation.postman_collection.json')), true, 512, JSON_THROW_ON_ERROR);
         $catalog = $this->getJson(self::ROOT)->json('resources');
+        $this->assertSame($catalog, $spec['paths']['/api/v1/accounting']['get']['responses'][200]['content']['application/json']['example']['resources']);
+        $requests = collect($postman['item'])->keyBy('name');
+        $this->assertSame($catalog, json_decode($requests['Catalog']['response'][0]['body'], true, 512, JSON_THROW_ON_ERROR)['resources']);
         $this->artisan('accounting:check-schema')->assertFailed();
         foreach ($catalog as $resource => $fields) {
             $schema = $spec['paths']['/api/v1/accounting/'.$resource]['get']['responses'][200]['content']['application/json']['schema'];
             $this->assertSame($fields, array_keys($schema['properties']['data']['items']['properties']));
+            $this->assertSame($fields, $schema['properties']['data']['items']['required']);
+            $this->assertContains('id', $fields);
+            $this->assertSame(! in_array($resource, ['order-adjustments', 'fixed-costs', 'daily-financial-reports'], true), in_array('deleted_at', $fields, true));
+            $this->assertSame($spec['paths']['/api/v1/accounting/'.$resource]['get']['description'], $requests[$resource]['request']['description']);
+            foreach (array_intersect($fields, ['status', 'type', 'operation', 'pay_type', 'wallet_bucket', 'frequency']) as $key) {
+                $this->assertNotEmpty($schema['properties']['data']['items']['properties'][$key]['x-known-values']);
+            }
             $table = str_replace('-', '_', $resource);
             $columns = str_replace('payment_ref', 'transaction_id', $fields);
             if ($table === 'companies') {

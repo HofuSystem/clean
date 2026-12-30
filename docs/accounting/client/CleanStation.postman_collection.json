@@ -1,7 +1,8 @@
 {
   "info": {
     "name": "CleanStation Accounting v1",
-    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "**نطاق الإصدار** يدعم تحليل النشاط والمطابقة الداخلية. لا يوفّر كشف تسويات بنكية أو إشعارات دائنة مستقلة. يلزم للمطابقة البنكية كشف البنك وتقارير التسوية من بوابة الدفع. قبل الإغلاق الضريبي طابق الفواتير مع وثائق التصحيح والإشعارات المعتمدة من مصدرها. لا يكفي رصيد يومي أو حركة ردّ لإثبات أي منهما.\n\n**العملة والوحدات** العملة المرجعية للمبالغ النقدية في هذا التكامل هي الريال السعودي (SAR). بوابة الدفع تنشئ العمليات بالريال وتتحقق منه. لا يوجد حقل currency لكل صف ولا تحويل عملات. تحقّق من وحدة القيود اليدوية والبيانات المستوردة تاريخياً قبل اعتمادها. الأرقام ترد كنصوص أو null. لا تستبدل القيمة الغائبة بصفر.\n\n**المزامنة** لكل مورد id نصي ثابت داخل المورد. استخدم الزوج (resource, id). يظهر deleted_at في 14 مورداً. لا يظهر في order-adjustments وfixed-costs وdaily-financial-reports. لا تكشف المزامنة التدريجية الحذف النهائي، فطابق قائمة المعرفات بعد سحب كامل ناجح ولا تحذف قيوداً لمجرد غيابها عن صفحة.\n\n**القيم** القاموس يشرح القيم المعروفة في كود الإصدار. احتفظ بأي قيمة جديدة أو تاريخية غير معروفة للمراجعة دون ترحيل آلي. لا تفترض أن المبالغ موجبة دائماً."
   },
   "auth": {
     "type": "bearer",
@@ -34,7 +35,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}"
+        "url": "{{base_url}}",
+        "description": "**نطاق الإصدار** يدعم تحليل النشاط والمطابقة الداخلية. لا يوفّر كشف تسويات بنكية أو إشعارات دائنة مستقلة. يلزم للمطابقة البنكية كشف البنك وتقارير التسوية من بوابة الدفع. قبل الإغلاق الضريبي طابق الفواتير مع وثائق التصحيح والإشعارات المعتمدة من مصدرها. لا يكفي رصيد يومي أو حركة ردّ لإثبات أي منهما.\n\n**العملة والوحدات** العملة المرجعية للمبالغ النقدية في هذا التكامل هي الريال السعودي (SAR). بوابة الدفع تنشئ العمليات بالريال وتتحقق منه. لا يوجد حقل currency لكل صف ولا تحويل عملات. تحقّق من وحدة القيود اليدوية والبيانات المستوردة تاريخياً قبل اعتمادها. الأرقام ترد كنصوص أو null. لا تستبدل القيمة الغائبة بصفر.\n\n**المزامنة** لكل مورد id نصي ثابت داخل المورد. استخدم الزوج (resource, id). يظهر deleted_at في 14 مورداً. لا يظهر في order-adjustments وfixed-costs وdaily-financial-reports. لا تكشف المزامنة التدريجية الحذف النهائي، فطابق قائمة المعرفات بعد سحب كامل ناجح ولا تحذف قيوداً لمجرد غيابها عن صفحة.\n\n**القيم** القاموس يشرح القيم المعروفة في كود الإصدار. احتفظ بأي قيمة جديدة أو تاريخية غير معروفة للمراجعة دون ترحيل آلي. لا تفترض أن المبالغ موجبة دائماً."
       },
       "response": [
         {
@@ -71,7 +73,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/orders"
+        "url": "{{base_url}}/orders",
+        "description": "يعامل مولّد الفواتير total_price كإجمالي شامل للضريبة. order_price قيمة البنود، وtotal_coupon قيمة الخصم لا تُطرح مرة أخرى من الإجمالي. لا تفصيل مستقل لضريبة التوصيل أو التكلفة. paid مبلغ مسجل، وpay_type لا يكفي لمعرفة توزيع السداد. cashback نسبة مئوية وpoints_amount عدد نقاط، بينما points_amount_used قيمتها بالريال. لا تعتبر حالة الطلب دليلاً على التحصيل.\n\nيتضمن `id` و`deleted_at`.\n\n**status** — pending_payment — بانتظار الدفع، failed_payment — فشل الدفع، cancel_payment — إلغاء الدفع، pending — طلب قيد الانتظار، receiving_driver_accepted — قبول سائق الاستلام، order_has_been_delivered_to_admin — تسلّمت الإدارة الطلب، ready_to_delivered — جاهز للتسليم، in_the_way — في الطريق، technical_accepted — قبول الفني، service_started — بدأ تنفيذ الخدمة، delivered — تم التسليم، finished — اكتمل التنفيذ، canceled — إلغاء الطلب، rejected — رفض الطلب، issue — مشكلة قيد المعالجة\n\n**type** — clothes — غسيل ملابس، fastorder — طلب سريع، sales — مبيعات منتجات، services — خدمات، host — ضيافة، care — عناية، selfcare — عناية ذاتية، maid — عمالة منزلية، maidflex — عمالة مرنة، maidscheduled — عمالة مجدولة، maidPackage — باقة عمالة، maidoffer — عرض عمالة\n\n**pay_type** — cash — نقدي، card — بطاقة أو دفع إلكتروني، wallet — محفظة، contract — عقد\n\n**b2b_type** — company — طلب لحساب الشركة، client — طلب لعميل الشركة في سياق B2B"
       },
       "response": [
         {
@@ -108,7 +111,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/order-items"
+        "url": "{{base_url}}/order-items",
+        "description": "product_price سعر البند وproduct_cost تكلفته. لا يوجد فصل ضريبي للبند. راجع الكمية والأبعاد والفاتورة قبل المطابقة.\n\nيتضمن `id` و`deleted_at`.\n\n**wash_type** — washer — غسالة، lab — معمل"
       },
       "response": [
         {
@@ -145,7 +149,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/order-adjustments"
+        "url": "{{base_url}}/order-adjustments",
+        "description": "value_delta يساوي final_total ناقص previous_total مقرباً إلى منزلتين. الموجب زيادة والسالب تخفيض في إجمالي الطلب الشامل وفق منطق الفوترة. لا يثبت الفرق حصول تحصيل أو ردّ فعلي ولا يفصل فرق الضريبة.\n\nيتضمن `id` ولا يوجد حقل `deleted_at`.\n\n**adjustment_type** — price_change — تغير إجمالي الطلب"
       },
       "response": []
     },
@@ -159,7 +164,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/invoices"
+        "url": "{{base_url}}/invoices",
+        "description": "total_price شامل للضريبة وفق المولّد الحالي. vat_amount جزء منه يحسبه المولّد بتقريب total_price × 15 ÷ 115 لمنزلتين. اعتمد القيمة المسجّلة تاريخياً. subtotal من order_price ولا يعني صافي ما قبل الضريبة. لاستبعاد الضريبة من الإجمالي اطرح vat_amount مرة واحدة عند توفر القيمتين.\n\nيتضمن `id` و`deleted_at`.\n\n**type** — B2B — فاتورة مع رقم ضريبي في المولّد الحالي، B2C — فاتورة دون رقم ضريبي في المولّد الحالي"
       },
       "response": [
         {
@@ -196,7 +202,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/order-invoices"
+        "url": "{{base_url}}/order-invoices",
+        "description": "فهرس أرقام وربط بالطلب فقط، دون مبلغ أو ضريبة. لا تسجّل مبيعات إضافية.\n\nيتضمن `id` و`deleted_at`."
       },
       "response": []
     },
@@ -210,7 +217,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/order-transactions"
+        "url": "{{base_url}}/order-transactions",
+        "description": "amount بالريال حتى عند type=points. الموجب سداد في التدفقات المعتادة والسالب عكس أو ردّ أو إعادة فائض. قد تُعاد دفعة البطاقة إلى المحفظة فتظهر كحركة wallet سالبة. اجمع بالإشارة للمطابقة ولا تطبّق ضريبة إضافية على السداد.\n\nيتضمن `id` و`deleted_at`.\n\n**type** — cash — نقدي، card — بطاقة أو دفع إلكتروني، wallet — حركة محفظة، points — المقابل النقدي للنقاط"
       },
       "response": [
         {
@@ -247,7 +255,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/payment-transactions"
+        "url": "{{base_url}}/payment-transactions",
+        "description": "amount مبلغ محاولة الدفع. افصل success عن بقية الحالات وافحص succeeded_at عند توفره. قيمة fee رسوم مسجلة دون بيان ضريبتها. لا تستنتج إيداعاً بنكياً من نجاح الدفع. stage يطابق for عند إنشاء المحاولة الحالية. لا تجمع شحن المحفظة مع المبيعات.\n\nيتضمن `id` و`deleted_at`.\n\n**status** — pending — محاولة قيد الانتظار، success — نجاح الدفع، failed — فشل المحاولة، canceled — إلغاء المحاولة\n\n**for** — order_payment — دفع طلب، fast_payment — دفع سريع لمبلغ طلب قائم، wallet_charge — شحن محفظة\n\n**stage** — order_payment — دفع طلب، fast_payment — دفع سريع لمبلغ طلب قائم، wallet_charge — شحن محفظة\n\n**gateway** — myfatoorah — بوابة ماي فاتورة\n\n**wallet_bucket** — funded — رصيد ممول يشمل ردّ المتبقي، promotional — رصيد ترويجي أو تعويضي، unclassified — مصدر غير مصنّف"
       },
       "response": []
     },
@@ -261,7 +270,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/wallet-transactions"
+        "url": "{{base_url}}/wallet-transactions",
+        "description": "للحركات accepted فقط، أثر deposit يساوي +abs(amount) وأثر withdraw يساوي −abs(amount) وفق توزيع الأرصدة. طابقه مع wallet_after ناقص wallet_before عند توفرهما. لا ضريبة منفصلة هنا. مصدر الرصيد لا يحدد اتجاه الحركة.\n\nيتضمن `id` و`deleted_at`.\n\n**status** — pending — قيد الانتظار، accepted — مقبولة، rejected — مرفوضة\n\n**type** — deposit — إضافة إلى الرصيد، withdraw — خصم من الرصيد\n\n**wallet_bucket** — funded — رصيد ممول يشمل ردّ المتبقي، promotional — رصيد ترويجي أو تعويضي، unclassified — مصدر غير مصنّف\n\n**transaction_type** — charge — شحن، deposit — إيداع، withdraw — سحب، order_payment — سداد طلب، remaining_amount — ردّ متبقٍ أو مبلغ إلغاء، cashback — استرداد ترويجي، compensation_add — إضافة تعويض، promotional_add — إضافة ترويجية، reward — مكافأة، expiry_deduction — خصم لانتهاء الصلاحية، manual_admin_deduction — خصم إداري يدوي"
       },
       "response": []
     },
@@ -275,7 +285,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/points"
+        "url": "{{base_url}}/points",
+        "description": "amount عدد نقاط. الاتجاه من operation، الإضافة تزيد والخصم ينقص. لا تجمع النقاط مع الريالات. راجع أي كمية سالبة قبل الترحيل. لا ضريبة على مستوى هذا السجل.\n\nيتضمن `id` و`deleted_at`.\n\n**operation** — deposit — إضافة نقاط أو إعادتها، withdraw — خصم نقاط"
       },
       "response": []
     },
@@ -289,7 +300,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/companies"
+        "url": "{{base_url}}/companies",
+        "description": "دليل شركات دون مبالغ أو ضريبة.\n\nيتضمن `id` و`deleted_at`."
       },
       "response": []
     },
@@ -303,7 +315,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/contracts"
+        "url": "{{base_url}}/contracts",
+        "description": "month_fees رسم شهري تعاقدي. لا يبيّن المورد شمول الضريبة أو التحصيل الفعلي.\n\nيتضمن `id` و`deleted_at`."
       },
       "response": []
     },
@@ -317,7 +330,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/financials"
+        "url": "{{base_url}}/financials",
+        "description": "amount قيمة الحركة كما أُدخلت، والتحقق يسمح برقم سالب. استخدم type وصاحب الحساب معاً وراجع أي سالب قبل الترحيل. لا يوجد فصل ضريبي ولا يمكن حسم الشمول من السجل.\n\nيتضمن `id` و`deleted_at`.\n\n**type** — owed — مستحق، تعرضه الإدارة كدائن Credit وتدرجه تقارير التحليل ضمن التعويضات، paid — مدفوع، تعرضه الإدارة كمدين Debit"
       },
       "response": []
     },
@@ -331,7 +345,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/purchases"
+        "url": "{{base_url}}/purchases",
+        "description": "value_before_tax قبل الضريبة، tax_value قيمة الضريبة، value_after_tax شامل الضريبة. الإدخال الحالي يقبل الصفر والموجب. طابق مجموع الأولين مع الثالث ولا تفترض أن النظام ضمن تطابقها.\n\nيتضمن `id` و`deleted_at`."
       },
       "response": []
     },
@@ -345,7 +360,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/purchase-items"
+        "url": "{{base_url}}/purchase-items",
+        "description": "دليل بنود دون مبالغ أو ضريبة.\n\nيتضمن `id` و`deleted_at`."
       },
       "response": []
     },
@@ -359,7 +375,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/purchase-providers"
+        "url": "{{base_url}}/purchase-providers",
+        "description": "دليل مورّدين دون مبالغ أو ضريبة.\n\nيتضمن `id` و`deleted_at`."
       },
       "response": []
     },
@@ -373,7 +390,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/fixed-costs"
+        "url": "{{base_url}}/fixed-costs",
+        "description": "amount تكلفة دورية غير سالبة في الإدخال الحالي. لا يوجد حقل يحدد شمول الضريبة. لا تعتبرها إثبات دفع لكل دورة.\n\nيتضمن `id` ولا يوجد حقل `deleted_at`.\n\n**frequency** — monthly — شهري، quarterly — كل ثلاثة أشهر، yearly — سنوي"
       },
       "response": []
     },
@@ -387,7 +405,8 @@
             "value": "application/json"
           }
         ],
-        "url": "{{base_url}}/daily-financial-reports"
+        "url": "{{base_url}}/daily-financial-reports",
+        "description": "ad_cost وoperating_expenses مصروفات غير سالبة في الإدخال الحالي، وشمول الضريبة غير محدد. bank_balance رصيد قد يكون سالباً، لا يُجمع عبر الأيام ولا يمثل كشف الحركات البنكية.\n\nيتضمن `id` ولا يوجد حقل `deleted_at`."
       },
       "response": []
     },
