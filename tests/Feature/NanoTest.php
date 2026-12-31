@@ -270,10 +270,8 @@ class NanoTest extends IsolatedAuditTestCase
         $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.categories.nano'),'GET'))->getActionMethod());
         $this->assertSame('create', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.nano.create'),'GET'))->getActionMethod());
         $this->get(route('dashboard.category-date-times.nano'))->assertRedirect(route('dashboard.category-date-times.index',['type'=>'nano']));
-        $ordersHtml = $dashboard->index(request())->render();
-        $this->assertStringContainsString($order->reference_id, $ordersHtml);
-        $this->assertStringNotContainsString('pills-tab', $ordersHtml);
-        $this->assertStringContainsString('row-cols-lg-5', $ordersHtml);
+        $overviewUrl = route('dashboard.orders.index',['type'=>'nano','nano_overview'=>1]);
+        $this->get(route('dashboard.nano.index'))->assertRedirect($overviewUrl);
         DB::statement('create table cities(id integer primary key,deleted_at)');
         DB::statement('alter table users add column phone');
         DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', static fn (...$parts) => implode('', $parts));
@@ -300,7 +298,16 @@ class NanoTest extends IsolatedAuditTestCase
             ->assertOk()->assertJsonPath('recordsTotal',0)->assertJsonCount(0,'data');
         $this->get(route('dashboard.orders.show',$order->reference_id))
             ->assertRedirect(route('dashboard.nano.show',$order->id));
-        $this->assertStringNotContainsString('class="btn btn-outline-primary"', $ordersHtml);
+        $this->get($overviewUrl)->assertOk()
+            ->assertSee('row-cols-lg-5',false)->assertSee('id="view-datatable"',false)
+            ->assertDontSee('id="pills-tab"',false);
+        $settings = view('settings::views.pages.settings.nano', [
+            'nano'=>app(NanoCatalog::class)->settings(),
+            'cities'=>collect([(object)['id'=>1,'name'=>'الرياض']]),
+        ])->render();
+        foreach (['nano_tab','nano_cities','nano_allowed_payment_methods','nano_max_photos','nano_contact_ar','nano_contact_en'] as $inputName) {
+            $this->assertStringContainsString('id="'.$inputName.'"', $settings);
+        }
         $this->assertStringContainsString('id="lines"', $dashboard->show($order->id)->render());
         app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);
         $html = $dashboard->show($order->id)->render();

@@ -91,7 +91,11 @@ class OrdersController extends Controller
             ->select('cities.id', 'city_translations.name')
             ->get();
 
-        return view('orders::pages.orders.list', compact('title','screen','operators','cities','representatives',"types","statuses","total","trash"));
+        $nanoOverview = request('type') === 'nano' && request()->boolean('nano_overview');
+        $counts = $nanoOverview ? Order::whereType('nano')->selectRaw('status, count(*) as amount')
+            ->groupBy('status')->pluck('amount','status') : collect();
+
+        return view('orders::pages.orders.list', compact('title','screen','operators','cities','representatives',"types","statuses","total","trash","nanoOverview","counts"));
     }
     public function create(Request $request ){
 

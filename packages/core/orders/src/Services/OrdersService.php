@@ -248,8 +248,8 @@ class OrdersService
             ],
             'admin_cancel_reason' => request()->admin_cancel_reason
         ]);
-        
- 
+
+
         if ($status === 'canceled' && $client && !in_array($ogStatus, ['pending_payment', 'cancel_payment','failed_payment'])) {
             $refunded = 0.0;
             $paidWithWallet = $order->wallet_amount_used;
@@ -285,7 +285,7 @@ class OrdersService
                     'user_id' => $order->client_id,
                     'order_id' => $order->id,
                 ]);
-                 //add order transaction 
+                 //add order transaction
                 $order->transactions()->create([
                     'type'                  => 'points',
                     'amount'                => -$paidInPoints,
@@ -391,7 +391,7 @@ class OrdersService
             'notes'          => $notes,
             'transaction_type' => $transaction_type
         ]);
-        //add order transaction 
+        //add order transaction
         $order->transactions()->create([
             'type'                  => 'wallet',
             'amount'                => -$amount,
@@ -647,8 +647,8 @@ class OrdersService
             $deliveryPrice = (float) $resolver->charge($rule, $subTotal - $couponValue, $freeDelivery, $fallbackCharge);
         }
         $total = $subTotal + $deliveryPrice - $couponValue;
-      
-        
+
+
         $washTypes     = $order->items->pluck('wash_type')->unique()->filter()->toArray();
         $wash_type    = null;
         if (count($washTypes) > 1) {
@@ -787,7 +787,7 @@ class OrdersService
                 'coupon_type' => (string) ($coupon->type ?? 'unknown'),
                 'discount_amount' => round((float) $newCouponValue, 2),
             ], 'coupon-applied:' . (string) \Illuminate\Support\Str::uuid());
-            
+
             // Log coupon change
             $this->orderHistoryService->logCouponChange($orderId, $oldCoupon, $coupon);
         }
@@ -804,8 +804,8 @@ class OrdersService
                     'total_price'       => $order->total_price - $deliveryDifference,
                 ]);
                 $order->moreDatas()->updateOrCreate(['key' => self::DELIVERY_PRICING_MODE], ['value' => 'fixed']);
-                
-               
+
+
             }
         }
     }
@@ -836,8 +836,8 @@ class OrdersService
             $order->update([
                 'pay_type' => $payType,
             ]);
-            
-            
+
+
         }
     }
 
@@ -1048,7 +1048,7 @@ class OrdersService
                 ]);
             }
         }
- 
+
 
         if (isset($data['days_per_week_names'])) {
             $data['days_per_week_names'] = json_encode(explode(',', $data['days_per_week_names']));
@@ -1314,9 +1314,9 @@ class OrdersService
                 foreach ($item['customizations'] as $customization) {
                     $setting = ProductSetting::find($customization['setting_id'] ?? null);
                     $option  = ProductSetting::find($customization['options_id'] ?? null);
-                   
-                 
-                    
+
+
+
                     $processedCustomizations[] = [
                         'setting_id'      => $customization['setting_id'] ?? null,
                         'setting_name_en' => $setting?->translate('en')?->name ?? '',
@@ -1370,8 +1370,8 @@ class OrdersService
         $newCardPaid         = $data['paid'] ?? 0;
         $alreadyCardPaid     += $newCardPaid;
         if(
-            $newCardPaid == 0 
-            and ToolHelper::getBooleanValue($data['wallet_used'] ?? false) == false 
+            $newCardPaid == 0
+            and ToolHelper::getBooleanValue($data['wallet_used'] ?? false) == false
             and ToolHelper::getBooleanValue($data['points_used'] ?? false) == false
         ){
             return null;
@@ -1451,9 +1451,9 @@ class OrdersService
         if ($ogStatus === 'pending_payment' && $order->status === 'pending') {
             app(AnalyticsOutboxService::class)->record('order_created', $order);
         }
-        
 
-        
+
+
         if ($order->client and $order->status == 'pending') {
             $pointsUsedAmount = $order->points_amount_used;
             $walletUsedAmount = $order->wallet_amount_used;

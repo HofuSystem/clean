@@ -13,6 +13,7 @@
     <div class="col-lg-4">
         <section class="card card-body mb-4">
             <h2>{{ $service['ar'] }} <span class="badge badge-light-primary">{{ $labels[$order->status] }}</span></h2>
+            <p class="text-muted mb-2">{{ $quote?->state === 'paid' ? 'طلب معتمد ومدفوع' : ($order->status === 'canceled' ? 'طلب ملغى' : 'طلب مبدئي') }}</p>
             <strong>{{ $order->client?->fullname }}</strong>
             <bdi>{{ $order->client?->phone }}</bdi>
             <p>{{ $order->district?->name }} {{ $address['name'] ?? '' }} {{ $address['location'] ?? '' }} {{ $address['description'] ?? '' }}</p>
@@ -148,7 +149,7 @@
                 @elseif($status==='canceled')
                     <label>سبب الإلغاء<input class="form-control" name="reason" required maxlength="500"></label>
                 @endif
-                <button class="btn {{ $status==='canceled'?'btn-outline-danger':'btn-primary' }}">{{ $status==='canceled'?'إلغاء الطلب':'تحديث إلى '.$labels[$status] }}</button>
+                <button class="btn {{ $status==='canceled'?'btn-outline-danger':'btn-primary' }}">{{ $status==='awaiting_pricing' ? 'تأكيد المعاينة والانتقال للتسعير' : ($status==='canceled' ? 'إلغاء الطلب' : 'تحديث إلى '.$labels[$status]) }}</button>
             </form>
         @endforeach
     </div>

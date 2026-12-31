@@ -163,8 +163,18 @@
                                     <button class="nav-link" id="pills-website-text-tab" data-bs-toggle="pill" data-bs-target="#pills-website-text" type="button" role="tab" aria-controls="pills-website-text" aria-selected="false">{{ app()->getLocale() === 'ar' ? 'نصوص الموقع' : 'Website text' }}</button>
                                 </li>
 
+                                @if(isset($nano))
+                                    <li class="nav-item" role="presentation">
+                                        <button class="nav-link" id="pills-nano-tab" data-bs-toggle="pill"
+                                            data-bs-target="#pills-nano" type="button" role="tab"
+                                            aria-controls="pills-nano" aria-selected="false">النانو</button>
+                                    </li>
+                                @endif
                             </ul>
                             <div class="tab-content" id="pills-tabContent">
+                                @if(isset($nano))
+                                    @include('settings::views.pages.settings.nano')
+                                @endif
                                 <div class="tab-pane fade" id="pills-website-text" role="tabpanel" aria-labelledby="pills-website-text-tab" tabindex="0">
                                     <div class="row g-3 mt-2">
                                         <div class="col-12"><h3>{{ app()->getLocale() === 'ar' ? 'المحتوى المشترك للموقع' : 'Shared website content' }}</h3><p class="text-muted">{{ app()->getLocale() === 'ar' ? 'تظهر هذه الإعدادات في أكثر من صفحة. أوقات التغطية وسعر ومدة حاسبة السجاد تُدار من الصفحة التابعة لها في صفحات الموقع.' : 'These settings appear across pages. Edit coverage hours and carpet calculator settings within their website pages.' }}</p></div>
@@ -225,15 +235,6 @@
                                 </div>
                                 <div class="tab-pane fade show active" id="pills-home" role="tabpanel"
                                     aria-labelledby="pills-home-tab" tabindex="0">
-                                    @if(isset($nano))
-                                        <fieldset class="row g-3 my-4">
-                                            <legend class="fs-5 fw-bold">محتوى خدمة النانو</legend>
-                                            <label class="col-md-4">الحد الأقصى لصور المعاينة<input class="form-control" name="nano_max_photos" type="number" min="1" max="10" value="{{ $nano['max_photos'] }}"></label>
-                                            @foreach(['ar'=>'بالعربية','en'=>'بالإنجليزية'] as $lang=>$label)
-                                                <label class="col-md-6">رسالة التواصل {{ $label }}<textarea dir="auto" class="form-control" maxlength="500" name="nano_contact_{{ $lang }}">{{ $nano[$lang] }}</textarea></label>
-                                            @endforeach
-                                        </fieldset>
-                                    @endif
                                     <div class="row">
                                         <div class="col-12 mt-1">
                                             <ul class="nav nav-tabs" id="languageTabs" role="tablist">
@@ -890,16 +891,6 @@
                                             </select>
                                         </div>
 
-                                        @if(isset($nano))
-                                            <div class="form-group mb-3 col-md-12">
-                                                <label class="required" for="nano_allowed_payment_methods">طرق دفع النانو بعد اعتماد العرض</label>
-                                                <select class="custom-select form-select advance-select" name="nano_allowed_payment_methods[]" id="nano_allowed_payment_methods" multiple>
-                                                    @foreach(['card'=>'الدفع الإلكتروني','wallet'=>'المحفظة','points'=>'النقاط'] as $key=>$label)
-                                                        <option value="{{ $key }}" @selected(in_array($key,$nano['methods']))>{{ $label }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </div>
-                                        @endif
                                         <div class="form-group mb-3 col-md-12">
                                             <label class="required"
                                                 for="clothes_allowed_payment_methods">{{ trans('Clothes Allowed Payment Methods') }}</label>
@@ -1459,15 +1450,6 @@
                                 <div class="tab-pane fade" id="pills-tabs-settings" role="tabpanel"
                                     aria-labelledby="pills-tabs-settings-tab" tabindex="0">
                                     <div class="row">
-                                        @if(isset($nano))
-                                            <div class="form-group mb-3 col-md-4">
-                                                <label for="nano_tab" class="form-check-label d-block mb-2">تبويب النانو واستقبال طلبات جديدة</label>
-                                                <div class="form-check form-switch">
-                                                    <input type="hidden" name="nano_tab" value="0">
-                                                    <input class="form-check-input" type="checkbox" name="nano_tab" id="nano_tab" value="1" @checked($nano['enabled'])>
-                                                </div>
-                                            </div>
-                                        @endif
                                         <div class="form-group mb-3 col-md-4">
                                             <label class="form-check-label d-block mb-2" for="clothes_tab">{{ trans('clothes tab') }}</label>
                                             <div class="form-check form-switch">
@@ -1576,16 +1558,6 @@
                                 </div>
                                 <div class="tab-pane fade" id="pills-coverage" role="tabpanel"
                                     aria-labelledby="pills-coverage-tab" tabindex="0">
-                                    @if(isset($nano))
-                                        <div class="form-group my-4">
-                                            <label for="nano_cities">مدن تغطية النانو</label>
-                                            <select class="custom-select form-select advance-select" multiple name="nano_cities[]" id="nano_cities">
-                                                @foreach($cities as $city)
-                                                    <option value="{{ $city->id }}" @selected(in_array($city->id,$nano['cities']))>{{ $city->name }}</option>
-                                                @endforeach
-                                            </select>
-                                        </div>
-                                    @endif
                                     <div class="row">
                                         <div class="col-12 mt-1">
                                             <ul class="nav nav-tabs" id="coverageLanguageTabs" role="tablist">

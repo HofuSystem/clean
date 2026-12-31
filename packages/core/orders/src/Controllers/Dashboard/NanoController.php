@@ -26,16 +26,7 @@ class NanoController extends Controller
 
     public function index(Request $request)
     {
-        $counts = Order::whereType('nano')->selectRaw('status, count(*) as amount')->groupBy('status')->pluck('amount', 'status');
-        return view('orders::nano.index', ['orders'=>self::listing($request),'counts'=>$counts,'title'=>'طلبات النانو']);
-    }
-
-    public static function listing(Request $request)
-    {
-        return Order::whereType('nano')->with(['client', 'district', 'nanoDetail', 'nanoQuote'])
-            ->when($request->filled('status'), fn ($q) => $q->whereStatus($request->string('status')->toString()))
-            ->when($request->filled('reference'), fn ($q) => $q->whereReferenceId($request->string('reference')->trim()->toString()))
-            ->latest('id')->paginate(20)->withQueryString();
+        return redirect()->route('dashboard.orders.index', ['type'=>'nano','nano_overview'=>1] + $request->only('status','trash'));
     }
 
     public function settings()
