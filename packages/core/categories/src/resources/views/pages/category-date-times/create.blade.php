@@ -62,6 +62,7 @@
                                     <option value="services" @selected(isset($item) and $item->type == 'services')>{{ trans('services') }}</option>
                                     <option value="maid" @selected(isset($item) and $item->type == 'maid')>{{ trans('maid') }}</option>
                                     <option value="host" @selected(isset($item) and $item->type == 'host')>{{ trans('host') }}</option>
+                                    <option value="nano" @selected(old('type')==='nano')>النانو</option>
 
                                 </select>
 

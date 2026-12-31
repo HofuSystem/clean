@@ -45,7 +45,7 @@ class NanoWorkflow
             $key = $data['service'];
             abort_unless($config['enabled'] && in_array($address->city_id, $config['cities']), 422, 'outside_service_area');
             $service = $this->catalog->services($config, false, $address->city_id)[$key] ?? abort(422);
-            abort_unless(in_array($data['slot'], $this->catalog->slots($config, $key), true), 422, 'Invalid preferred slot');
+            abort_unless(in_array($data['slot'], $this->catalog->slots($config, $key, $address->city_id), true), 422, 'Invalid preferred slot');
             if (count($photos) > $config['max_photos'] || ($key === 'thermal' && count($data['items']) !== 1)) {
                 throw ValidationException::withMessages(['service' => 'Check attachments and service details']);
             }

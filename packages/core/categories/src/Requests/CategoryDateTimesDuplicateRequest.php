@@ -30,9 +30,9 @@ class CategoryDateTimesDuplicateRequest extends FormRequest
     {
       
       return [
-			 "type"        => ['required','string','in:clothes,sales,services,maid,host'],
+			 "type"        => ['required','string','in:clothes,sales,services,maid,host,nano'],
 			 "date"        => ['required','date'],
-			 "category_id" => ['nullable','exists:categories,id'],
+			 "category_id" => ['nullable', $this->input('type') === 'nano' ? \Illuminate\Validation\Rule::exists('categories','id')->where('type','nano') : 'exists:categories,id'],
 			 "city_id"     => ['nullable','exists:cities,id'],
 			 "from_date"   => ['required','date','after_or_equal:today'],
 			 "to_date"     => ['required','date','after_or_equal:from_date'],

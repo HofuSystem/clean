@@ -65,7 +65,7 @@
                                      
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.'.$type.'.index') }}">
+                                            <a href="{{ route(request()->routeIs('dashboard.categories.nano*') ? 'dashboard.categories.nano' : 'dashboard.'.$type.'.index') }}">
                                             <div class="fw-bolder fs-5 text-success" > 
                                                 {{ $total }} 
                                                 <i class="fas fa-list-alt"></i>
@@ -76,7 +76,7 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.'.$type.'.index',['trash' => 1]) }}">
+                                            <a href="{{ route(request()->routeIs('dashboard.categories.nano*') ? 'dashboard.categories.nano' : 'dashboard.'.$type.'.index',['trash' => 1]) }}">
                                             <div class="fw-bolder fs-5 text-danger" >
                                                 {{ $trash }}
                                                 <i class="fas fa-trash-alt"></i>
@@ -107,7 +107,8 @@
                                     </a>
                                 @endcan
                                 <!--begin::Add -->
-                                @can('dashboard.'.$type.'.create')
+                                @unless(request()->routeIs('dashboard.categories.nano*'))
+@can('dashboard.'.$type.'.create')
                                     <a href="{{ !empty($isSales) ? route('dashboard.categories.sales.create') : route('dashboard.'.$type.'.create') }}"
                                         class="btn-operation ">
                                         <i class="fas fa-plus-circle"></i>
@@ -116,6 +117,7 @@
                                         </span>
                                     </a>
                                 @endcan
+@endunless
                                 </div>
 
                             </div>
@@ -181,7 +183,9 @@
                                         <div class="col-md-6 mb-1">
                                             <label for="type">@lang("type")</label>
                                             <select class="custom-select filter-input form-select advance-select" name="type" id="type">
-                                                @if(isset($isSales) && $isSales)
+                                                @if(request()->routeIs('dashboard.categories.nano*'))
+<option value="nano" selected>النانو</option>
+@elseif(isset($isSales) && $isSales)
                                                     <option value="sales" selected>{{trans("sales")}}</option>
                                                 @else
                                                     <option value=""> @lang("select type")</option><option value="clothes" @selected("clothes" == request("type")) >{{trans("clothes")}}</option><option value="services" @selected("services" == request("type")) >{{trans("services")}}</option><option value="maid" @selected("maid" == request("type")) >{{trans("maid")}}</option><option value="host" @selected("host" == request("type")) >{{trans("host")}}</option>

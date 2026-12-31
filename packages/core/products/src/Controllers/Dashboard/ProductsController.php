@@ -32,13 +32,13 @@ class ProductsController extends Controller
             $filters['type'] = 'sales';
             $request->merge(['filters' => $filters]);
         }
-        $title      = $isSales ? trans('Sales Product index') : trans('Product index');
+        $title      = $request->routeIs('dashboard.products.nano*') ? 'منتجات النانو' : ($isSales ? trans('Sales Product index') : trans('Product index'));
         $screen     = 'products-index';
-        $total      = $this->productsService->totalCount($isSales ? 'sales' : 'non-sales');
-        $trash      = $this->productsService->trashCount($isSales ? 'sales' : 'non-sales');
+        $total      = $this->productsService->totalCount($request->routeIs('dashboard.products.nano*') ? 'nano' : ($isSales ? 'sales' : 'non-sales'));
+        $trash      = $this->productsService->trashCount($request->routeIs('dashboard.products.nano*') ? 'nano' : ($isSales ? 'sales' : 'non-sales'));
 		$cities = $this->citiesService->selectable('id','name');
-		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]],true, $isSales ? ['sales'] : ['clothes','services']);
-		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]],true, $isSales ? ['sales'] : ['clothes','services']);
+		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]],!$request->routeIs('dashboard.products.nano*'), $request->routeIs('dashboard.products.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']));
+		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]],!$request->routeIs('dashboard.products.nano*'), $request->routeIs('dashboard.products.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']));
 
         return view('products::pages.products.list', compact('title','screen','categories','subCategories','cities',"total","trash", "isSales"));
     }
@@ -46,9 +46,9 @@ class ProductsController extends Controller
         $isSales = $request->routeIs('dashboard.products.sales.create') || $request->input('type') === 'sales';
         $item           =  null;
         $screen         = 'Product-create';
-		$title          = $isSales ? trans("Sales Product create") : trans("Product  create");
-		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]], true, $isSales ? ['sales'] : ['clothes','services']);
-		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]], true, $isSales ? ['sales'] : ['clothes','services']);
+		$title          = $request->routeIs('dashboard.products.nano*') ? 'منتجات النانو' : ($isSales ? trans("Sales Product create") : trans("Product  create"));
+		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]], !$request->routeIs('dashboard.products.nano*'), $request->routeIs('dashboard.products.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']));
+		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]], !$request->routeIs('dashboard.products.nano*'), $request->routeIs('dashboard.products.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']));
 		$cities = $this->citiesService->selectable('id','name');
         return view('products::pages.products.create', compact('item','title','screen','cities','categories','subCategories','isSales') );
     }
@@ -87,10 +87,13 @@ class ProductsController extends Controller
     }
 
     public function createOrEdit(Request $request,$id = null){
+        if ($id && $request->routeIs('dashboard.products.nano*')) {
+            abort_unless(\Core\Products\Models\Product::whereType('nano')->whereKey($id)->exists(),404);
+        }
         $item       = isset($id)    ? $this->productsService->get($id) : null;
         $screen     = isset($item)  ? 'Product-edit'          : 'Product-create';
         $title      = isset($item)  ? trans("Product  edit")  : trans("Product  create");
-		$categories = $this->categoriesService->selectable('id','name',[['parent_id',null]]);
+		$categories = $this->categoriesService->selectable('id','name',[['parent_id',null]],false,$request->routeIs('dashboard.products.nano*') ? ['nano'] : []);
 		$subCategories = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]]);
 		$cities = $this->citiesService->selectable('id','name');
 
@@ -115,6 +118,9 @@ class ProductsController extends Controller
     }
 
     public function storeOrUpdate(ProductsRequest $request, $id = null){
+        if ($id && $request->routeIs('dashboard.products.nano*')) {
+            abort_unless(\Core\Products\Models\Product::whereType('nano')->whereKey($id)->exists(),404);
+        }
         try {
             DB::beginTransaction();
             $record             = $this->productsService->storeOrUpdate($request->all(),$id);
@@ -172,8 +178,8 @@ class ProductsController extends Controller
                 $request->merge(['filters' => $filters]);
             }
             $filterType = null;
-            if ($request->page !== 'best_sales') {
-                $filterType = $isSales ? 'sales' : 'non-sales';
+            if ($request->routeIs('dashboard.products.nano') || $request->page !== 'best_sales') {
+                $filterType = $request->routeIs('dashboard.products.nano*') ? 'nano' : ($isSales ? 'sales' : 'non-sales');
             }
             $data             = $this->productsService->dataTable($request->draw, $filterType);
             return $this->returnData(trans('data founded'),$data);

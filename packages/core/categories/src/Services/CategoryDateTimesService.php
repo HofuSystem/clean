@@ -178,7 +178,7 @@ class CategoryDateTimesService
     function createDateTimes($type, $categoryId, $cityId, $dateFrom, $dateTo, $weekends, $offDates, $times)
     {
         $yesterday = Carbon::yesterday()->endOfDay(); // Get yesterday at 23:59:59
-        CategoryDateTime::whereDate('date', '<=', $yesterday)->forceDelete();
+        CategoryDateTime::where('type', $type)->whereDate('date', '<=', $yesterday)->forceDelete();
         // Convert input dates to Carbon instances
         $startDate = Carbon::parse($dateFrom);
         $endDate = Carbon::parse($dateTo);

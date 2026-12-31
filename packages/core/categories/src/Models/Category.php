@@ -84,11 +84,11 @@ class Category extends CoreModel implements TranslatableContract{
             $query->whereDate("updated_at","<=",Carbon::parse(request("filters.to_updated_at")));
         }
         $query->when($type == 'categories',function($categoriesQuery) use ($isSales){
-            $allowedTypes = $isSales ? ['sales'] : ['clothes','services'];
+            $allowedTypes = $isSales === 'nano' ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
             $categoriesQuery->whereIn('type', $allowedTypes)->whereNull('parent_id');
         })
         ->when($type == 'sub-categories',function($subCategoriesQuery) use ($isSales){
-            $allowedTypes = $isSales ? ['sales'] : ['clothes','services'];
+            $allowedTypes = $isSales === 'nano' ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
             $subCategoriesQuery->whereIn('type', $allowedTypes)->whereNotNull('parent_id');
         })
         ->when($type == 'services',function($servicesQuery){
@@ -172,7 +172,7 @@ class Category extends CoreModel implements TranslatableContract{
                 </a>';
         }
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.edit')) {
-            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.edit', ['id' => $this->id]) . '">
+            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route($this->type === 'nano' ? 'dashboard.categories.nano.edit' : 'dashboard.'.$slug.'.edit', ['id' => $this->id]) . '">
                 <i class="fa fa-edit"></i> <span>' . trans('edit') . '</span>
                 </a>';
         }

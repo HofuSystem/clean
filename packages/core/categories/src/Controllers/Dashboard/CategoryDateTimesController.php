@@ -25,12 +25,16 @@ class CategoryDateTimesController extends Controller
     use ApiResponse;
     public function __construct(protected CategoryDateTimesService $categoryDateTimesService,protected CategoriesService $categoriesService,protected CitiesService $citiesService){}
 
+    public function nanoRedirect(){
+        return redirect()->route('dashboard.category-date-times.index', ['type'=>'nano']);
+    }
+
     public function index(){
         $title      = trans('delivery date time index');
         $screen     = 'delivery-date-time-index';
         $total      = $this->categoryDateTimesService->totalCount();
         $trash      = $this->categoryDateTimesService->trashCount();
-		$categories = $this->categoriesService->selectable('id','name', [['type','!=','nano']]);
+		$categories = $this->categoriesService->selectable('id','name', []);
 		$cities = $this->citiesService->selectable('id','name');
 
         return view('categories::pages.category-date-times.list', compact('title','screen','categories','cities',"total","trash"));
@@ -40,7 +44,7 @@ class CategoryDateTimesController extends Controller
     public function create(Request $request,$id = null){
         $screen     =   'CategoryDateTime-create';
         $title      =   trans("delivery date time  create");
-		$categories = $this->categoriesService->selectable('id','name', [['type','!=','nano']]);
+		$categories = $this->categoriesService->selectable('id','name', []);
 		$cities     = $this->citiesService->selectable('id','name');
 
 
@@ -74,7 +78,7 @@ class CategoryDateTimesController extends Controller
         $categoryId = $dateTimes->first()->category_id;
         $cityId     = $dateTimes->first()->city_id;
 
-        $categories = $this->categoriesService->selectable('id','name', [['type','!=','nano']]);
+        $categories = $this->categoriesService->selectable('id','name', []);
         $cities     = $this->citiesService->selectable('id','name');
         return view('categories::pages.category-date-times.edit', compact('dateTimes','title','screen','categories','cities','type','date','categoryId','cityId'));
     }

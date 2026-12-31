@@ -92,26 +92,21 @@ class NanoCatalog
         return $data;
     }
 
-    public function slots(array $config, string $service): array
+    public function slots(array $config, string $service, int $city): array
     {
-        $schedule = $config['services'][$service] ?? abort(404);
-        $slots = [];
-        for ($i = 0; $i < 14; $i++) {
-            $date = now('Asia/Riyadh')->startOfDay()->addDays($i);
-            if (in_array($date->dayOfWeek, $schedule['days'])) {
-                foreach ($schedule['slots'] as $range) {
-                    [$from,$to] = explode('-', $range);
-                    if ($date->copy()->setTimeFromTimeString($from)->isFuture()) {
-                        $slots[] = $date->toDateString().' '.$from.'-'.$to;
-                    }
-                }
-            }
-        }
-
-        return $slots;
+        $category = $config['services'][$service]['id'] ?? abort(404);
+        $now = now('Asia/Riyadh');
+        return DB::table('category_date_times')->where('type','nano')->whereNull('deleted_at')
+            ->where(fn ($query) => $query->whereNull('category_id')->orWhere('category_id',$category))
+            ->where(fn ($query) => $query->whereNull('city_id')->orWhere('city_id',$city))
+            ->where('date','>=',$now->toDateString())
+            ->where('order_count','>',0)
+            ->orderBy('date')->orderBy('from')->orderBy('to')->get(['date','from','to'])
+            ->map(fn ($row) => $row->date.' '.substr($row->from,0,5).'-'.substr($row->to,0,5))
+            ->filter(fn ($slot) => substr($slot,0,16) > $now->format('Y-m-d H:i'))
+            ->unique()->values()->all();
     }
 
-    /** Estimates use catalog prices. Only authenticated staff may supply final unit prices. */
     public function lines(array $service, array $items, bool $final = false): array
     {
         $products = collect($service['products'])->keyBy('id');

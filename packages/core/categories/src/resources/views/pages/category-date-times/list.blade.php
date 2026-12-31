@@ -39,7 +39,6 @@
         </div>
         <!--begin::Container-->
         <div class="container-fluid">
-            @include('categories::pages.category-date-times.types')
             <!--begin::Card-->
             <div class="card">
                 <!--begin::Card header-->
@@ -145,7 +144,8 @@
                                             <option value="services" @selected('services' == request("type"))>
                                                 @lang('services')</option>
                                             <option value="maid" @selected('maid' == request("type"))>@lang('maid')</option>
-                                            <option value="maid" @selected('host' == request("type"))>@lang('host')</option>
+                                            <option value="host" @selected('host' == request("type"))>@lang('host')</option>
+                                            <option value="nano" @selected(request('type')==='nano')>النانو</option>
 
 
                                         </select>

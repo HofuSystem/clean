@@ -34,18 +34,18 @@ class CategoriesController extends Controller
         }
         $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
         if($type == 'categories'){
-            $types   = $isSales ? ['sales'] : ['clothes','services'];
+            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
         }else if($type == 'sub-categories'){
-            $types   = $isSales ? ['sales'] : ['clothes','services'];
+            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
         }else if($type == 'services'){
             $types   = ['maid','host'];
         }else if($type == 'sub-services'){
             $types   = ['maid','host'];
         }
-        $title          = $isSales ? trans('Sales Categories index') : trans($type.' index');
+        $title          = $request->routeIs('dashboard.categories.nano*') ? 'أقسام النانو' : ($isSales ? trans('Sales Categories index') : trans($type.' index'));
         $screen         = $type.'-index';
-        $total          = $this->categoriesService->totalCount($type, $isSales);
-        $trash          = $this->categoriesService->trashCount($type, $isSales);
+        $total          = $this->categoriesService->totalCount($type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);
+        $trash          = $this->categoriesService->trashCount($type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);
         $parents = DB::table('categories')
             ->join('category_translations', function ($join) {
                 $join->on('categories.id', '=', 'category_translations.category_id')
@@ -70,12 +70,15 @@ class CategoriesController extends Controller
 
 
     public function createOrEdit(Request $request,$id = null){
+        if ($id && $request->routeIs('dashboard.categories.nano*')) {
+            abort_unless(\Core\Categories\Models\Category::whereType('nano')->whereKey($id)->exists(),404);
+        }
         $isSales = $request->routeIs('dashboard.categories.sales.create');
         $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
         if($type == 'categories'){
-            $types   = $isSales ? ['sales'] : ['clothes','sales','services'];
+            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','sales','services']);
         }else if($type == 'sub-categories'){
-            $types   = $isSales ? ['sales'] : ['clothes','sales','services'];
+            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','sales','services']);
         }else if($type == 'services'){
             $types   = ['maid','host'];
         }else if($type == 'sub-services'){
@@ -139,6 +142,9 @@ class CategoriesController extends Controller
     }
 
     public function storeOrUpdate(CategoriesRequest $request, $id = null){
+        if ($id && $request->routeIs('dashboard.categories.nano*')) {
+            abort_unless(\Core\Categories\Models\Category::whereType('nano')->whereKey($id)->exists(),404);
+        }
         try {
             $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
             DB::beginTransaction();
@@ -212,7 +218,7 @@ class CategoriesController extends Controller
                 $request->merge(['filters' => $filters]);
             }
             $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
-            $data             = $this->categoriesService->dataTable($request->draw,$type, $isSales);
+            $data             = $this->categoriesService->dataTable($request->draw,$type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);
             return $this->returnData(trans('data founded'),$data);
         }catch(ValidationException $e){
             return $this->returnErrorMessage($e->getMessage(),$e->errors(),[],422);

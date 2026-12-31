@@ -26,11 +26,12 @@ Route::group(
             Route::group(['middleware' => ['auth','active','checkPermission']], function () {
 
                 Route::group(['prefix' => 'products', 'as' => 'products.' ], function () {
-                    Route::get('nano', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'index'])->name('nano');
-                    Route::get('nano/{id}/edit', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'edit'])->whereNumber('id')->name('nano.edit');
-                    Route::put('nano/{id}/edit', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'save'])->whereNumber('id')->name('nano.edit');
-                    Route::get('nano/create', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'edit'])->name('nano.create');
-                    Route::post('nano/create', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'save'])->name('nano.create');
+                    Route::get('nano', [ProductsController::class, 'index'])->name('nano');
+                    Route::post('nano', [ProductsController::class, 'dataTable'])->name('nano');
+                    Route::get('nano/{id}/edit', [ProductsController::class, 'createOrEdit'])->whereNumber('id')->name('nano.edit');
+                    Route::put('nano/{id}/edit', [ProductsController::class, 'storeOrUpdate'])->whereNumber('id')->name('nano.edit');
+                    Route::get('nano/create', [ProductsController::class, 'create'])->name('nano.create');
+                    Route::post('nano/create', [ProductsController::class, 'store'])->name('nano.create');
 
                     Route::get('best_sales', [ProductsController::class, 'bestSales'])->name('best_sales');
                     Route::get('best_sales/export', [ProductsController::class,'salesExport'])->name('salesExport');

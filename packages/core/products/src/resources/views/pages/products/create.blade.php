@@ -48,8 +48,8 @@
                 <!--begin::Card-->
                 <div class="card">
 
-                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ ($isSales ?? request('type') == 'sales') ? route('dashboard.products.sales') : route('dashboard.products.index') }}" data-id="{{ $item->id ?? null }}"
-                        action="{{ ($isSales ?? request('type') == 'sales') ? route('dashboard.products.sales.create') : route('dashboard.products.create') }}" data-mode="new">
+                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano') : (($isSales ?? request('type') == 'sales') ? route('dashboard.products.sales') : route('dashboard.products.index')) }}" data-id="{{ $item->id ?? null }}"
+                        action="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano.create') : (($isSales ?? request('type') == 'sales') ? route('dashboard.products.sales.create') : route('dashboard.products.create')) }}" data-mode="new">
                         @csrf
                         <div class="card-body row g-4 product-form-grid">
                             <div class="form-group col-lg-4 col-md-6" id="type-div">
@@ -57,11 +57,13 @@
                                 <select class="custom-select  form-select advance-select" name="type" id="type">
 
                                     <option value="">{{ trans('select type') }}</option>
-                                    <option value="clothes" @selected((isset($item) and $item->type == 'clothes') || (!isset($item) && !(($isSales ?? false) || request('type') == 'sales')))>{{ trans('clothes') }}</option>
+                                    @if(request()->routeIs('dashboard.products.nano*'))<option value="nano" selected>النانو</option>@else
+<option value="clothes" @selected((isset($item) and $item->type == 'clothes') || (!isset($item) && !(($isSales ?? false) || request('type') == 'sales')))>{{ trans('clothes') }}</option>
                                     <option value="sales" @selected((isset($item) and $item->type == 'sales') || ($isSales ?? false) || request('type') == 'sales')>{{ trans('sales') }}</option>
                                     <option value="services" @selected(isset($item) and $item->type == 'services')>{{ trans('services') }}</option>
 
-                                </select>
+                                @endif
+</select>
 
                             </div>
                             <div class="form-group col-lg-4 col-md-6" id="wash-type-div">
@@ -408,7 +410,7 @@
                 if (type == "sales") {
                     $('#operation-form').attr('redirect-to', "{{ route('dashboard.products.sales') }}");
                 } else {
-                    $('#operation-form').attr('redirect-to', "{{ route('dashboard.products.index') }}");
+                    $('#operation-form').attr('redirect-to', "{{ route(request()->routeIs('dashboard.products.nano*') ? 'dashboard.products.nano' : 'dashboard.products.index') }}");
                 }
 
                 // Clear the current options

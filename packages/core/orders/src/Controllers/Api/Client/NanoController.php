@@ -38,7 +38,7 @@ class NanoController extends Controller
         abort_unless($config['enabled'] && in_array($address->city_id, $config['cities']), 422, 'outside_service_area');
         abort_unless(isset($this->catalog->services($config)[$input['service']]), 404);
 
-        return ['status' => 'success', 'data' => $this->catalog->slots($config, $input['service'])];
+        return ['status' => 'success', 'data' => $this->catalog->slots($config, $input['service'], $address->city_id)];
     }
 
     public function store(Request $request, NanoWorkflow $workflow)

@@ -29,8 +29,8 @@ class CategoryDateTimesRequest extends FormRequest
     public function rules()
     {
       return [
-		 "new_type"                    => ['nullable'],
-		 "new_category_id"             => ['nullable','exists:categories,id'],
+		 "new_type"                    => ['required','in:clothes,sales,services,maid,host,nano'],
+		 "new_category_id"             => ['nullable', $this->input('new_type') === 'nano' ? \Illuminate\Validation\Rule::exists('categories','id')->where('type','nano') : 'exists:categories,id'],
 		 "new_city_id"                 => ['nullable','exists:cities,id'],
 		 "new_date"                    => ['nullable','date','after_or_equal:today'],
        "times"                       => ['required','array'], 

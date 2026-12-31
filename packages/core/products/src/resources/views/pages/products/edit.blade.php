@@ -48,8 +48,8 @@
                 <!--begin::Card-->
                 <div class="card">
 
-                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ (isset($item) && $item->type == 'sales') || request('type') == 'sales' ? route('dashboard.products.sales') : route('dashboard.products.index') }}" data-id="{{ $item->id ?? null }}"
-                        @if ($item) action="{{ ($isSales ?? false) ? route('dashboard.products.sales.edit', $item->id) : route('dashboard.products.edit', $item->id) }}"
+                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano') : ((isset($item) && $item->type == 'sales') || request('type') == 'sales' ? route('dashboard.products.sales') : route('dashboard.products.index')) }}" data-id="{{ $item->id ?? null }}"
+                        @if ($item) action="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano.edit', $item->id) : (($isSales ?? false) ? route('dashboard.products.sales.edit', $item->id) : route('dashboard.products.edit', $item->id)) }}"
                             data-mode="edit"
                         @else
                             action="{{ route('dashboard.products.create') }}"
@@ -62,11 +62,13 @@
                                 <select class="custom-select  form-select advance-select" name="type" id="type">
 
                                     <option value="">{{ trans('select type') }}</option>
-                                    <option value="clothes" @selected(isset($item) and $item->type == 'clothes')>{{ trans('clothes') }}</option>
+                                    @if(request()->routeIs('dashboard.products.nano*'))<option value="nano" selected>النانو</option>@else
+<option value="clothes" @selected(isset($item) and $item->type == 'clothes')>{{ trans('clothes') }}</option>
                                     <option value="sales" @selected(isset($item) and $item->type == 'sales')>{{ trans('sales') }}</option>
                                     <option value="services" @selected(isset($item) and $item->type == 'services')>{{ trans('services') }}</option>
 
-                                </select>
+                                @endif
+</select>
 
                             </div>
                             <div class="form-group col-lg-4 col-md-6" id="wash-type-div">
@@ -561,6 +563,7 @@
                 var type            = $(this).val();
                 var $Category       = $('#category_id');
                 var $CategoryValue  = $('#category_id').val();
+                if(type === 'nano') { $('#images-div,#sku-div').show(); }
                 if(type =="clothes"){
                     $('#images-div,#sub-div,#sku-div,#wash-type-div').show();
                 }else  if(type =="sales"){

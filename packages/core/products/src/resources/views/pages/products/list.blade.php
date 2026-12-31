@@ -64,7 +64,7 @@
                                     <div class="d-flex">
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.products.index') }}">
+                                            <a href="{{ route(request()->routeIs('dashboard.products.nano*') ? 'dashboard.products.nano' : 'dashboard.products.index') }}">
                                             <div class="fw-bolder fs-5 text-success">
                                                 {{ $total }}
                                                 <i class="fas fa-list-alt"></i>
@@ -75,7 +75,7 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.products.index',['trash' => 1]) }}">
+                                            <a href="{{ route(request()->routeIs('dashboard.products.nano*') ? 'dashboard.products.nano' : 'dashboard.products.index',['trash' => 1]) }}">
                                             <div class="fw-bolder fs-5 text-danger">
                                                 {{ $trash }}
                                                 <i class="fas fa-trash-alt"></i>
@@ -105,7 +105,7 @@
                                     @endcan
                                     <!--begin::Add -->
                                      @can('dashboard.products.create')
-                                         <a href="{{ route('dashboard.products.create', !empty($isSales) ? ['type' => 'sales'] : []) }}" class="btn-operation ">
+                                         <a href="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano.create') : route('dashboard.products.create', !empty($isSales) ? ['type' => 'sales'] : []) }}" class="btn-operation ">
                                              <i class="fas fa-plus-circle"></i>
                                              <span>
                                                  @lang('create new')
@@ -145,7 +145,9 @@
                             <select class="custom-select filter-input form-select advance-select" name="upper_type"
                                 id="upper_type">
                                 <option value=""> @lang('select type')</option>
-                                @if(isset($isSales) && $isSales)
+                                @if(request()->routeIs('dashboard.products.nano*'))
+<option value="nano" selected>النانو</option>
+@elseif(isset($isSales) && $isSales)
                                     <option value="sales" @selected('sales' == request('filters.type', request('type')))>{{ trans('sales') }}</option>
                                 @else
                                 <option value="clothes" @selected('clothes' == request('filters.type', request('type')))>{{ trans('clothes') }}</option>
@@ -202,7 +204,9 @@
                                         <label for="type">@lang('type')</label>
                                         <select class="custom-select filter-input form-select advance-select"
                                             name="type" id="type">
-                                            @if(isset($isSales) && $isSales)
+                                            @if(request()->routeIs('dashboard.products.nano*'))
+<option value="nano" selected>النانو</option>
+@elseif(isset($isSales) && $isSales)
                                                 <option value="sales" selected>{{ trans('sales') }}</option>
                                             @else
                                                 <option value=""> @lang('select type')</option>

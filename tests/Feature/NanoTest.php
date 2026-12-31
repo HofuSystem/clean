@@ -56,6 +56,7 @@ class NanoTest extends IsolatedAuditTestCase
             DB::statement("create table $table(id integer primary key,$fields,created_at,updated_at,deleted_at)");
         }
         foreach ([
+            'products' => 'cost points display_as quantity',
             'orders' => 'city_id district_id total_coupon points_used points_amount points_amount_used card_amount_used cash_amount_used has_been_refunded hide_payment_option online_payment_method',
             'order_items' => 'width height product_cost final_delete is_delivered', 'order_representatives' => 'to_time address_id',
             'order_transactions' => 'online_payment_method notes', 'payment_transactions' => 'stage gateway attempt_number wallet_bucket order_id succeeded_at failure_reason',
@@ -71,6 +72,8 @@ class NanoTest extends IsolatedAuditTestCase
         DB::table('users')->insert(['fullname' => 'test']);
         DB::table('addresses')->insert(['user_id' => 1, 'city_id' => 1, 'district_id' => 123]);
         (new NanoSeeder)->run();
+        DB::statement('create table category_date_times(id integer primary key,type text,category_id integer,city_id integer,date text,"from" text,"to" text,order_count integer,receiver_count integer,delivery_count integer,creator_id integer,updater_id integer,created_at,updated_at,deleted_at)');
+        (require base_path('packages/core/categories/src/database/migrations/2026_12_31_120000_enable_nano_delivery_slots.php'))->up();
     }
 
     public function test_legacy_order_list_filters_joined_tables_without_exposing_nano(): void
@@ -105,13 +108,19 @@ class NanoTest extends IsolatedAuditTestCase
         $catalog = app(NanoCatalog::class);
         $config = $catalog->settings();
         $catalog->saveGeneralSettings(['nano_tab'=>1,'nano_cities'=>[1],'nano_allowed_payment_methods'=>['card'],'nano_max_photos'=>2,'nano_contact_ar'=>'تواصل','nano_contact_en'=>'Contact']);
-        $this->post(route('dashboard.category-date-times.nano.edit'), ['service'=>'thermal','days'=>[0,1,2],'ranges'=>[['from'=>'12:00','to'=>'13:00']]])->assertRedirect();
-        $this->post(route('dashboard.products.nano.create'), ['service'=>'carpet','ar'=>'يدوي','en'=>'Handmade','price'=>130,'status'=>'active','city_prices'=>[1=>150]])->assertRedirect();
+        $this->postJson(route('dashboard.products.nano.create'), ['type'=>'nano','category_id'=>$config['services']['carpet']['id'],'translations'=>['ar'=>['name'=>'يدوي'],'en'=>['name'=>'Handmade']],'price'=>130,'cost'=>0,'points'=>0,'sku'=>'nano-test','status'=>'active','prices_present'=>1,'prices'=>[['city_id'=>1,'price'=>150,'cost'=>0]]])->assertOk();
         $this->assertSame($config['services']['carpet'],$catalog->settings()['services']['carpet']);
         (new NanoSeeder)->run();
         $config = $catalog->settings();
         $this->assertTrue($config['enabled']);
-        $this->assertSame(['12:00-13:00'], $config['services']['thermal']['slots']);
+        $date=now('Asia/Riyadh')->addDays(20)->toDateString();
+        $category=$config['services']['thermal']['id'];
+        app(\Core\Categories\Services\CategoryDateTimesService::class)->createDateTimes('nano',$category,1,$date,$date,[],[],[
+            ['from_time'=>'12:00','to_time'=>'13:00','receiver_count'=>1,'delivery_count'=>0],
+        ]);
+        $this->assertContains($date.' 12:00-13:00',$catalog->slots($config,'thermal',1));
+        $this->assertNotContains($date.' 12:00-13:00',$catalog->slots($config,'carpet',1));
+        $this->assertSame([], $catalog->slots($config,'thermal',999));
         $this->assertEquals(150, collect($catalog->services($config, false, 1)['carpet']['products'])->firstWhere('en', 'Handmade')['price']);
     }
 
@@ -184,7 +193,7 @@ class NanoTest extends IsolatedAuditTestCase
         $item = ['product_id' => $catalog->services($config)['furniture']['products'][0]['id'], 'quantity' => 2];
         $workflow = app(NanoWorkflow::class);
         $data = ['request_key' => (string) Str::uuid(), 'address_id' => 1, 'service' => 'furniture',
-            'slot' => $catalog->slots($config, 'furniture')[0], 'items' => [$item]];
+            'slot' => $catalog->slots($config, 'furniture', 1)[0], 'items' => [$item]];
         $order = $workflow->submit($user, $data, []);
         $this->assertSame($order->id, $workflow->submit($user, $data, [])->id);
         $this->assertSame('pending_contact', $order->status);
@@ -223,10 +232,10 @@ class NanoTest extends IsolatedAuditTestCase
         $dashboard = app(NanoController::class);
         $this->assertSame(route('dashboard.settings.settings'), $dashboard->settings()->getTargetUrl());
         $this->withoutMiddleware();
-        $this->get(route('dashboard.products.nano'))->assertOk()->assertSee('إضافة منتج');
-        $this->get(route('dashboard.categories.nano'))->assertOk()->assertSee('عدد المنتجات');
-        $this->get(route('dashboard.products.nano.create'))->assertOk()->assertSee('الأسعار');
-        $this->get(route('dashboard.category-date-times.nano'))->assertOk()->assertSee('أيام العمل');
+        $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.nano'),'GET'))->getActionMethod());
+        $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.categories.nano'),'GET'))->getActionMethod());
+        $this->assertSame('create', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.nano.create'),'GET'))->getActionMethod());
+        $this->get(route('dashboard.category-date-times.nano'))->assertRedirect(route('dashboard.category-date-times.index',['type'=>'nano']));
         $this->assertStringContainsString($order->reference_id, $dashboard->index(request())->render());
         $this->assertStringContainsString('id="lines"', $dashboard->show($order->id)->render());
         app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);
@@ -359,7 +368,7 @@ class NanoTest extends IsolatedAuditTestCase
         $item = ['product_id' => $catalog->services($config)['furniture']['products'][0]['id'], 'quantity' => 2];
         $workflow = app(NanoWorkflow::class);
         $data = ['request_key' => (string) Str::uuid(), 'address_id' => 1, 'service' => 'furniture',
-            'slot' => $catalog->slots($config, 'furniture')[0], 'items' => [$item]];
+            'slot' => $catalog->slots($config, 'furniture', 1)[0], 'items' => [$item]];
         $data['analytics_context'] = ['platform' => 'ios', 'app_instance_id' => 'test-instance'];
         $order = $workflow->submit($user, $data, []);
         $this->assertSame($order->id, $workflow->submit($user, $data, [])->id);

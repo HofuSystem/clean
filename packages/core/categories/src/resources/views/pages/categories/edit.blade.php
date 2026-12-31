@@ -48,8 +48,8 @@
                 <!--begin::Card-->
                 <div class="card">
 
-                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ ($isSales ?? false) || ($type === 'categories' && ((isset($item) && $item->type == 'sales') || request('type') == 'sales')) ? route('dashboard.categories.sales') : route("dashboard.$type.index") }}" data-id="{{ $item->id ?? null }}"
-                        @if (isset($item)) action="{{ route('dashboard.'.$type.'.edit', $item->id) }}"
+                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ request()->routeIs('dashboard.categories.nano*') ? route('dashboard.categories.nano') : (($isSales ?? false) || ($type === 'categories' && ((isset($item) && $item->type == 'sales') || request('type') == 'sales')) ? route('dashboard.categories.sales') : route("dashboard.$type.index")) }}" data-id="{{ $item->id ?? null }}"
+                        @if (isset($item)) action="{{ request()->routeIs('dashboard.categories.nano*') ? route('dashboard.categories.nano.edit', $item->id) : (route('dashboard.'.$type.'.edit', $item->id)) }}"
                             data-mode="edit"
                         @else
                             action="{{ ($isSales ?? false) ? route('dashboard.categories.sales.create') : route('dashboard.'.$type.'.create') }}"
@@ -1499,7 +1499,7 @@
                     if (selectedType === 'sales') {
                         $('#operation-form').attr('redirect-to', "{{ route('dashboard.categories.sales') }}");
                     } else {
-                        $('#operation-form').attr('redirect-to', "{{ route('dashboard.categories.index') }}");
+                        $('#operation-form').attr('redirect-to', "{{ route(request()->routeIs('dashboard.categories.nano*') ? 'dashboard.categories.nano' : 'dashboard.categories.index') }}");
                     }
                 }
             });
