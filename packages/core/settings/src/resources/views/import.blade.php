@@ -29,6 +29,9 @@
                 <div class="row breadcrumbs-top">
                     <div class="col-12">
                         <h2 class="content-header-title float-start mb-2"> {{ $title }}</h2>
+                        @if(request()->routeIs('dashboard.orders.import') && request('type')==='nano')
+                            <p class="clearfix mb-2">استخدم نموذج النانو. ضع في عمود <code>items</code> قائمة الأصناف بصيغة JSON، مثل <code dir="ltr">[{"product_id":123,"quantity":1}]</code>. استخدم معرف طلب فريدًا لكل صف في <code>request_key</code>، واكتب 1 في <code>phone_share_consent</code> بعد موافقة العميل.</p>
+                        @endif
 
                     </div>
                 </div>

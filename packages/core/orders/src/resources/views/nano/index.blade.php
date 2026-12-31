@@ -13,7 +13,7 @@
 </div>
 <div class="card">
     <div class="card-body">
-        @include('orders::nano.table',['embedded'=>false,'listUrl'=>route('dashboard.nano.index')])
+        @include('orders::nano.table',['listUrl'=>route('dashboard.nano.index')])
     </div>
 </div>
 @endsection

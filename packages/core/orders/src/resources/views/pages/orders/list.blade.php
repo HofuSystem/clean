@@ -39,14 +39,6 @@
         </div>
         <!--begin::Container-->
         <div class="container-fluid">
-            @isset($nanoOrders)
-                <div class="card">
-                    <div class="card-body">
-                        @include('orders::pages.orders.inc.type-tabs')
-                        @include('orders::nano.table',['orders'=>$nanoOrders,'embedded'=>true,'listUrl'=>route('dashboard.orders.index')])
-                    </div>
-                </div>
-            @else
             <!--begin::Card-->
             <div class="card">
                 <!--begin::Card header-->
@@ -71,7 +63,7 @@
                                     <div class="d-flex">
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.orders.index') }}">
+                                            <a href="{{ route('dashboard.orders.index', ['type' => request('type') === 'nano' ? 'nano' : null]) }}">
                                             <div class="fw-bolder fs-5 text-success">
                                                 {{ $total }}
                                                 <i class="fas fa-list-alt"></i>
@@ -82,7 +74,7 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.orders.index',['trash' => 1]) }}">
+                                            <a href="{{ route('dashboard.orders.index',['trash' => 1, 'type' => request('type') === 'nano' ? 'nano' : null]) }}">
                                             <div class="fw-bolder fs-5 text-danger">
                                                 {{ $trash }}
                                                 <i class="fas fa-trash-alt"></i>
@@ -93,7 +85,7 @@
                                     </div>
                                     <div class="d-flex flex-wrap">
                                         @can('dashboard.orders.export')
-                                            <a href="{{ route('dashboard.orders.export') }}" id="export" type="button"
+                                            <a href="{{ route('dashboard.orders.export', ['type' => request('type') === 'nano' ? 'nano' : null] + ['trash'=>request('trash')]) }}" id="export" type="button"
                                                 class="btn-operation ">
                                                 <i class="fas fa-upload"></i>
                                                 <span>
@@ -102,7 +94,7 @@
                                             </a>
                                         @endcan
                                         @can('dashboard.orders.import')
-                                            <a href="{{ route('dashboard.orders.import') }}" class="btn-operation">
+                                            <a href="{{ route('dashboard.orders.import', ['type' => request('type') === 'nano' ? 'nano' : null]) }}" class="btn-operation">
                                                 <i class="fas fa-file-import"></i>
                                                 <span>
                                                     @lang('import list')
@@ -232,7 +224,7 @@
                                         <select class="custom-select filter-input form-select advance-select"
                                             name="type" id="type">
                                             <option value=""> @lang('select type')</option>
-                                            @foreach ($types as $type)
+                                            @foreach ($types->filter(fn ($type) => ($type === 'nano') === (request('type') === 'nano')) as $type)
                                                 <option value="{{ $type }}" @selected($type == request('type'))>
                                                     {{ trans($type) }}</option>
                                             @endforeach
@@ -321,7 +313,7 @@
                 <div class="card-body pt-0 table-responsive table-responsive">
                     <!--begin::Table-->
                     <table class="table align-middle text-center table-row-dashed fs-6 gy-5" id="view-datatable"
-                        data-load="{{ route('dashboard.orders.index',['trash' => request()->trash, 'forCompany' => $forCompany ?? false ]) }}">
+                        data-load="{{ route('dashboard.orders.index',['trash' => request()->trash, 'forCompany' => $forCompany ?? false, 'type' => request('type') === 'nano' ? 'nano' : null ]) }}">
                         <!--begin::Table head-->
                         <thead class="table-primary">
                             <!--begin::Table row-->
@@ -368,20 +360,16 @@
                 <!--end::Card body-->
             </div>
             <!--end::Card-->
-            @endisset
         </div>  
         <!--end::Container-->
         <!--end::Post-->
     </div>
     <!--end::Content-->
-    @unless(isset($nanoOrders))
     @include('orders::pages.orders.inc.assign-representatives-modal', ['users' => $representatives])
     @include('orders::pages.orders.inc.assign-operators-modal')
-    @endunless
 @endsection
 @push('css')
 @endpush
-@unless(isset($nanoOrders))
 @push('js')
 <script>
     var deleteUrl = "{{ route('dashboard.orders.delete', ['id'=>'%s','trash'=>request()->trash]) }}"
@@ -486,5 +474,3 @@
         });
     </script>
 @endpush
-
-@endunless

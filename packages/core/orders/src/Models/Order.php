@@ -140,6 +140,11 @@ class Order extends CoreModel
             });
         });
     }
+    public function scopeDashboardOrderType($query, $type)
+    {
+        return $type === 'nano' ? $query->where('orders.type','nano') : $query->where('orders.type','!=','nano');
+    }
+
     function scopeSearch($query)
     {
         // Join with order_representatives to get receiver_date and delivery_date

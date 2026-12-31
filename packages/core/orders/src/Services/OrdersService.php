@@ -72,6 +72,9 @@ class OrdersService
     }
     public function storeOrUpdate(array $data = [], $id = null)
     {
+        if (($data['type'] ?? null) === 'nano' || ($id && Order::whereKey($id)->whereType('nano')->exists())) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['type'=>'Use the Nano order workflow']);
+        }
         $recordData = array_filter($data, fn($key) => in_array($key, ['reference_id', 'type', 'status', 'client_id', 'company_id', 'branch_id', 'b2b_type', 'pay_type', 'transaction_id', 'order_status_times', 'days_per_week', 'days_per_week_names', 'days_per_month_dates', 'note', 'coupon_id', 'coupon_data', 'order_price', 'delivery_price', 'total_price', 'paid', 'is_admin_accepted', 'admin_cancel_reason', 'wallet_used', 'wallet_amount_used', 'translations', 'perfume', 'starch_level']), ARRAY_FILTER_USE_KEY);
         $record     = Order::updateOrCreate(['id' => $id], $recordData);
 
@@ -713,7 +716,8 @@ class OrdersService
 
     public function delete(int $id, $final = false)
     {
-        $record             = Order::findOrFail($id);
+        $record = Order::lockForUpdate()->findOrFail($id);
+        abort_if($record->type === 'nano' && $record->nanoQuote?->state === 'paying', 409, 'Payment in progress');
         if ($final) {
             $record->forceDelete();
         } else {
@@ -840,11 +844,12 @@ class OrdersService
     public function dataTable($draw)
     {
 
-        $recordsTotal       = Order::where('orders.type', '!=', 'nano')->count();
-        $recordsFiltered    = Order::where('orders.type', '!=', 'nano')->search()->count();
+        $scope = Order::dashboardOrderType(request()->query('type'));
+        $recordsTotal = request()->boolean('trash') ? (clone $scope)->onlyTrashed()->count() : (clone $scope)->count();
+        $recordsFiltered = (clone $scope)->search()->distinct()->count('orders.id');
         $records            = Order::select(['id', 'reference_id', 'type', 'status', 'client_id', 'company_id', 'branch_id', 'b2b_type', 'operator_id', 'pay_type', 'note', 'coupon_id', 'total_price','total_provider_invoice', 'paid', 'is_admin_accepted', 'admin_cancel_reason', 'wallet_used', 'wallet_amount_used', 'online_payment_method', 'city_id', 'district_id', 'created_at', 'updated_at'])
             ->with(['client.profile.city.translations', 'client.profile.district.translations', 'company', 'branch', 'operator', 'coupon', 'city.translations', 'district.translations', 'orderRepresentatives', 'electronicInvoice'])
-            ->where('orders.type', '!=', 'nano')->search()->dataTable()->get();
+            ->dashboardOrderType(request()->query('type'))->search()->dataTable()->get();
 
         return [
             'draw'              => $draw,
@@ -879,11 +884,11 @@ class OrdersService
     }
     public function totalCount()
     {
-        return Order::underMyControl()->count();
+        return Order::underMyControl()->dashboardOrderType(request()->query('type'))->count();
     }
     public function trashCount()
     {
-        return Order::underMyControl()->onlyTrashed()->count();
+        return Order::underMyControl()->dashboardOrderType(request()->query('type'))->onlyTrashed()->count();
     }
     //api function
     public function createOrder($data, $products = [], $user = null, bool $fromMobile = false)

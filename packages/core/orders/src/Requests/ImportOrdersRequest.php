@@ -26,8 +26,43 @@ class ImportOrdersRequest extends FormRequest
      *
      * @return array
      */
+    protected function prepareForValidation(): void
+    {
+        $rows = $this->input('data');
+        if ($this->query('type') !== 'nano' || !is_array($rows)) {
+            return;
+        }
+
+        foreach ($rows as &$row) {
+            if (is_array($row) && is_string($row['items'] ?? null)) {
+                $row['items'] = json_decode($row['items'], true);
+            }
+        }
+        unset($row);
+        $this->merge(['data'=>$rows]);
+    }
+
     public function rules()
     {
+        if ($this->query('type') === 'nano') {
+            $items = \Core\Orders\Services\NanoCatalog::itemRules(false);
+            $rules = [
+                'data'=>'required|array|list|max:100',
+                'data.*.request_key'=>'required|uuid',
+                'data.*.client_id'=>'required|integer|exists:users,id',
+                'data.*.address_id'=>'required|integer',
+                'data.*.service'=>'required|in:furniture,carpet,marble,thermal',
+                'data.*.slot'=>'required|string|max:32',
+                'data.*.phone_share_consent'=>'accepted',
+                'data.*.facades'=>'required_if:data.*.service,thermal|nullable|integer|min:1|max:999',
+                'data.*.note'=>'nullable|string|max:1000',
+            ];
+            foreach ($items as $key=>$rule) {
+                $rules['data.*.'.$key]=$rule;
+            }
+            return $rules;
+        }
+
       return [ 
 			 "data.*.reference_id"                         =>  ['required','unique:orders,reference_id','string'], 
 			 "data.*.type"                                 =>  ['required','in:services,clothes,sales,maid,host'], 

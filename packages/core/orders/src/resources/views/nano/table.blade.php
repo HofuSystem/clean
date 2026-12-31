@@ -1,6 +1,5 @@
 @php($labels = \Core\Orders\Controllers\Dashboard\NanoController::LABELS)
     <form action="{{ $listUrl }}" class="d-flex flex-wrap gap-2 align-items-center mb-3">
-        @if($embedded)<input type="hidden" name="type" value="nano">@endif
         <input aria-label="رقم الطلب" name="reference" value="{{ request('reference') }}" placeholder="رقم الطلب" class="form-control w-auto">
         <select name="status" aria-label="الحالة" class="form-select w-auto">
             <option value="">كل الحالات</option>

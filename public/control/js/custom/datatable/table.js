@@ -593,7 +593,8 @@ $(document).ready(function () {
         var queryParams = selectedTexts.map(function (text) {
             return 'cols[]=' + cols[text].data;
         }).join('&');
-        let href = $(this).attr('href') + '?' + queryParams;
+        const exportUrl = $(this).attr('href');
+        let href = exportUrl + (exportUrl.includes('?') ? '&' : '?') + queryParams;
         window.location.replace(href);
     });
 

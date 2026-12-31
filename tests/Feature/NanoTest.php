@@ -57,7 +57,7 @@ class NanoTest extends IsolatedAuditTestCase
         }
         foreach ([
             'products' => 'cost points display_as quantity',
-            'orders' => 'city_id district_id total_coupon points_used points_amount points_amount_used card_amount_used cash_amount_used has_been_refunded hide_payment_option online_payment_method',
+            'orders' => 'company_id branch_id b2b_type operator_id total_provider_invoice city_id district_id total_coupon points_used points_amount points_amount_used card_amount_used cash_amount_used has_been_refunded hide_payment_option online_payment_method',
             'order_items' => 'width height product_cost final_delete is_delivered', 'order_representatives' => 'to_time address_id',
             'order_transactions' => 'online_payment_method notes', 'payment_transactions' => 'stage gateway attempt_number wallet_bucket order_id succeeded_at failure_reason',
         ] as $table => $fields) {
@@ -86,6 +86,27 @@ class NanoTest extends IsolatedAuditTestCase
         $table = app(OrdersService::class)->dataTable(1);
         $this->assertSame(1, $table['recordsTotal']);
         $this->assertSame(0, $table['recordsFiltered']);
+    }
+
+    public function test_nano_import_uses_preferences_and_export_limits_order_type(): void
+    {
+        [$user,$order]=$this->fundedQuote();
+        $this->withoutMiddleware();
+        $this->actingAs($user);
+        $catalog=app(NanoCatalog::class);
+        $config=$catalog->settings();
+        $row=[
+            'request_key'=>(string) Str::uuid(), 'client_id'=>$user->id, 'address_id'=>1,
+            'service'=>'furniture', 'slot'=>$catalog->slots($config,'furniture',1)[0],
+            'items'=>json_encode([['product_id'=>$catalog->services($config)['furniture']['products'][0]['id'],'quantity'=>1]]),
+        ];
+        $url=route('dashboard.orders.import',['type'=>'nano']);
+        $this->postJson($url,['data'=>[$row]])->assertStatus(422);
+        $this->postJson($url,['data'=>[$row+['phone_share_consent'=>1]]])->assertOk();
+        $this->postJson($url,['data'=>[$row+['phone_share_consent'=>1]]])->assertOk();
+        $this->assertDatabaseCount('nano_order_details',2);
+        DB::table('orders')->insert(['type'=>'clothes','reference_id'=>'L-EXPORT','order_price'=>10]);
+        $this->assertSame(['nano','nano'], (new \Core\Orders\Exports\OrdersExport(false,[],'nano'))->collection()->pluck('type')->all());
     }
 
     public function test_app_settings_remain_available_before_migration_and_after_seed(): void
@@ -253,11 +274,21 @@ class NanoTest extends IsolatedAuditTestCase
         $this->assertStringContainsString($order->reference_id, $ordersHtml);
         $this->assertStringNotContainsString('pills-tab', $ordersHtml);
         $this->assertStringContainsString('row-cols-lg-5', $ordersHtml);
+        DB::statement('create table cities(id integer primary key,deleted_at)');
+        DB::statement('alter table users add column phone');
+        DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', static fn (...$parts) => implode('', $parts));
         $this->get(route('dashboard.orders.index',['type'=>'nano']))->assertOk()
-            ->assertSee($order->reference_id)->assertSee('name="type" value="nano"',false)
-            ->assertDontSee('id="view-datatable"',false);
-        $this->get(route('dashboard.orders.index',['type'=>'nano','reference'=>'NONEXISTENT']))
-            ->assertOk()->assertDontSee($order->reference_id);
+            ->assertSee('id="view-datatable"',false)->assertSee('id="visible_cols"',false)
+            ->assertSee('id="collapseOne"',false);
+        DB::statement('create table profiles(id integer primary key,user_id,deleted_at)');
+        DB::statement('create table invoices(id integer primary key,order_id,deleted_at)');
+        $this->postJson(route('dashboard.orders.index',['type'=>'nano']), ['draw'=>1,'filters'=>['type'=>'nano']])
+            ->assertOk()->assertJsonPath('recordsTotal',1)->assertJsonPath('recordsFiltered',1)
+            ->assertJsonPath('data.0.id',$order->id);
+        $this->postJson(route('dashboard.orders.index',['type'=>'nano','trash'=>1]), ['draw'=>1])
+            ->assertOk()->assertJsonPath('recordsTotal',0)->assertJsonCount(0,'data');
+        $this->get(route('dashboard.orders.show',$order->reference_id))
+            ->assertRedirect(route('dashboard.nano.show',$order->id));
         $this->assertStringNotContainsString('class="btn btn-outline-primary"', $ordersHtml);
         $this->assertStringContainsString('id="lines"', $dashboard->show($order->id)->render());
         app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);

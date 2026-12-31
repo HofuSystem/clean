@@ -53,7 +53,9 @@ class OrdersResource extends JsonResource
         ];
         
 
-        $data['status'] = OrderHelper::getStatusColor($this->status);
+        $data['status'] = $this->type === 'nano'
+            ? '<span class="badge badge-light-primary">'.e(\Core\Orders\Controllers\Dashboard\NanoController::LABELS[$this->status] ?? $this->status).'</span>'
+            : OrderHelper::getStatusColor($this->status);
 
         $payType    = trans($this->pay_type);
         $payTitle   = $this->online_payment_method ?? $payType;

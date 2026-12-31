@@ -12,7 +12,9 @@ use Core\Orders\Models\Order;
 class OrdersExport implements FromCollection, WithHeadings, WithMapping, WithCustomCsvSettings
 {
 
-    public function __construct(protected $headersOnly = false,protected $cols = [])
+    public const NANO_IMPORT_FIELDS = ['request_key','client_id','address_id','service','slot','phone_share_consent','facades','items','note'];
+
+    public function __construct(protected $headersOnly = false,protected $cols = [], protected $type = null, protected bool $trash = false)
     {
     }
 
@@ -24,11 +26,21 @@ class OrdersExport implements FromCollection, WithHeadings, WithMapping, WithCus
         }
 
         // Fetch coupon data from the database
-        return Order::get();
+        $orders = Order::query();
+        if ($this->type === 'nano') {
+            $orders->whereType('nano');
+            if ($this->trash) {
+                $orders->onlyTrashed();
+            }
+        }
+        return $orders->get();
     }
 
     public function headings(): array
     {
+        if ($this->headersOnly && $this->type === 'nano') {
+            return self::NANO_IMPORT_FIELDS;
+        }
         // Define headers based on the provided attributes
         $headings = [];
 

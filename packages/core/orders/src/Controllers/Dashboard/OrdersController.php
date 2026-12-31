@@ -49,15 +49,10 @@ class OrdersController extends Controller
 
     public function index(){
         $title           = trans('Order index');
-        if (request('type') === 'nano') {
-            $types = Order::whereNotNull('type')->where('type','!=','nano')->distinct()->pluck('type');
-            $nanoOrders = NanoController::listing(request());
-            return view('orders::pages.orders.list', compact('title','types','nanoOrders'));
-        }
         $screen          = 'orders-index';
         $total           = $this->ordersService->totalCount();
         $trash           = $this->ordersService->trashCount();
-        $types           = DB::table('orders')->whereNotNull('type')->where('type','!=','nano')->distinct()->pluck('type');
+        $types           = DB::table('orders')->whereNotNull('type')->where('type','!=','nano')->distinct()->pluck('type')->push('nano');
         $statuses        = DB::table('orders')->whereNotNull('status')->distinct()->pluck('status');
 
         $operators = DB::table('users')
@@ -522,7 +517,10 @@ class OrdersController extends Controller
     public function show($id){
         $title                      = trans('Order show');
         $screen                     = 'orders-show';
-        $order                      = $this->ordersService->get($id);
+        if ($nano = Order::whereType('nano')->whereReferenceId($id)->first(['id'])) {
+            return redirect()->route('dashboard.nano.show', $nano->id);
+        }
+        $order = $this->ordersService->get($id);
         $recipientUser              = $this->findRecipientUser($order->recipient_phone);
         $comments                   = $order->comments()->where('parent_id',null)->get();
         $orderItems                 = $order->items()->visibleInOrder()->get();
@@ -606,12 +604,26 @@ class OrdersController extends Controller
         $exportUrl  = route('dashboard.orders.export',['headersOnly' => 1]) ;
         $backUrl    = route('dashboard.orders.index') ;
         $cols       = ['reference_id'=>'reference_id','type'=>'type','status'=>'status','client_id'=>'client','pay_type'=>'pay type','transaction_id'=>'transaction id','order_status_times'=>'order status times','days_per_week'=>'days per week','days_per_week_names'=>'days per week names','days_per_month_dates'=>'days per month names','note'=>'note','coupon_id'=>'coupon','coupon_data'=>'coupon data','order_price'=>'order price ','delivery_price'=>'delivery price ','total_price'=>'total price','paid'=>'paid','is_admin_accepted'=>'is admin accepted','admin_cancel_reason'=>'admin cancel reason','wallet_used'=>'wallet used','wallet_amount_used'=>'wallet amount used'];
+        if ($request->query('type') === 'nano') {
+            $scope = ['type'=>'nano'];
+            $url = route('dashboard.orders.import',$scope);
+            $exportUrl = route('dashboard.orders.export',$scope + ['headersOnly'=>1]);
+            $backUrl = route('dashboard.orders.index',$scope);
+            $cols = array_combine(OrdersExport::NANO_IMPORT_FIELDS, OrdersExport::NANO_IMPORT_FIELDS);
+        }
         return view('settings::views.import', compact('title','screen','url','exportUrl','backUrl','cols'));
     }
     public function import(ImportOrdersRequest $request){
         try {
             DB::beginTransaction();
-            $this->ordersService->import($request->data);
+            if ($request->query('type') === 'nano') {
+                $workflow = app(\Core\Orders\Services\NanoWorkflow::class);
+                foreach ($request->validated('data') as $row) {
+                    $workflow->submit(\Core\Users\Models\User::findOrFail($row['client_id']), $row, []);
+                }
+            } else {
+                $this->ordersService->import($request->data);
+            }
             DB::commit();
             return $this->returnSuccessMessage(trans('Order saved'));
         }catch(ValidationException $e){
@@ -626,7 +638,7 @@ class OrdersController extends Controller
     public function export(Request $request)
     {
         $filename = $request->headersOnly ? 'orders-template.xlsx' : 'orders.xlsx';
-        return Excel::download(new OrdersExport($request->headersOnly,$request->cols), $filename);
+        return Excel::download(new OrdersExport($request->headersOnly,$request->cols,$request->query('type'),$request->boolean('trash')), $filename);
     }
     public function comment(CommentRequest $request,$id){
         try {
