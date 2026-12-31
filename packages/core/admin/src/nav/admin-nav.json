@@ -161,6 +161,7 @@
       {
         "url": null,
         "route": "dashboard.categories.index",
+        "routeArray": {"type": "clothes"},
         "type": null,
         "icon": null,
         "title": {
@@ -171,6 +172,7 @@
       {
         "url": null,
         "route": "dashboard.sub-categories.index",
+        "routeArray": {"type": "clothes"},
         "type": null,
         "icon": null,
         "title": {
@@ -181,6 +183,7 @@
       {
         "url": null,
         "route": "dashboard.products.index",
+        "routeArray": {"type": "clothes"},
         "type": null,
         "icon": null,
         "title": {

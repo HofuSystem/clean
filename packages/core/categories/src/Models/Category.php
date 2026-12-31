@@ -84,11 +84,19 @@ class Category extends CoreModel implements TranslatableContract{
             $query->whereDate("updated_at","<=",Carbon::parse(request("filters.to_updated_at")));
         }
         $query->when($type == 'categories',function($categoriesQuery) use ($isSales){
-            $allowedTypes = $isSales === 'nano' ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
+            $allowedTypes = match ($isSales) {
+                'nano' => ['nano'],
+                true => ['sales'],
+                default => request()->query('type') === 'clothes' ? ['clothes'] : ['clothes','services'],
+            };
             $categoriesQuery->whereIn('type', $allowedTypes)->whereNull('parent_id');
         })
         ->when($type == 'sub-categories',function($subCategoriesQuery) use ($isSales){
-            $allowedTypes = $isSales === 'nano' ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
+            $allowedTypes = match ($isSales) {
+                'nano' => ['nano'],
+                true => ['sales'],
+                default => request()->query('type') === 'clothes' ? ['clothes'] : ['clothes','services'],
+            };
             $subCategoriesQuery->whereIn('type', $allowedTypes)->whereNotNull('parent_id');
         })
         ->when($type == 'services',function($servicesQuery){

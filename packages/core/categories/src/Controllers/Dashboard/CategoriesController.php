@@ -34,15 +34,18 @@ class CategoriesController extends Controller
         }
         $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
         if($type == 'categories'){
-            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
+            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : (($request->query('type') === 'clothes') ? ['clothes'] : ['clothes','services']));
         }else if($type == 'sub-categories'){
-            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','services']);
+            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : (($request->query('type') === 'clothes') ? ['clothes'] : ['clothes','services']));
         }else if($type == 'services'){
             $types   = ['maid','host'];
         }else if($type == 'sub-services'){
             $types   = ['maid','host'];
         }
         $title          = $request->routeIs('dashboard.categories.nano*') ? 'أقسام النانو' : ($isSales ? trans('Sales Categories index') : trans($type.' index'));
+        if ($request->query('type') === 'clothes' && !$isSales && in_array($type,['categories','sub-categories'],true)) {
+            $title = $type === 'categories' ? 'أقسام الغسيل الرئيسية' : 'أنواع خدمة الغسيل';
+        }
         $screen         = $type.'-index';
         $total          = $this->categoriesService->totalCount($type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);
         $trash          = $this->categoriesService->trashCount($type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);

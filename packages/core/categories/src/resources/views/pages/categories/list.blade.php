@@ -65,7 +65,7 @@
                                      
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a href="{{ route(request()->routeIs('dashboard.categories.nano*') ? 'dashboard.categories.nano' : 'dashboard.'.$type.'.index') }}">
+                                            <a href="{{ route(Route::currentRouteName(), ['type' => request()->query('type') === 'clothes' ? 'clothes' : null]) }}">
                                             <div class="fw-bolder fs-5 text-success" > 
                                                 {{ $total }} 
                                                 <i class="fas fa-list-alt"></i>
@@ -76,7 +76,7 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a href="{{ route(request()->routeIs('dashboard.categories.nano*') ? 'dashboard.categories.nano' : 'dashboard.'.$type.'.index',['trash' => 1]) }}">
+                                            <a href="{{ route(Route::currentRouteName(), ['type' => request()->query('type') === 'clothes' ? 'clothes' : null, 'trash' => 1]) }}">
                                             <div class="fw-bolder fs-5 text-danger" >
                                                 {{ $trash }}
                                                 <i class="fas fa-trash-alt"></i>
@@ -145,23 +145,6 @@
                         <i class="fas fa-filter"></i>
                         {{ trans('open filters of data') }}
                     </button>
-                    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link  type-switch active" id="pills-type-tab" data-bs-toggle="pill"
-                                data-bs-target="#pills-type" type="button" role="tab"
-                                aria-controls="pills-type" aria-selected="true">{{ trans('All') }}</button>
-                        </li>
-                        @foreach ($types as $sType)
-                                <li class="nav-item" role="presentation">
-                                    <button data-type="{{ $sType }}" class="nav-link  type-switch" id="pills-{{ $sType }}-tab"
-                                        data-bs-toggle="pill" data-bs-target="#pills-{{ $sType }}" type="button" role="tab"
-                                        aria-controls="pills-{{ $sType }}" aria-selected="true">{{ trans($sType) }}</button>
-                                </li>
-                        @endforeach
-                     
-
-
-                    </ul>
                     <div class="accordion" id="accordionExample">
                         <div class="accordion-item">
                             <div id="collapseOne" class="accordion-collapse collapse" aria-labelledby="headingOne"
@@ -183,13 +166,10 @@
                                         <div class="col-md-6 mb-1">
                                             <label for="type">@lang("type")</label>
                                             <select class="custom-select filter-input form-select advance-select" name="type" id="type">
-                                                @if(request()->routeIs('dashboard.categories.nano*'))
-<option value="nano" selected>النانو</option>
-@elseif(isset($isSales) && $isSales)
-                                                    <option value="sales" selected>{{trans("sales")}}</option>
-                                                @else
-                                                    <option value=""> @lang("select type")</option><option value="clothes" @selected("clothes" == request("type")) >{{trans("clothes")}}</option><option value="services" @selected("services" == request("type")) >{{trans("services")}}</option><option value="maid" @selected("maid" == request("type")) >{{trans("maid")}}</option><option value="host" @selected("host" == request("type")) >{{trans("host")}}</option>
-                                                @endif
+                                                @if(count($types)>1)<option value="">@lang('select type')</option>@endif
+                                                @foreach($types as $optionType)
+                                                    <option value="{{ $optionType }}" @selected(count($types)===1 || request('type')===$optionType)>{{ trans($optionType) }}</option>
+                                                @endforeach
                                             </select>
                                         </div>
                                     
@@ -260,7 +240,7 @@
                 <div class="card-body pt-0 table-responsive table-responsive">
                     <!--begin::Table-->
                     <table class="table align-middle text-center table-row-dashed fs-6 gy-5" id="view-datatable"
-                        data-load="{{ route(Route::currentRouteName(),['trash' => request()->trash]) }}">
+                        data-load="{{ route(Route::currentRouteName(),['trash' => request()->trash, 'type' => request()->query('type') === 'clothes' ? 'clothes' : null]) }}">
                         <!--begin::Table head-->
                         <thead class="table-primary">
                             <!--begin::Table row-->
@@ -316,19 +296,5 @@
 @push('js')
 <script>
     var deleteUrl = "{{ route('dashboard.'.$type.'.delete', ['id'=>'%s','trash'=>request()->trash]) }}"
-    $(document).ready(function() {
-        $(".type-switch").click(function() {
-
-            var type = $(this).data("type");
-            if (type == "all") {
-                $(".filter-input").val("");
-            } else {
-                $(".filter-input").val("").trigger("change");
-                $(".filter-input[name='type']").val(type).trigger("change");
-            }
-            $('[data-kt-user-table-filter="filter"]').trigger('click');
-
-        });
-    });
 </script>
 @endpush

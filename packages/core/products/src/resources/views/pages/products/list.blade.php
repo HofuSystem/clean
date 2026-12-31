@@ -64,7 +64,7 @@
                                     <div class="d-flex">
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a href="{{ route(request()->routeIs('dashboard.products.nano*') ? 'dashboard.products.nano' : 'dashboard.products.index') }}">
+                                            <a href="{{ route(Route::currentRouteName(), ['type' => request()->query('type') === 'clothes' ? 'clothes' : null]) }}">
                                             <div class="fw-bolder fs-5 text-success">
                                                 {{ $total }}
                                                 <i class="fas fa-list-alt"></i>
@@ -75,7 +75,7 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a href="{{ route(request()->routeIs('dashboard.products.nano*') ? 'dashboard.products.nano' : 'dashboard.products.index',['trash' => 1]) }}">
+                                            <a href="{{ route(Route::currentRouteName(), ['type' => request()->query('type') === 'clothes' ? 'clothes' : null, 'trash' => 1]) }}">
                                             <div class="fw-bolder fs-5 text-danger">
                                                 {{ $trash }}
                                                 <i class="fas fa-trash-alt"></i>
@@ -147,7 +147,9 @@
                                 <option value=""> @lang('select type')</option>
                                 @if(request()->routeIs('dashboard.products.nano*'))
 <option value="nano" selected>النانو</option>
-@elseif(isset($isSales) && $isSales)
+@elseif(request()->query('type') === 'clothes')
+                                    <option value="clothes" selected>{{ trans('clothes') }}</option>
+                                @elseif(isset($isSales) && $isSales)
                                     <option value="sales" @selected('sales' == request('filters.type', request('type')))>{{ trans('sales') }}</option>
                                 @else
                                 <option value="clothes" @selected('clothes' == request('filters.type', request('type')))>{{ trans('clothes') }}</option>
@@ -169,22 +171,6 @@
                             </select>
                         </div>
                         <div class="col-md-12 mb-1">
-                            <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-                                <li class="nav-item my-auto all-subs" role="presentation">
-                                    <button class="nav-link active" id="pills-all-tab" data-bs-toggle="pill"
-                                        data-bs-target="#pills-all" type="button" role="tab" aria-controls="pills-all"
-                                        aria-selected="true">{{ trans('all') }}</button>
-                                </li>
-                                @foreach ($subCategories as $item)
-                                    <li class="nav-item  my-auto sub-navs" role="presentation"
-                                        data-parent-id="{{ $item->parent_id }}" data-id="{{ $item->id }}">
-                                        <button class="nav-link" id="pills-{{ $item->id }}-tab"
-                                            data-bs-toggle="pill" data-bs-target="#pills-{{ $item->id }}"
-                                            type="button" role="tab" aria-controls="pills-{{ $item->id }}"
-                                            aria-selected="">{{ $item->name }}</button>
-                                    </li>
-                                @endforeach
-                            </ul>
 
                         </div>
                     </div>
@@ -206,7 +192,9 @@
                                             name="type" id="type">
                                             @if(request()->routeIs('dashboard.products.nano*'))
 <option value="nano" selected>النانو</option>
-@elseif(isset($isSales) && $isSales)
+@elseif(request()->query('type') === 'clothes')
+                                    <option value="clothes" selected>{{ trans('clothes') }}</option>
+                                @elseif(isset($isSales) && $isSales)
                                                 <option value="sales" selected>{{ trans('sales') }}</option>
                                             @else
                                                 <option value=""> @lang('select type')</option>
@@ -300,7 +288,7 @@
                 <div class="card-body pt-0 table-responsive table-responsive">
                     <!--begin::Table-->
                     <table class="table align-middle text-center table-row-dashed fs-6 gy-5" id="view-datatable"
-                        data-load="{{ route(Route::currentRouteName(),['trash' => request()->trash]) }}">
+                        data-load="{{ route(Route::currentRouteName(),['trash' => request()->trash, 'type' => request()->query('type') === 'clothes' ? 'clothes' : null]) }}">
                         <!--begin::Table head-->
                         <thead class="table-primary">
                             <!--begin::Table row-->
@@ -366,8 +354,6 @@
             var allSubCategories    = $('#sub_category_id option').clone();
             var allCategories       = $('#category_id option').clone();
 
-            //hide sub-navs
-            $('.sub-navs , .all-subs').hide()
             $('#upper_type').change(function() {
                 $('#desc-div,#vars-div,#quantity-div,#price-div').hide();
 
@@ -399,73 +385,26 @@
 
                 // Add only the options that belong to the selected category
                 allSubCategories.each(function() {
-                    console.log($(this));
                     
                     if ($(this).data('parent-id') == category_id) {
                         $subCategory.append($(this).clone()); // Add matching options
                     }
 
                 });
-                //show  sub-navs that have parent -id 
-                $('.sub-navs , .all-subs').hide()
-                $('.nav-link').removeClass('active');
-                if (category_id) {
-                    $('.all-subs').show()
-                    $('.all-subs button').addClass('active')
-                    $(`.sub-navs[data-parent-id=${category_id}]`).show()
-                }
-
                 // Trigger Select2 to update the dropdown
                 $subCategory.trigger('change.select2');
                 if (category_id) {
                     $('#upper_category_id').val(category_id).trigger('change.select2');
-                    $(`.sub-navs[data-parent-id=${category_id}]`).show()
 
                 }
 
                 $('#sub_category_id').val("").trigger('change');
 
-                //rest select-navs to be active if it has value else make all active
-                $('.select-nav').removeClass('active');
-                if (category_id) {
-                    $('.select-nav[data-id="' + category_id + '"]').addClass('active');
-                } else {
-                    $('.select-nav[data-id="all"]').addClass('active');
-                }
             });
 
             $('#upper_category_id').change(function() {
-                let category_id = $(this).val();
-                if (category_id) {
-                    $('#category_id').val(category_id).trigger('change');
-                    $('.sub-navs , .all-subs').hide()
-                    $('.nav-link').removeClass('active');
-
-                    if (category_id) {
-                        $('.all-subs').show()
-                        $('.all-subs button').addClass('active');
-
-                    }
-
-                    $(`.sub-navs[data-parent-id=${category_id}]`).show()
-
-                } else {
-                    $('#category_id').val("").trigger('change');
-
-                }
-                $('[data-kt-user-table-filter="filter"]').click()
-
-            })
-            $('.sub-navs').click(function() {
-                let sub_category_id = $(this).data('id');
-                $('#sub_category_id').val(sub_category_id).trigger('change.select2');
-                $('[data-kt-user-table-filter="filter"]').click()
-
-            })
-            $('.all-subs').click(function() {
-                $('#sub_category_id').val("").trigger('change.select2');
-                $('[data-kt-user-table-filter="filter"]').click()
-
+                $('#category_id').val($(this).val() || '').trigger('change');
+                $('[data-kt-user-table-filter="filter"]').click();
             })
         });
     </script>

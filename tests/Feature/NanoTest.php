@@ -109,6 +109,29 @@ class NanoTest extends IsolatedAuditTestCase
         $this->assertSame(['nano','nano'], (new \Core\Orders\Exports\OrdersExport(false,[],'nano'))->collection()->pluck('type')->all());
     }
 
+    public function test_catalog_washing_links_filter_the_shared_lists_without_redundant_tabs(): void
+    {
+        $this->withoutMiddleware();
+        view()->replaceNamespace('admin',base_path('tests/Fixtures/nano'));
+        DB::statement('create table cities(id integer primary key,deleted_at)');
+        $washing = DB::table('categories')->insertGetId(['type'=>'clothes','slug'=>'wash-test','image'=>'']);
+        DB::table('categories')->insert(['type'=>'services','slug'=>'service-test','image'=>'']);
+        DB::table('products')->insert(['type'=>'clothes','category_id'=>$washing,'sku'=>'wash-test','price'=>10,'image'=>'','status'=>'active']);
+        foreach (['categories','products'] as $section) {
+            $route = 'dashboard.'.$section.'.index';
+            $url = route($route,['type'=>'clothes']);
+            $this->get($url)->assertOk()->assertDontSee('id="pills-tab"',false)
+                ->assertSee('data-load="'.$url.'"',false);
+            $view = app($section === 'categories'
+                ? \Core\Categories\Controllers\Dashboard\CategoriesController::class
+                : \Core\Products\Controllers\Dashboard\ProductsController::class)->index(request());
+            $this->assertSame(1,$view->getData()['total']);
+            foreach (['nano','sales'] as $type) {
+                $this->get(route('dashboard.'.$section.'.'.$type))->assertOk()->assertDontSee('id="pills-tab"',false);
+            }
+        }
+    }
+
     public function test_app_settings_remain_available_before_migration_and_after_seed(): void
     {
         DB::statement('create table settings ("key" text, value text)');

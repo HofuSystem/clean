@@ -30,7 +30,9 @@ class DashboardService{
                 }
                 $item['url'] = route($item['route'],$item['routeArray'] ?? []);
             }
-            if ($item['url'] == request()->url()) {
+            $washingLink = ($item['routeArray']['type'] ?? null) === 'clothes';
+            if (($washingLink && strtok($item['url'], '?') === request()->url() && request()->query('type') === 'clothes')
+                || (!$washingLink && $item['url'] == request()->url())) {
                 $item['active'] = true;
             }
             if(isset($item['sub']) and !empty($item['sub'])){
