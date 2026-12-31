@@ -76,6 +76,24 @@ class NanoTest extends IsolatedAuditTestCase
         (require base_path('packages/core/categories/src/database/migrations/2026_12_31_120000_enable_nano_delivery_slots.php'))->up();
     }
 
+    public function test_demo_nano_orders_are_idempotent_and_do_not_trigger_side_effects(): void
+    {
+        DB::statement('alter table users add column is_active');
+        DB::statement('alter table users add column is_allow_notify');
+        $seeder = new \Database\Seeders\NanoDemoOrdersSeeder;
+        $seeder->run();
+        $seeder->run();
+
+        $this->assertDatabaseHas('orders',['reference_id'=>'N-DEMO-01','status'=>'inspection_scheduled','paid'=>0]);
+        $this->assertDatabaseHas('orders',['reference_id'=>'N-DEMO-02','status'=>'awaiting_approval','paid'=>0]);
+        $this->assertDatabaseCount('orders',2);
+        $this->assertDatabaseCount('nano_order_details',2);
+        $this->assertDatabaseCount('order_quotes',1);
+        $this->assertDatabaseCount('analytics_outbox',0);
+        $this->assertDatabaseCount('payment_transactions',0);
+        $this->assertDatabaseCount('notifications',0);
+    }
+
     public function test_legacy_order_list_filters_joined_tables_without_exposing_nano(): void
     {
         DB::table('orders')->insert([
