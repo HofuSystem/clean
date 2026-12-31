@@ -49,10 +49,15 @@ class OrdersController extends Controller
 
     public function index(){
         $title           = trans('Order index');
+        if (request('type') === 'nano') {
+            $types = Order::whereNotNull('type')->where('type','!=','nano')->distinct()->pluck('type');
+            $nanoOrders = NanoController::listing(request());
+            return view('orders::pages.orders.list', compact('title','types','nanoOrders'));
+        }
         $screen          = 'orders-index';
         $total           = $this->ordersService->totalCount();
         $trash           = $this->ordersService->trashCount();
-        $types           = DB::table('orders')->whereNotNull('type')->distinct()->pluck('type');
+        $types           = DB::table('orders')->whereNotNull('type')->where('type','!=','nano')->distinct()->pluck('type');
         $statuses        = DB::table('orders')->whereNotNull('status')->distinct()->pluck('status');
 
         $operators = DB::table('users')

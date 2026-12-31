@@ -39,6 +39,14 @@
         </div>
         <!--begin::Container-->
         <div class="container-fluid">
+            @isset($nanoOrders)
+                <div class="card">
+                    <div class="card-body">
+                        @include('orders::pages.orders.inc.type-tabs')
+                        @include('orders::nano.table',['orders'=>$nanoOrders,'embedded'=>true,'listUrl'=>route('dashboard.orders.index')])
+                    </div>
+                </div>
+            @else
             <!--begin::Card-->
             <div class="card">
                 <!--begin::Card header-->
@@ -166,25 +174,7 @@
                         <i class="fas fa-filter"></i>
                         {{ trans('open filters of data') }}
                     </button>
-                    <ul class="nav nav-pills mb-3" id="pills-tab" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <button data-type="all"
-                                class="nav-link  type-switch @if (!request()->has('type')) active @endif"
-                                id="pills-type-tab" data-bs-toggle="pill" data-bs-target="#pills-type" type="button"
-                                role="tab" aria-controls="pills-type" aria-selected="true">{{ trans('All') }}</button>
-                        </li>
-                        @foreach ($types->reject(fn ($type) => $type === 'nano') as $type)
-                            <li class="nav-item" role="presentation">
-                                <button data-type="{{ $type }}"
-                                    class="nav-link  type-switch @if (request('type') == $type) active @endif"
-                                    id="pills-{{ $type }}-tab" data-bs-toggle="pill"
-                                    data-bs-target="#pills-{{ $type }}" type="button" role="tab"
-                                    aria-controls="pills-{{ $type }}"
-                                    aria-selected="true">{{ trans($type) }}</button>
-                            </li>
-                        @endforeach
-                        <li class="nav-item"><a class="nav-link" href="{{ route('dashboard.nano.index') }}">طلبات النانو</a></li>
-                    </ul>
+                    @include('orders::pages.orders.inc.type-tabs')
 
                     <div class="accordion" id="accordionExample">
                         <div class="accordion-item">
@@ -378,16 +368,20 @@
                 <!--end::Card body-->
             </div>
             <!--end::Card-->
+            @endisset
         </div>  
         <!--end::Container-->
         <!--end::Post-->
     </div>
     <!--end::Content-->
+    @unless(isset($nanoOrders))
     @include('orders::pages.orders.inc.assign-representatives-modal', ['users' => $representatives])
     @include('orders::pages.orders.inc.assign-operators-modal')
+    @endunless
 @endsection
 @push('css')
 @endpush
+@unless(isset($nanoOrders))
 @push('js')
 <script>
     var deleteUrl = "{{ route('dashboard.orders.delete', ['id'=>'%s','trash'=>request()->trash]) }}"
@@ -492,3 +486,5 @@
         });
     </script>
 @endpush
+
+@endunless

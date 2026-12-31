@@ -251,7 +251,13 @@ class NanoTest extends IsolatedAuditTestCase
         $this->get(route('dashboard.category-date-times.nano'))->assertRedirect(route('dashboard.category-date-times.index',['type'=>'nano']));
         $ordersHtml = $dashboard->index(request())->render();
         $this->assertStringContainsString($order->reference_id, $ordersHtml);
-        $this->assertStringContainsString('aria-current="page">طلبات النانو', $ordersHtml);
+        $this->assertStringNotContainsString('pills-tab', $ordersHtml);
+        $this->assertStringContainsString('row-cols-lg-5', $ordersHtml);
+        $this->get(route('dashboard.orders.index',['type'=>'nano']))->assertOk()
+            ->assertSee($order->reference_id)->assertSee('name="type" value="nano"',false)
+            ->assertDontSee('id="view-datatable"',false);
+        $this->get(route('dashboard.orders.index',['type'=>'nano','reference'=>'NONEXISTENT']))
+            ->assertOk()->assertDontSee($order->reference_id);
         $this->assertStringNotContainsString('class="btn btn-outline-primary"', $ordersHtml);
         $this->assertStringContainsString('id="lines"', $dashboard->show($order->id)->render());
         app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);
