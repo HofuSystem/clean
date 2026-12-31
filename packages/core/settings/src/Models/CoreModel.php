@@ -63,6 +63,11 @@ class CoreModel extends Model
     }
     //start Attributes
 
+    protected function dashboardActionContext(string $slug): array
+    {
+        return [];
+    }
+
     public function getActions($slug)
     {
         $actions = '<div class ="d-flex justify-content-center">';
@@ -76,12 +81,12 @@ class CoreModel extends Model
             return $actions;
         }
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.show')) {
-            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.show', ['id' => $this->id]) . '"> 
+            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.show', ['id' => $this->id] + $this->dashboardActionContext($slug)) . '">
                 <i class="fa fa-eye"></i> <span>' . trans('show') . '</span>
                 </a>';
         }
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.edit')) {
-            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.edit', ['id' => $this->id]) . '"> 
+            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.edit', ['id' => $this->id] + $this->dashboardActionContext($slug)) . '">
                 <i class="fa fa-edit"></i> <span>' . trans('edit') . '</span>
                 </a>';
         }
@@ -100,7 +105,7 @@ class CoreModel extends Model
 
         $actions = '<div class ="d-flex justify-content-center">';
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.edit')) {
-            $actions .= ' <button class="btn-operation edit-item mx-1" data-href="' . route('dashboard.'.$slug.'.edit', ['id' => $this->id]) . '"><i class="fas fa-pencil-alt"></i></button>';
+            $actions .= ' <button class="btn-operation edit-item mx-1" data-href="' . route('dashboard.'.$slug.'.edit', ['id' => $this->id] + $this->dashboardActionContext($slug)) . '"><i class="fas fa-pencil-alt"></i></button>';
         }
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.delete')) {
             $actions .= '<button class="btn-operation delete-item mx-1" data-href="' . route('dashboard.'.$slug.'.delete', ['id' => $this->id]) . '"> <i class="fas fa-trash"></i></button>';
@@ -113,7 +118,7 @@ class CoreModel extends Model
     {
         $actions = '<div class ="d-flex justify-content-center">';
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.show')) {
-            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.show', ['id' => $this->id]) . '"> 
+            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.show', ['id' => $this->id] + $this->dashboardActionContext($slug)) . '">
                 <i class="fa fa-eye"></i> <span>' . trans('show') . '</span>
                 </a>';
         }

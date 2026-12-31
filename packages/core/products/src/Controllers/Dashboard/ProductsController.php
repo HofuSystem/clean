@@ -90,10 +90,11 @@ class ProductsController extends Controller
     }
 
     public function createOrEdit(Request $request,$id = null){
-        if ($id && ($request->routeIs('dashboard.products.nano*') || $request->query('type') === 'nano')) {
-            abort_unless(\Core\Products\Models\Product::whereType('nano')->whereKey($id)->exists(),404);
+        $item = isset($id) ? $this->productsService->get($id) : null;
+        if ($item && $request->query('type') !== $item->type) {
+            return redirect()->route('dashboard.products.edit',
+                ['id'=>$item->id,'type'=>$item->type] + $request->query());
         }
-        $item       = isset($id)    ? $this->productsService->get($id) : null;
         $screen     = isset($item)  ? 'Product-edit'          : 'Product-create';
         $title      = isset($item)  ? trans("Product  edit")  : trans("Product  create");
 		$categories = $this->categoriesService->selectable('id','name',[['parent_id',null]],false,($request->routeIs('dashboard.products.nano*') || $request->query('type') === 'nano') ? ['nano'] : []);
@@ -143,10 +144,14 @@ class ProductsController extends Controller
     }
 
 
-    public function show($id){
+    public function show(Request $request, $id){
         $title = trans('Product index');
         $screen     = 'products-index';
         $item       = $this->productsService->get($id);
+        if ($request->query('type') !== $item->type) {
+            return redirect()->route('dashboard.products.show',
+                ['id'=>$item->id,'type'=>$item->type] + $request->query());
+        }
         $comments   = $item->comments()->where('parent_id',null)->get();
         return view('products::pages.products.show', compact('title','screen','item','comments'));
     }

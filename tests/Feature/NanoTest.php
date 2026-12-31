@@ -109,6 +109,32 @@ class NanoTest extends IsolatedAuditTestCase
         $this->assertSame(['nano','nano'], (new \Core\Orders\Exports\OrdersExport(false,[],'nano'))->collection()->pluck('type')->all());
     }
 
+    public function test_product_page_urls_and_active_sidebar_use_the_stored_type(): void
+    {
+        $this->withoutMiddleware();
+        foreach (['clothes','sales','nano'] as $type) {
+            $id = DB::table('products')->insertGetId([
+                'type'=>$type,'sku'=>'nav-'.$type,'price'=>10,'image'=>'','status'=>'active',
+            ]);
+            foreach (['show','edit'] as $action) {
+                $name = 'dashboard.products.'.$action;
+                $url = route($name,['id'=>$id,'type'=>$type]);
+                $this->get(route($name,$id))->assertRedirect($url);
+                $request = \Illuminate\Http\Request::create($url);
+                $route = app('router')->getRoutes()->match($request);
+                $request->setRouteResolver(static fn () => $route);
+                app()->instance('request',$request);
+                $menu = \Core\Admin\Services\DashboardService::getMenu();
+                $groups = collect($menu)->filter(fn ($group) => collect($group['sub'] ?? [])->contains(
+                    fn ($link) => ($link['route'] ?? null) === 'dashboard.products.index'
+                        && ($link['routeArray']['type'] ?? null) === $type && $link['active']
+                ));
+                $this->assertCount(1,$groups);
+                $this->assertTrue($groups->first()['active']);
+            }
+        }
+    }
+
     public function test_catalog_washing_links_filter_the_shared_lists_without_redundant_tabs(): void
     {
         $this->withoutMiddleware();

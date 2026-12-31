@@ -229,7 +229,7 @@
 
                         </div>
                         <div class="card-footer">
-                            <a href="{{ route('dashboard.products.index') }}" class="btn btn-secondary"><i
+                            <a href="{{ route('dashboard.products.index',['type'=>$item->type]) }}" class="btn btn-secondary"><i
                                     class="fas fa-arrow-left"></i> {{ trans('Back') }}</a>
                         </div>
                     </div>

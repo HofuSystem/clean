@@ -31,7 +31,9 @@ class DashboardService{
                 $item['url'] = route($item['route'],$item['routeArray'] ?? []);
             }
             $type = $item['routeArray']['type'] ?? null;
-            if (($type !== null && strtok($item['url'], '?') === request()->url() && request()->query('type') === $type)
+            $productPage = ($item['route'] ?? null) === 'dashboard.products.index'
+                && request()->routeIs('dashboard.products.show', 'dashboard.products.edit', 'dashboard.products.create');
+            if (($type !== null && (strtok($item['url'], '?') === request()->url() || $productPage) && request()->query('type') === $type)
                 || ($type === null && $item['url'] == request()->url()
                     && !(($item['route'] ?? null) === 'dashboard.orders.index' && request()->query('type') === 'nano'))) {
                 $item['active'] = true;
