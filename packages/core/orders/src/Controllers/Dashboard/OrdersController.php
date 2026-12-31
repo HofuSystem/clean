@@ -48,6 +48,9 @@ class OrdersController extends Controller
     public function __construct(protected CitiesService $citiesService,protected DistrictsService $districtsService,protected OrdersService $ordersService,protected CategoriesService $categoriesService ,protected UsersService $usersService,protected CouponsService $couponsService,protected ProductsService $productsService,protected OrderItemsService $orderItemsService,protected ReportReasonsService $reportReasonsService){}
 
     public function index(){
+        if (request('type') === 'nano' && request()->boolean('nano_overview')) {
+            return app(NanoController::class)->overview(request());
+        }
         $title           = trans('Order index');
         $screen          = 'orders-index';
         $total           = $this->ordersService->totalCount();
@@ -91,11 +94,7 @@ class OrdersController extends Controller
             ->select('cities.id', 'city_translations.name')
             ->get();
 
-        $nanoOverview = request('type') === 'nano' && request()->boolean('nano_overview');
-        $counts = $nanoOverview ? Order::whereType('nano')->selectRaw('status, count(*) as amount')
-            ->groupBy('status')->pluck('amount','status') : collect();
-
-        return view('orders::pages.orders.list', compact('title','screen','operators','cities','representatives',"types","statuses","total","trash","nanoOverview","counts"));
+        return view('orders::pages.orders.list', compact('title','screen','operators','cities','representatives',"types","statuses","total","trash"));
     }
     public function create(Request $request ){
 

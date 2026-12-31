@@ -39,9 +39,6 @@
         </div>
         <!--begin::Container-->
         <div class="container-fluid">
-            @if(!empty($nanoOverview))
-                @include('orders::nano.status-cards')
-            @endif
             <!--begin::Card-->
             <div class="card">
                 <!--begin::Card header-->
@@ -66,7 +63,7 @@
                                     <div class="d-flex">
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a class="order-scope-link" href="{{ route('dashboard.orders.index', ['type' => request('type') === 'nano' ? 'nano' : null, 'nano_overview' => !empty($nanoOverview) ? 1 : null]) }}">
+                                            <a class="order-scope-link" href="{{ route('dashboard.orders.index', ['type' => request('type') === 'nano' ? 'nano' : null]) }}">
                                             <div class="fw-bolder fs-5 text-success">
                                                 <span id="orders-total-count">{{ $total }}</span>
                                                 <i class="fas fa-list-alt"></i>
@@ -77,7 +74,7 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a class="order-scope-link" href="{{ route('dashboard.orders.index',['trash' => 1, 'type' => request('type') === 'nano' ? 'nano' : null, 'nano_overview' => !empty($nanoOverview) ? 1 : null]) }}">
+                                            <a class="order-scope-link" href="{{ route('dashboard.orders.index',['trash' => 1, 'type' => request('type') === 'nano' ? 'nano' : null]) }}">
                                             <div class="fw-bolder fs-5 text-danger">
                                                 <span id="orders-trash-count">{{ $trash }}</span>
                                                 <i class="fas fa-trash-alt"></i>
@@ -168,9 +165,7 @@
                         <i class="fas fa-filter"></i>
                         {{ trans('open filters of data') }}
                     </button>
-                    @unless(!empty($nanoOverview))
-                        @include('orders::pages.orders.inc.type-tabs')
-                    @endunless
+                    @include('orders::pages.orders.inc.type-tabs')
 
                     <div class="accordion" id="accordionExample">
                         <div class="accordion-item">

@@ -1,0 +1,97 @@
+/* Nano operations overview */
+.nano-overview a { text-decoration: none; }
+.nano-detail__cancel { color: #b3282d; text-align: start; border-top: 1px solid #edf0f6; padding-top: 10px; }
+.nano-detail__cancel summary { cursor: pointer; font-size: 11px; font-weight: 700; }
+.nano-detail__cancel form { margin-top: 8px; }
+.nano-overview {
+    --nano-text: #202a3b;
+    --nano-muted: #626f85;
+    --nano-blue: #244b90;
+    color: var(--nano-text);
+    background: #f2f4f9;
+    border-radius: 14px;
+    min-height: 66vh;
+    margin: 0 clamp(12px, 2vw, 32px) 24px;
+    padding: clamp(16px, 2vw, 28px);
+    font-size: 13px;
+}
+.nano-overview__header, .nano-detail__header, .nano-overview__filter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+.nano-overview__header { margin-bottom: 16px; }
+.nano-overview h1, .nano-overview h2, .nano-overview h3 { color: var(--nano-text); }
+.nano-overview h1 { font-size: 24px; font-weight: 800; margin: 0 0 4px; }
+.nano-overview__header p, .nano-detail__muted { color: var(--nano-muted); margin: 0; }
+.nano-overview__button {
+    display: inline-flex;
+    justify-content: center;
+    border-radius: 9px;
+    padding: 8px 15px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--nano-blue);
+}
+.nano-overview__button:hover { color: #fff; background: #193c7a; }
+.nano-overview__metrics {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+.nano-overview__metric, .nano-overview__detail, .nano-overview__listing {
+    background: #fff;
+    border-radius: 13px;
+}
+.nano-overview__metric { display: grid; gap: 4px; padding: 14px; color: var(--nano-muted); }
+.nano-overview__metric[aria-current], .nano-overview__metric:hover { box-shadow: inset 0 0 0 1px #b1c6e8; }
+.nano-overview__metric strong { font-size: 23px; line-height: 1.1; font-weight: 800; }
+.nano-ink-amber { color: #a6510d; }
+.nano-ink-blue { color: #165991; }
+.nano-ink-navy { color: var(--nano-text); }
+.nano-ink-green { color: #27832c; }
+.nano-overview__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(265px, 23%); gap: 13px; align-items: start; }
+.nano-overview__listing { min-width: 0; overflow: hidden; }
+.nano-overview__scroll { overflow-x: auto; }
+.nano-overview__table { width: 100%; border-collapse: collapse; }
+.nano-overview__table th, .nano-overview__table td { padding: 10px 9px; text-align: start; vertical-align: middle; }
+.nano-overview__table th { color: var(--nano-muted); background: #f8f9fc; font-size: 11px; white-space: nowrap; }
+.nano-overview__table td { border-top: 1px solid #edf0f6; }
+.nano-overview__table tr.is-selected { background: #eef3fd; }
+.nano-overview__table td:first-child, .nano-overview__table td:nth-last-child(-n+3) { white-space: nowrap; }
+.nano-overview__service { font-weight: 700; }
+.nano-overview__open { display: inline-block; border-radius: 6px; padding: 4px 9px; background: #eaf0fc; color: var(--nano-blue); font-weight: 700; }
+.nano-chip { display: inline-block; border-radius: 15px; padding: 3px 8px; font-size: 11px; font-weight: 700; }
+.nano-chip--navy { background: #e9edf7; color: #344d70; }
+.nano-chip--amber { background: #fff1ce; color: #92520d; }
+.nano-chip--blue { background: #e3f1ff; color: #226290; }
+.nano-chip--green { background: #e7f5e7; color: #276e35; }
+.nano-overview__detail { padding: 15px; min-width: 0; }
+.nano-overview__detail h2 { font-size: 16px; font-weight: 800; margin: 9px 0 4px; }
+.nano-overview__detail h3 { font-size: 13px; margin: 14px 0 6px; font-weight: 800; }
+.nano-detail__fields { margin: 12px 0; }
+.nano-detail__fields dt { color: var(--nano-muted); font-size: 11px; margin: 7px 0 3px; }
+.nano-detail__fields dd { margin: 0; border-radius: 8px; padding: 7px 9px; background: #f2f4f9; overflow-wrap: anywhere; }
+.nano-detail__fields dd.nano-detail__total { color: var(--nano-blue); background: #eaf0fc; font-weight: 800; }
+.nano-detail__lines { width: 100%; font-size: 11px; }
+.nano-detail__lines th, .nano-detail__lines td { padding: 6px 3px; border-bottom: 1px solid #edf0f6; }
+.nano-detail__lines th { background: #f2f4f9; }
+.nano-detail__photos { display: flex; flex-wrap: wrap; gap: 4px; }
+.nano-detail__photos img { width: 52px; height: 44px; object-fit: cover; border-radius: 5px; }
+.nano-detail__edit > summary, .nano-overview__detail > .nano-overview__button { width: 100%; cursor: pointer; }
+.nano-detail__edit form { padding: 8px; margin-top: 8px; }
+.nano-detail__edit form label { width: 100%; }
+.nano-detail__history { padding-inline-start: 16px; color: var(--nano-muted); font-size: 11px; }
+.nano-detail__settlement { border-top: 1px solid #edf0f6; font-size: 11px; }
+.nano-detail__settlement p { margin-bottom: 4px; }
+.nano-overview__filter, .nano-overview__pagination { padding: 12px; }
+.nano-overview .nano-overview__empty { color: var(--nano-muted); text-align: center; padding: 30px 12px; }
+.nano-overview :is(a, button, summary):focus-visible { outline: 2px solid var(--nano-blue); outline-offset: 2px; }
+@media (max-width: 1050px) {
+    .nano-overview__grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+    .nano-overview__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

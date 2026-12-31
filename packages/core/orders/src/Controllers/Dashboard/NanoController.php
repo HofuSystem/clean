@@ -29,6 +29,36 @@ class NanoController extends Controller
         return redirect()->route('dashboard.orders.index', ['type'=>'nano','nano_overview'=>1] + $request->only('status','trash'));
     }
 
+    public function overview(Request $request)
+    {
+        $filters = $request->validate([
+            'status'=>['nullable',\Illuminate\Validation\Rule::in(array_keys(self::LABELS))],
+            'order'=>'nullable|integer|min:1','trash'=>'nullable|boolean','month'=>'nullable|boolean',
+        ]);
+        $base = Order::whereType('nano');
+        $counts = (clone $base)->selectRaw('status, count(*) as amount')->groupBy('status')->pluck('amount','status');
+        $finishedThisMonth = (clone $base)->whereStatus('finished')
+            ->where('order_status_times->finished', '>=', now('Asia/Riyadh')->startOfMonth()->toDateTimeString())->count();
+
+        if ($request->boolean('trash')) {
+            $base->onlyTrashed();
+        }
+        $orders = $base->with(['nanoDetail', 'nanoQuote', 'client', 'district'])
+            ->when($filters['status'] ?? null, fn ($query, $status) => $query->whereStatus($status))
+            ->when(($filters['status'] ?? null) === 'finished' && $request->boolean('month'),
+                fn ($query) => $query->where('order_status_times->finished','>=',now('Asia/Riyadh')->startOfMonth()->toDateTimeString()))
+            ->latest('orders.id')->paginate(20)
+            ->appends($request->except('order'));
+        $selected = isset($filters['order']) ? $orders->getCollection()->firstWhere('id', (int) $filters['order']) : $orders->first();
+        $viewer = $request->user();
+        $canView = $viewer && ($viewer->hasAnyRole(['super_admin','admin','it']) || $viewer->can('dashboard.nano.show'));
+        $canUpdate = $viewer && ($viewer->hasAnyRole(['super_admin','admin','it']) || $viewer->can('dashboard.nano.update'));
+        $detail = $selected && !$selected->trashed() && $canView ? $this->presentation($selected) : null;
+
+        return view('orders::nano.overview', compact('counts','finishedThisMonth','orders','selected','detail','canView','canUpdate')
+            + ['title'=>'طلبات النانو']);
+    }
+
     public function settings()
     {
         return redirect()->route('dashboard.settings.settings');
@@ -37,12 +67,16 @@ class NanoController extends Controller
     public function show(int $id)
     {
         $order = Order::whereType('nano')->with(['nanoDetail', 'nanoQuote', 'client', 'district'])->findOrFail($id);
+        return view('orders::nano.show', $this->presentation($order) + ['title'=>$order->reference_id]);
+    }
+
+    private function presentation(Order $order): array
+    {
         $service = $this->catalog->services($this->catalog->settings(), true, $order->city_id)[$order->nanoDetail->service];
+        $attempt = PaymentTransaction::where('order_id',$order->id)
+            ->where('for','nano_payment')->where('status','pending')->latest('id')->first();
 
-        $attempt = PaymentTransaction::where('order_id', $order->id)
-            ->where('for', 'nano_payment')->where('status', 'pending')->latest('id')->first();
-
-        return view('orders::nano.show', compact('order', 'service', 'attempt') + ['title' => $order->reference_id]);
+        return compact('order','service','attempt');
     }
 
     public function photo(int $id, int $index)

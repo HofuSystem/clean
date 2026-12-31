@@ -333,7 +333,7 @@ class NanoTest extends IsolatedAuditTestCase
         DB::statement('alter table users add column phone');
         DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', static fn (...$parts) => implode('', $parts));
         $this->actingAs($user);
-        \Illuminate\Support\Facades\Gate::before(static fn ($user, $ability) => str_starts_with($ability, 'dashboard.orders.') ? true : null);
+        \Illuminate\Support\Facades\Gate::before(static fn ($user, $ability) => (str_starts_with($ability, 'dashboard.orders.') || str_starts_with($ability, 'dashboard.nano.')) ? true : null);
         DB::statement('create table permissions(id integer primary key,name,guard_name)');
         DB::statement('create table role_has_permissions(permission_id integer,role_id integer)');
         DB::statement('create table model_has_permissions(permission_id integer,model_type text,model_id integer)');
@@ -361,8 +361,11 @@ class NanoTest extends IsolatedAuditTestCase
         $this->get(route('dashboard.orders.show',$order->reference_id))
             ->assertRedirect(route('dashboard.nano.show',$order->id));
         $this->get($overviewUrl)->assertOk()
-            ->assertSee('row-cols-lg-5',false)->assertSee('id="view-datatable"',false)
+            ->assertSee('nano-overview__metrics',false)->assertSee('nano-overview__table',false)
+            ->assertSee('nano-overview__detail',false)->assertSee('id="quote-form"',false)
+            ->assertSee($order->reference_id)->assertDontSee('id="view-datatable"',false)
             ->assertDontSee('id="pills-tab"',false);
+        $this->get($overviewUrl.'&status=finished&month=1')->assertOk()->assertSee('لا توجد طلبات مطابقة');
         $settings = view('settings::views.pages.settings.nano', [
             'nano'=>app(NanoCatalog::class)->settings(),
             'cities'=>collect([(object)['id'=>1,'name'=>'الرياض']]),
