@@ -104,17 +104,10 @@ class NanoTest extends IsolatedAuditTestCase
         DB::table('cities')->insert(['id' => 1]);
         $catalog = app(NanoCatalog::class);
         $config = $catalog->settings();
-        $schedule = [];
-        foreach ($config['services'] as $key => $service) {
-            $schedule[$key] = ['slots' => '12:00-13:00', 'days' => [0, 1, 2]];
-        }
-        $this->post(route('dashboard.nano.save'), [
-            'enabled' => 1, 'cities' => [1], 'methods' => ['card'], 'ar' => 'تواصل', 'en' => 'Contact',
-            'schedule' => $schedule, 'max_photos' => 2,
-        ])->assertRedirect();
-        $this->post(route('dashboard.nano.catalog', 'carpet'), [
-            'kind' => 'product', 'ar' => 'يدوي', 'en' => 'Handmade', 'price' => 130, 'status' => 'active', 'city_prices' => [1 => 150],
-        ])->assertRedirect();
+        $catalog->saveGeneralSettings(['nano_tab'=>1,'nano_cities'=>[1],'nano_allowed_payment_methods'=>['card'],'nano_max_photos'=>2,'nano_contact_ar'=>'تواصل','nano_contact_en'=>'Contact']);
+        $this->post(route('dashboard.category-date-times.nano.edit'), ['service'=>'thermal','days'=>[0,1,2],'ranges'=>[['from'=>'12:00','to'=>'13:00']]])->assertRedirect();
+        $this->post(route('dashboard.products.nano.create'), ['service'=>'carpet','ar'=>'يدوي','en'=>'Handmade','price'=>130,'status'=>'active','city_prices'=>[1=>150]])->assertRedirect();
+        $this->assertSame($config['services']['carpet'],$catalog->settings()['services']['carpet']);
         (new NanoSeeder)->run();
         $config = $catalog->settings();
         $this->assertTrue($config['enabled']);
@@ -228,7 +221,12 @@ class NanoTest extends IsolatedAuditTestCase
         view()->replaceNamespace('admin', base_path('tests/Fixtures/nano'));
         view()->share('errors', new ViewErrorBag);
         $dashboard = app(NanoController::class);
-        $this->assertStringContainsString('methods[]', $dashboard->settings()->render());
+        $this->assertSame(route('dashboard.settings.settings'), $dashboard->settings()->getTargetUrl());
+        $this->withoutMiddleware();
+        $this->get(route('dashboard.products.nano'))->assertOk()->assertSee('إضافة منتج');
+        $this->get(route('dashboard.categories.nano'))->assertOk()->assertSee('عدد المنتجات');
+        $this->get(route('dashboard.products.nano.create'))->assertOk()->assertSee('الأسعار');
+        $this->get(route('dashboard.category-date-times.nano'))->assertOk()->assertSee('أيام العمل');
         $this->assertStringContainsString($order->reference_id, $dashboard->index(request())->render());
         $this->assertStringContainsString('id="lines"', $dashboard->show($order->id)->render());
         app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);

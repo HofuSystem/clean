@@ -18,7 +18,6 @@
     <header class="d-flex flex-wrap align-items-center gap-2 mb-4">
         <div class="flex-grow-1"><h1 class="h3 mb-1">{{ $title }}</h1><small>كلين ستيشن × Smart Fabric</small></div>
         <a class="btn btn-outline-primary" href="{{ route('dashboard.nano.index') }}">طلبات النانو</a>
-        <a class="btn btn-outline-primary" href="{{ route('dashboard.nano.settings') }}">الخدمات والإعدادات</a>
     </header>
     @if(session('nano_saved'))<div role="status" class="alert alert-success">{{ session('nano_saved') }}</div>@endif
     @if($errors->any())<div role="alert" class="alert alert-danger">{{ $errors->first() }}</div>@endif

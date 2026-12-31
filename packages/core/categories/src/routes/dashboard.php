@@ -35,6 +35,9 @@ Route::group(
             Route::group(['middleware' => ['auth','active','checkPermission']], function () {
 
                 Route::group(['prefix' => 'categories', 'as' => 'categories.' ], function () {
+                    Route::get('nano', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'index'])->name('nano');
+                    Route::get('nano/{id}/edit', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'edit'])->whereNumber('id')->name('nano.edit');
+                    Route::put('nano/{id}/edit', [\Core\Orders\Controllers\Dashboard\NanoCatalogController::class, 'save'])->whereNumber('id')->name('nano.edit');
                     Route::get('sales/create', [CategoriesController::class,'createOrEdit'])->name('sales.create');
                     Route::post('sales/create', [CategoriesController::class,'storeOrUpdate'])->name('sales.create');
                     Route::get('sales', [CategoriesController::class,'index'])->name('sales');
@@ -106,6 +109,8 @@ Route::group(
 
 
                 Route::group(['prefix' => 'category-date-times', 'as' => 'category-date-times.' ], function () {
+                    Route::get('nano', [\Core\Categories\Controllers\Dashboard\NanoScheduleController::class, 'index'])->name('nano');
+                    Route::post('nano', [\Core\Categories\Controllers\Dashboard\NanoScheduleController::class, 'save'])->name('nano.edit');
                     Route::get('', [CategoryDateTimesController::class,'index'])->name('index');
                     Route::post('', [CategoryDateTimesController::class,'dataTable'])->name('index');
                     Route::get('create', [CategoryDateTimesController::class,'create'])->name('create');

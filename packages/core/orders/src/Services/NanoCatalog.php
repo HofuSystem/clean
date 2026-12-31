@@ -9,6 +9,40 @@ use Illuminate\Validation\ValidationException;
 
 class NanoCatalog
 {
+    public const GENERAL_FIELDS = ['nano_tab','nano_cities','nano_allowed_payment_methods','nano_max_photos','nano_banner','nano_contact_ar','nano_contact_en'];
+
+    public static function generalRules(): array
+    {
+        return [
+            'nano_tab'=>'sometimes|required|boolean',
+            'nano_cities'=>'required_if:nano_tab,1|nullable|array',
+            'nano_cities.*'=>'integer|distinct|exists:cities,id',
+            'nano_allowed_payment_methods'=>'required_with:nano_tab|array|min:1',
+            'nano_allowed_payment_methods.*'=>'distinct|in:card,wallet,points',
+            'nano_max_photos'=>'required_with:nano_tab|integer|min:1|max:10',
+            'nano_banner'=>'nullable|url:http,https|max:255',
+            'nano_contact_ar'=>'required_with:nano_tab|string|max:500',
+            'nano_contact_en'=>'required_with:nano_tab|string|max:500',
+        ];
+    }
+
+    public function saveGeneralSettings(array $data): void
+    {
+        $this->patchSettings(fn ($config)=> [
+            'enabled'=>(bool)$data['nano_tab'], 'cities'=>array_map('intval',$data['nano_cities']??[]),
+            'methods'=>array_values($data['nano_allowed_payment_methods']), 'max_photos'=>(int)$data['nano_max_photos'],
+            'banner'=>$data['nano_banner']??null,'ar'=>$data['nano_contact_ar'],'en'=>$data['nano_contact_en'],
+        ] + $config);
+    }
+
+    public function patchSettings(callable $patch): void
+    {
+        DB::transaction(function () use ($patch) {
+            $config = $patch($this->settings(true));
+            DB::table('nano_settings')->where('id',1)->update(['config'=>json_encode($config,JSON_THROW_ON_ERROR),'updated_at'=>now()]);
+        });
+    }
+
     public function settings(bool $lock = false): array
     {
         $row = DB::table('nano_settings')->where('id', 1)->when($lock, fn ($q) => $q->lockForUpdate())->first();

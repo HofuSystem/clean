@@ -40,8 +40,6 @@ Route::group(
                 Route::prefix('nano')->name('nano.')->controller(\Core\Orders\Controllers\Dashboard\NanoController::class)->group(function () {
                     Route::get('/', 'index')->name('index');
                     Route::get('settings', 'settings')->name('settings');
-                    Route::post('settings', 'save')->name('save');
-                    Route::post('catalog/{service}', 'catalog')->name('catalog');
                     Route::get('orders/{id}', 'show')->name('show');
                     Route::get('orders/{id}/photos/{index}', 'photo')->whereNumber(['id','index'])->name('photo');
                     Route::post('orders/{id}', 'update')->name('update');

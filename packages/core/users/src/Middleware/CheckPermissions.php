@@ -60,6 +60,11 @@ class CheckPermissions
             $possiblePermissions[] = str_replace('dashboard.', '', str_replace('.profile.edit', '.edit', $routeName));
         }
 
+        if (preg_match('/^(categories|products|category-date-times)\.nano(?:\.(edit|create))?$/', $cleanRoute, $matches)) {
+            $base = $matches[1].'.'.($matches[2] ?? 'index');
+            array_push($possiblePermissions, 'dashboard.'.$base, $base, str_replace('.', ' ', $base));
+        }
+
         // Sales-specific URLs share the existing products/categories permissions.
         if ($routeName === 'dashboard.products.sales.create') {
             $possiblePermissions[] = 'dashboard.products.create';

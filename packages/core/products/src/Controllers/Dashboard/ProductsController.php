@@ -37,8 +37,8 @@ class ProductsController extends Controller
         $total      = $this->productsService->totalCount($isSales ? 'sales' : 'non-sales');
         $trash      = $this->productsService->trashCount($isSales ? 'sales' : 'non-sales');
 		$cities = $this->citiesService->selectable('id','name');
-		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]],true, $isSales ? ['sales'] : []);
-		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]],true, $isSales ? ['sales'] : []);
+		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]],true, $isSales ? ['sales'] : ['clothes','services']);
+		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]],true, $isSales ? ['sales'] : ['clothes','services']);
 
         return view('products::pages.products.list', compact('title','screen','categories','subCategories','cities',"total","trash", "isSales"));
     }
@@ -47,8 +47,8 @@ class ProductsController extends Controller
         $item           =  null;
         $screen         = 'Product-create';
 		$title          = $isSales ? trans("Sales Product create") : trans("Product  create");
-		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]], true, $isSales ? ['sales'] : []);
-		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]], true, $isSales ? ['sales'] : []);
+		$categories     = $this->categoriesService->selectable('id','name',[['parent_id',null]], true, $isSales ? ['sales'] : ['clothes','services']);
+		$subCategories  = $this->categoriesService->selectable('id','name',[['parent_id','!=',null]], true, $isSales ? ['sales'] : ['clothes','services']);
 		$cities = $this->citiesService->selectable('id','name');
         return view('products::pages.products.create', compact('item','title','screen','cities','categories','subCategories','isSales') );
     }

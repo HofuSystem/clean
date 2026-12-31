@@ -183,13 +183,13 @@ class ProductsService
 
     public function dataTable($draw, $type = null){
 
-        $recordsTotal       = Product::when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->where('type', '!=', 'sales') : $q->where('type', $type); })->count();
-        $recordsFiltered    = Product::when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->where('type', '!=', 'sales') : $q->where('type', $type); })->search()->count();
+        $recordsTotal       = Product::when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->whereNotIn('type', ['sales', 'nano']) : $q->where('type', $type); })->count();
+        $recordsFiltered    = Product::when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->whereNotIn('type', ['sales', 'nano']) : $q->where('type', $type); })->search()->count();
         $records            = Product::with([
             'translations',
             'category.translations',
             'subCategory.translations'
-        ])->when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->where('type', '!=', 'sales') : $q->where('type', $type); })->search()->dataTable()->get();
+        ])->when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->whereNotIn('type', ['sales', 'nano']) : $q->where('type', $type); })->search()->dataTable()->get();
         return [
             'draw'              => $draw,
             'recordsTotal'      => $recordsTotal,
@@ -219,10 +219,10 @@ class ProductsService
        );
      }
     public function totalCount($type = null){
-        return Product::when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->where('type', '!=', 'sales') : $q->where('type', $type); })->count();
+        return Product::when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->whereNotIn('type', ['sales', 'nano']) : $q->where('type', $type); })->count();
     }
     public function trashCount($type = null){
-        return Product::onlyTrashed()->when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->where('type', '!=', 'sales') : $q->where('type', $type); })->count();
+        return Product::onlyTrashed()->when($type, function($q) use ($type) { return $type === 'non-sales' ? $q->whereNotIn('type', ['sales', 'nano']) : $q->where('type', $type); })->count();
     }
     public function restore(int|string $id){
         $record = Product::onlyTrashed()->findOrFail($id);

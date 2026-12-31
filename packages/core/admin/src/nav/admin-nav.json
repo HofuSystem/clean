@@ -194,6 +194,49 @@
     "url": null,
     "route": null,
     "permission": null,
+    "icon": "fa fa-shield-alt",
+    "type": null,
+    "title": {
+      "en": "Nano",
+      "ar": "النانو"
+    },
+    "sub": [
+      {
+        "url": null,
+        "route": "dashboard.nano.index",
+        "type": null,
+        "icon": null,
+        "title": {
+          "en": "Nano Orders",
+          "ar": "طلبات النانو"
+        }
+      },
+      {
+        "url": null,
+        "route": "dashboard.categories.nano",
+        "type": null,
+        "icon": null,
+        "title": {
+          "en": "Nano Categories",
+          "ar": "أقسام النانو"
+        }
+      },
+      {
+        "url": null,
+        "route": "dashboard.products.nano",
+        "type": null,
+        "icon": null,
+        "title": {
+          "en": "Nano Products",
+          "ar": "منتجات النانو"
+        }
+      }
+    ]
+  },
+  {
+    "url": null,
+    "route": null,
+    "permission": null,
     "icon": "fa fa-layer-group",
     "type": null,
     "title": {

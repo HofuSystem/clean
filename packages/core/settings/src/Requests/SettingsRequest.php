@@ -29,6 +29,7 @@ class SettingsRequest extends FormRequest
 	public function rules()
 	{
 		return [
+            ...\Core\Orders\Services\NanoCatalog::generalRules(),
 			"name_en" => ['required', 'string'],
 			"name_ar" => ['required', 'string'],
 			"email" => ['nullable', 'email'],

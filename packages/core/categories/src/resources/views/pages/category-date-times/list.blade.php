@@ -39,6 +39,7 @@
         </div>
         <!--begin::Container-->
         <div class="container-fluid">
+            @include('categories::pages.category-date-times.types')
             <!--begin::Card-->
             <div class="card">
                 <!--begin::Card header-->

@@ -4,6 +4,9 @@ namespace Core\Settings\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use Core\Settings\Models\Setting;
+use Core\Orders\Services\NanoCatalog;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Core\Settings\Requests\DeliveryChargesRequest;
 use Core\Settings\Requests\SettingsRequest;
 use Core\Settings\Services\SettingsService;
@@ -21,13 +24,16 @@ class SettingsController extends Controller
         $users      = User::select('id','fullname','phone')->get();
         $cities     = \Core\Info\Models\City::with('translations')->get();
         
+        $nano = Schema::hasTable('nano_settings') && DB::table('nano_settings')->where('id', 1)->exists()
+            ? app(NanoCatalog::class)->settings() : null;
+
         // Parse no order notifications from settings
         $noOrderNotifications = [];
         if (isset($settings['no_order_notifications'])) {
             $noOrderNotifications = json_decode($settings['no_order_notifications'], true) ?: [];
         }
         
-        return view('settings::views.pages.settings.edit',compact('title','screen','settings','users','noOrderNotifications', 'cities'));
+        return view('settings::views.pages.settings.edit',compact('title','screen','settings','users','noOrderNotifications', 'cities', 'nano'));
     }
 
     public function settingsSave(SettingsRequest $request){
@@ -63,7 +69,13 @@ class SettingsController extends Controller
             $data = array_map(function($value){
                 return $value === null ? '' : $value;
             }, $data);
-            $this->settingsService->saveSettings($data);
+            DB::transaction(function () use ($data) {
+                if (isset($data['nano_tab'])) {
+                    app(NanoCatalog::class)->saveGeneralSettings($data);
+                    $data = array_diff_key($data, array_flip(NanoCatalog::GENERAL_FIELDS));
+                }
+                $this->settingsService->saveSettings($data);
+            });
             return $this->returnSuccessMessage(trans('settings saved'));
         } catch (\Throwable $th) {
             report($th);
