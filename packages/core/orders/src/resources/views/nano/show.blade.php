@@ -11,8 +11,8 @@
 @endphp
 <div class="row">
     <div class="col-lg-4">
-        <section class="card">
-            <h2>{{ $service['ar'] }} <span class="badge">{{ $labels[$order->status] }}</span></h2>
+        <section class="card card-body mb-4">
+            <h2>{{ $service['ar'] }} <span class="badge badge-light-primary">{{ $labels[$order->status] }}</span></h2>
             <strong>{{ $order->client?->fullname }}</strong>
             <bdi>{{ $order->client?->phone }}</bdi>
             <p>{{ $order->district?->name }} {{ $address['name'] ?? '' }} {{ $address['location'] ?? '' }} {{ $address['description'] ?? '' }}</p>
@@ -29,7 +29,7 @@
                 @endforeach
             </div>
         </section>
-        <section class="card"><h2>سجل الطلب</h2>
+        <section class="card card-body mb-4"><h2>سجل الطلب</h2>
             @foreach($detail->history as $event)
                 <p>{{ $labels[$event['status']] }} <small><bdi>{{ substr(str_replace('T',' ',$event['at']),0,16) }}</bdi></small></p>
             @endforeach
@@ -37,7 +37,7 @@
         </section>
     </div>
     <div class="col-lg-8">
-        <section class="card">
+        <section class="card card-body mb-4">
             <h2>طلب العميل الأصلي</h2>
             @foreach($original['lines'] as $line)
                 <p>{{ $line['ar'] }} × {{ $line['quantity'] }} @if($line['area']) · {{ $line['width'] }} × {{ $line['height'] }} م @endif</p>
@@ -45,7 +45,7 @@
             تقديري · {{ $original['estimate'] ?? 'بعد المعاينة' }}
         </section>
         @if($quote)
-            <section class="card">
+            <section class="card card-body mb-4">
                 <h2>عرض رقم {{ $quote->id }} · {{ ['open'=>'بانتظار الاعتماد','paying'=>'الدفع قيد المتابعة','paid'=>'مدفوع','withdrawn'=>'مسحوب'][$quote->state] }}</h2>
                 @if($attempt && $quote->state==='paying')
                     <p>مرجع الدفع <bdi>{{ $attempt->transaction_id }}</bdi> · {{ $attempt->amount }} ريال</p>

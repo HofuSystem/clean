@@ -167,7 +167,7 @@
                                         <div class="col-md-6 mb-1">
                                             <label for="type">@lang("type")</label>
                                             <select class="custom-select filter-input form-select advance-select" name="type" id="type">
-                                                <option value=""> @lang("select type")</option><option value="services" @selected("services" == request("type")) >{{trans("services")}}</option><option value="sales" @selected("sales" == request("type")) >{{trans("sales")}}</option><option value="clothes" @selected("clothes" == request("type")) >{{trans("clothes")}}</option><option value="host" @selected("host" == request("type")) >{{trans("host")}}</option><option value="maid" @selected("maid" == request("type")) >{{trans("maid")}}</option>
+                                                <option value=""> @lang("select type")</option><option value="services" @selected("services" == request("type")) >{{trans("services")}}</option><option value="sales" @selected("sales" == request("type")) >{{trans("sales")}}</option><option value="nano" @selected(request('type')==='nano')>النانو</option><option value="clothes" @selected("clothes" == request("type")) >{{trans("clothes")}}</option><option value="host" @selected("host" == request("type")) >{{trans("host")}}</option><option value="maid" @selected("maid" == request("type")) >{{trans("maid")}}</option>
                                             </select>
                                         </div>
                                     

@@ -5,7 +5,7 @@
 ## التصفح والإرسال
 
 - استخدم `nano_tab` و`nano_allowed_payment_methods` ضمن بيانات إعدادات التطبيق. جميع المسارات أدناه تحت `/api/client` مع توكن العميل و`Accept: application/json`.
-- `GET nano/home?address_id=...` يعيد `data.enabled, cities, covered, contact_message, max_photos, banner, services`. العنوان اختياري، وغيابه يجعل covered فارغًا. حدد الشاشة بواسطة service. اقرأ أسماء وصور الأصناف من الاستجابة ولا تثبت المعرّفات في التطبيق.
+- `GET nano/home?address_id=...` يعيد `data.enabled, cities, covered, contact_message, max_photos, banner, sliders, services`. تأتي مصفوفة sliders من بانرات التطبيق من نوع النانو. استخدم image أو image_en حسب اللغة وlink عند الضغط. حقل banner يحمل صورة أول سلايد للتوافق. العنوان اختياري، وغيابه يجعل covered فارغًا. حدد الشاشة بواسطة service. اقرأ أسماء وصور الأصناف من الاستجابة ولا تثبت المعرّفات في التطبيق.
 - `GET nano/slots?service=carpet&address_id=...` يعيد مصفوفة فترات. أرسل نص الفترة المختار كما وصل. يتحقق السيرفر من المدينة وملكية العنوان دون اشتراط أن الحي مخدوم للغسيل.
 - `POST nano/orders` يأخذ ترويسة `Idempotency-Key` بصيغة UUID ثابتة عند إعادة إرسال نفس الطلب. استخدم مفتاحًا جديدًا لطلب آخر. إرسال محتوى مختلف بنفس المفتاح يعيد 409. لا تطلب وسيلة دفع عند هذه الخطوة.
 

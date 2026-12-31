@@ -6,7 +6,6 @@
     <div class="container-fluid flex-grow-1 container-p-y admin-orders-list">
 
         <div id="kt_toolbar_container" class="container-fluid d-flex flex-stack">
-            <a class="btn btn-primary mb-3" href="{{ route('dashboard.nano.index') }}">طلبات النانو</a>
             <!--begin::Page title-->
             <div data-kt-swapper="true" data-kt-swapper-mode="prepend"
                 data-kt-swapper-parent="{default: '#kt_content_container', 'lg': '#kt_toolbar_container'}"
@@ -174,7 +173,7 @@
                                 id="pills-type-tab" data-bs-toggle="pill" data-bs-target="#pills-type" type="button"
                                 role="tab" aria-controls="pills-type" aria-selected="true">{{ trans('All') }}</button>
                         </li>
-                        @foreach ($types as $type)
+                        @foreach ($types->reject(fn ($type) => $type === 'nano') as $type)
                             <li class="nav-item" role="presentation">
                                 <button data-type="{{ $type }}"
                                     class="nav-link  type-switch @if (request('type') == $type) active @endif"
@@ -184,6 +183,7 @@
                                     aria-selected="true">{{ trans($type) }}</button>
                             </li>
                         @endforeach
+                        <li class="nav-item"><a class="nav-link" href="{{ route('dashboard.nano.index') }}">طلبات النانو</a></li>
                     </ul>
 
                     <div class="accordion" id="accordionExample">

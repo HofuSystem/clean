@@ -153,6 +153,19 @@ class NanoTest extends IsolatedAuditTestCase
         $this->getJson('/api/client/nano/home')->assertOk()->assertJsonPath('data.enabled', false);
         $config['enabled'] = true;
         DB::table('nano_settings')->update(['config' => json_encode($config)]);
+        DB::statement('create table sliders(id integer primary key,type text check (type in (\'services\',\'sales\',\'clothes\',\'host\',\'maid\')),status,category_id,city_id,image_ar,image_en,link,creator_id,updater_id,created_at,updated_at,deleted_at)');
+        (require base_path('packages/core/categories/src/database/migrations/2026_12_31_140000_add_nano_slider_type.php'))->up();
+        DB::statement('create table slider_views(id integer primary key,url,uuid,deleted_at)');
+        $this->postJson(route('dashboard.sliders.create'), [
+            'type' => 'nano', 'status' => 'active', 'image_ar' => 'global.jpg', 'image_en' => 'global-en.jpg',
+        ])->assertOk();
+        $this->assertDatabaseHas('sliders', ['type' => 'nano', 'category_id' => null, 'image_ar' => 'global.jpg']);
+        foreach ([['nano','active',1],['clothes','active',1],['nano','active',2],['nano','not-active',1]] as [$type,$status,$city]) {
+            DB::table('sliders')->insert(['type'=>$type,'status'=>$status,'city_id'=>$city,'image_ar'=>'a.jpg','image_en'=>'b.jpg']);
+        }
+        $this->getJson('/api/client/nano/home?address_id=1')->assertOk()->assertJsonCount(2,'data.sliders')
+            ->assertJsonPath('data.sliders.0.image',url('storage/global.jpg'))
+            ->assertJsonPath('data.sliders.1.image',url('storage/a.jpg'));
         DB::table('addresses')->insert(['user_id' => 1, 'city_id' => 2]);
         $this->getJson('/api/client/nano/slots?service=carpet&address_id=2')->assertStatus(422);
         $slot = $this->getJson('/api/client/nano/slots?service=carpet&address_id=1')->assertOk()->json('data.0');
@@ -236,7 +249,10 @@ class NanoTest extends IsolatedAuditTestCase
         $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.categories.nano'),'GET'))->getActionMethod());
         $this->assertSame('create', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.nano.create'),'GET'))->getActionMethod());
         $this->get(route('dashboard.category-date-times.nano'))->assertRedirect(route('dashboard.category-date-times.index',['type'=>'nano']));
-        $this->assertStringContainsString($order->reference_id, $dashboard->index(request())->render());
+        $ordersHtml = $dashboard->index(request())->render();
+        $this->assertStringContainsString($order->reference_id, $ordersHtml);
+        $this->assertStringContainsString('aria-current="page">طلبات النانو', $ordersHtml);
+        $this->assertStringNotContainsString('class="btn btn-outline-primary"', $ordersHtml);
         $this->assertStringContainsString('id="lines"', $dashboard->show($order->id)->render());
         app(NanoCheckout::class)->approve($user, $order->id, $input + ['method' => 'card'], false);
         $html = $dashboard->show($order->id)->render();

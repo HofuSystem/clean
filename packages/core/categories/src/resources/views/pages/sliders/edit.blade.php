@@ -91,6 +91,7 @@
                                     <option value="services" @selected(isset($item) and $item->type == 'services')>{{ trans('services') }}</option>
                                     <option value="sales" @selected(isset($item) and $item->type == 'sales')>{{ trans('sales') }}</option>
                                     <option value="clothes" @selected(isset($item) and $item->type == 'clothes')>{{ trans('clothes') }}</option>
+                                    <option value="nano" @selected(($item->type ?? null) === 'nano')>النانو</option>
                                     <option value="host" @selected(isset($item) and $item->type == 'host')>{{ trans('host') }}</option>
                                     <option value="maid" @selected(isset($item) and $item->type == 'maid')>{{ trans('maid') }}</option>
 
@@ -248,10 +249,12 @@
                 var type        = $(this).val();
                 var $Category   = $('#category_id');
 
-                // Clear the current options
+                $('label[for="category_id"]').toggleClass('required', type !== 'nano');
+                var selectedCategory = $Category.val();
                 $Category.empty();
 
                 // Add only the options that belong to the selected category
+                if (type === 'nano') $Category.append(new Option('كل أقسام النانو',''));
                 allCategories.each(function() {
                     if ($(this).data('type') == type) {
                         $Category.append($(this).clone()); // Add matching options
@@ -260,6 +263,9 @@
                 });
 
                 // Trigger Select2 to update the dropdown
+                if ($Category.find('option').toArray().some(option => option.value === selectedCategory)) {
+                    $Category.val(selectedCategory);
+                }
                 $Category.trigger('change');
 
             });

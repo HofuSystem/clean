@@ -1,12 +1,17 @@
 @extends('orders::nano.layout')
 @section('nano')
 @php($labels = \Core\Orders\Controllers\Dashboard\NanoController::LABELS)
+<div class="card"><div class="card-body">
+<nav class="nav nav-pills mb-3" aria-label="أقسام الطلبات">
+    <a class="nav-link" href="{{ route('dashboard.orders.index') }}">{{ trans('All') }}</a>
+    @foreach($types as $type)<a class="nav-link" href="{{ route('dashboard.orders.index',['type'=>$type]) }}">{{ trans($type) }}</a>@endforeach
+    <span class="nav-link active" aria-current="page">طلبات النانو</span>
+</nav>
 <div class="d-flex gap-2 flex-wrap mb-3">
     @foreach(['pending_contact','inspection_scheduled','awaiting_approval','confirmed','finished'] as $key)
-        <a class="metric" href="{{ route('dashboard.nano.index',['status'=>$key]) }}">{{ $labels[$key] }}<strong>{{ $counts[$key] ?? 0 }}</strong></a>
+        <a class="btn btn-sm btn-light-primary" href="{{ route('dashboard.nano.index',['status'=>$key]) }}">{{ $labels[$key] }} <strong>{{ $counts[$key] ?? 0 }}</strong></a>
     @endforeach
 </div>
-<div class="card">
     <form class="d-flex flex-wrap gap-2 align-items-center mb-3">
         <input aria-label="رقم الطلب" name="reference" value="{{ request('reference') }}" placeholder="رقم الطلب" class="form-control w-auto">
         <select name="status" aria-label="الحالة" class="form-select w-auto">
@@ -17,7 +22,7 @@
     </form>
     <div class="table-responsive">
         <table class="table table-hover">
-            <thead><tr><th>رقم الطلب</th><th>العميل</th><th>الخدمة</th><th>الحي</th><th>الموعد</th><th>السعر بالريال</th><th>الحالة</th><th></th></tr></thead>
+            <thead><tr class="bg-primary text-white"><th scope="col" class="text-white">رقم الطلب</th><th scope="col" class="text-white">العميل</th><th scope="col" class="text-white">الخدمة</th><th scope="col" class="text-white">الحي</th><th scope="col" class="text-white">الموعد</th><th scope="col" class="text-white">السعر بالريال</th><th scope="col" class="text-white">الحالة</th><th scope="col" class="text-white">الإجراء</th></tr></thead>
             <tbody>
                 @forelse($orders as $order)
                     <tr>
@@ -36,5 +41,6 @@
         </table>
     </div>
     {{ $orders->links() }}
+</div>
 </div>
 @endsection

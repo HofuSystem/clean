@@ -3,6 +3,8 @@
 namespace Core\Orders\Controllers\Api\Client;
 
 use App\Http\Controllers\Controller;
+use Core\Categories\Models\Slider;
+use Core\MediaCenter\Helpers\MediaCenterHelper;
 use Core\Orders\DataResources\Api\Client\Order\NanoResource;
 use Core\Orders\Models\Order;
 use Core\Orders\Requests\Api\CreateOrderRequest;
@@ -22,8 +24,21 @@ class NanoController extends Controller
         $request->validate(['address_id' => 'nullable|integer']);
         $address = $request->filled('address_id') ? $request->user()->addresses()->findOrFail($request->address_id) : null;
 
+        $city = $address?->city_id ?? $request->user()->city_id;
+        $slides = $config['enabled'] ? Slider::with('currentSliderView')
+            ->active()->where('type','nano')->where(fn ($q) => $q->whereNull('city_id')->orWhere('city_id',$city))
+            ->latest()->orderByDesc('id')->get() : collect();
+        $imageUrl = static fn ($image) => preg_match('~^https?://~i', $image ?? '') ? $image : MediaCenterHelper::getImageUrl($image);
+        $slides = $slides->map(fn (Slider $slide) => [
+            'id' => $slide->id, 'category_id' => $slide->category_id,
+            'image' => $imageUrl($slide->image_ar), 'image_en' => $imageUrl($slide->image_en),
+            'link' => $slide->currentSliderView ? route('slider.redirect', ['uuid'=>$slide->currentSliderView->uuid]) : null,
+        ])->all();
+        $first = $slides[0] ?? [];
+
         return ['status' => 'success', 'data' => [
-            'enabled' => $config['enabled'], 'cities' => $config['cities'], 'banner' => $config['banner'],
+            'sliders' => $slides,
+            'enabled' => $config['enabled'], 'cities' => $config['cities'], 'banner' => (app()->getLocale()==='en' ? ($first['image_en'] ?? null) : null) ?? ($first['image'] ?? null),
             'covered' => $address ? in_array($address->city_id, $config['cities']) : null,
             'max_photos' => $config['max_photos'], 'contact_message' => $config[app()->getLocale() === 'ar' ? 'ar' : 'en'],
             'services' => $config['enabled'] ? array_values($this->catalog->services($config, false, $address?->city_id ?? $request->user()->city_id)) : [],

@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class NanoCatalog
 {
-    public const GENERAL_FIELDS = ['nano_tab','nano_cities','nano_allowed_payment_methods','nano_max_photos','nano_banner','nano_contact_ar','nano_contact_en'];
+    public const GENERAL_FIELDS = ['nano_tab','nano_cities','nano_allowed_payment_methods','nano_max_photos','nano_contact_ar','nano_contact_en'];
 
     public static function generalRules(): array
     {
@@ -20,7 +20,6 @@ class NanoCatalog
             'nano_allowed_payment_methods'=>'required_with:nano_tab|array|min:1',
             'nano_allowed_payment_methods.*'=>'distinct|in:card,wallet,points',
             'nano_max_photos'=>'required_with:nano_tab|integer|min:1|max:10',
-            'nano_banner'=>'nullable|url:http,https|max:255',
             'nano_contact_ar'=>'required_with:nano_tab|string|max:500',
             'nano_contact_en'=>'required_with:nano_tab|string|max:500',
         ];
@@ -31,7 +30,7 @@ class NanoCatalog
         $this->patchSettings(fn ($config)=> [
             'enabled'=>(bool)$data['nano_tab'], 'cities'=>array_map('intval',$data['nano_cities']??[]),
             'methods'=>array_values($data['nano_allowed_payment_methods']), 'max_photos'=>(int)$data['nano_max_photos'],
-            'banner'=>$data['nano_banner']??null,'ar'=>$data['nano_contact_ar'],'en'=>$data['nano_contact_en'],
+            'ar'=>$data['nano_contact_ar'],'en'=>$data['nano_contact_en'],
         ] + $config);
     }
 

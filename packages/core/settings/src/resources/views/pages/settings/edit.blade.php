@@ -229,7 +229,6 @@
                                         <fieldset class="row g-3 my-4">
                                             <legend class="fs-5 fw-bold">محتوى خدمة النانو</legend>
                                             <label class="col-md-4">الحد الأقصى لصور المعاينة<input class="form-control" name="nano_max_photos" type="number" min="1" max="10" value="{{ $nano['max_photos'] }}"></label>
-                                            <label class="col-md-8">رابط صورة الغلاف<input class="form-control" type="url" dir="ltr" name="nano_banner" value="{{ $nano['banner'] }}"></label>
                                             @foreach(['ar'=>'بالعربية','en'=>'بالإنجليزية'] as $lang=>$label)
                                                 <label class="col-md-6">رسالة التواصل {{ $label }}<textarea dir="auto" class="form-control" maxlength="500" name="nano_contact_{{ $lang }}">{{ $nano[$lang] }}</textarea></label>
                                             @endforeach

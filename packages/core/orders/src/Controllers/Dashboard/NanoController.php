@@ -33,7 +33,8 @@ class NanoController extends Controller
             ->when($request->filled('reference'), fn ($q) => $q->whereReferenceId($request->string('reference')->trim()->toString()))
             ->latest('id')->paginate(20)->withQueryString();
 
-        return view('orders::nano.index', compact('orders', 'counts') + ['title' => 'طلبات النانو']);
+        $types = Order::whereNotNull('type')->where('type','!=','nano')->distinct()->pluck('type');
+        return view('orders::nano.index', compact('orders', 'counts', 'types') + ['title' => 'طلبات النانو']);
     }
 
     public function settings()

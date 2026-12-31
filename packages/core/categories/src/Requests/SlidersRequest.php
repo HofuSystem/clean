@@ -31,9 +31,9 @@ class SlidersRequest extends FormRequest
     return [
       "image_en" => ['required', 'string', 'max:255'],
       "image_ar" => ['required', 'string', 'max:255'],
-      "category_id" => ['required', 'exists:categories,id'],
+      "category_id" => ['required_unless:type,nano', 'nullable', $this->type === 'nano' ? \Illuminate\Validation\Rule::exists('categories','id')->where('type','nano') : 'exists:categories,id'],
       "link" => ['nullable', 'string', 'max:255'],
-      "type" => ['required', 'in:services,sales,clothes,host,maid'],
+      "type" => ['required', 'in:services,sales,clothes,host,maid,nano'],
       "status" => ['required', 'in:active,not-active'],
       "city_id" => ['nullable', 'exists:cities,id'],
     ];

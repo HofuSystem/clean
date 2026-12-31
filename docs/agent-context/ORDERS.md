@@ -2,6 +2,8 @@
 
 ## Nano customer orders (2026-12-30, working tree based on ac9e9319)
 
+- Nano appears in the dashboard order tabs. Nano home slides use active Nano sliders, filtered by address city or global coverage. The slider type migration carries over a configured banner.
+
 - Source inspected in the orders package. `routes/api.php` registers authenticated client `nano/home`, `nano/slots`, `nano/orders`, preview, approval and private photo reads. List via `orders?type=nano` and read via `orders/{id}` with NanoResource. The legacy create and fast payment paths are separate.
 - Run the Nano migration and Database\\Seeders\\NanoSeeder. The disabled initial catalog uses categories and products. Nano settings map service keys to IDs and weekly tentative slots. Dashboard organization (2026-12-31, source based on e2f36705): general settings manage availability, coverage and payment methods. Nano category and product routes use the standard category and product controllers, tables and forms with a fixed type. 2026-12-31: Nano uses category_date_times, managed through the shared delivery slot forms. Migration copies the previous 14-day window. Client slots match the address city and service category; the preferred time is tentative. Inspection, quotes and execution remain in dashboard.nano.index. See [mobile integration](../handoffs/nano-mobile.md).
 - NanoWorkflow saves original data separately from versioned order_quotes. NanoCheckout binds a payment to one current quote. PaymentGatewayController routes verified nano_payment settlement back to NanoCheckout. OrderObserver records purchase at fully paid completion, with service metadata in AnalyticsOutboxService. Customer funnel events go through CheckoutAnalyticsController.
