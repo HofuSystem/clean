@@ -206,7 +206,8 @@
     "sub": [
       {
         "url": null,
-        "route": "dashboard.nano.index",
+        "route": "dashboard.orders.index",
+        "routeArray": {"type": "nano", "nano_overview": 1},
         "type": null,
         "icon": null,
         "title": {
@@ -216,7 +217,8 @@
       },
       {
         "url": null,
-        "route": "dashboard.categories.nano",
+        "route": "dashboard.categories.index",
+        "routeArray": {"type": "nano"},
         "type": null,
         "icon": null,
         "title": {
@@ -226,7 +228,8 @@
       },
       {
         "url": null,
-        "route": "dashboard.products.nano",
+        "route": "dashboard.products.index",
+        "routeArray": {"type": "nano"},
         "type": null,
         "icon": null,
         "title": {
@@ -249,7 +252,8 @@
     "sub": [
       {
         "url": null,
-        "route": "dashboard.products.sales",
+        "route": "dashboard.products.index",
+        "routeArray": {"type": "sales"},
         "type": null,
         "icon": null,
         "title": {
@@ -259,7 +263,8 @@
       },
       {
         "url": null,
-        "route": "dashboard.categories.sales",
+        "route": "dashboard.categories.index",
+        "routeArray": {"type": "sales"},
         "type": null,
         "icon": null,
         "title": {

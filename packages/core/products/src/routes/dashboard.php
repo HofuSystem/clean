@@ -26,19 +26,19 @@ Route::group(
             Route::group(['middleware' => ['auth','active','checkPermission']], function () {
 
                 Route::group(['prefix' => 'products', 'as' => 'products.' ], function () {
-                    Route::get('nano', [ProductsController::class, 'index'])->name('nano');
+                    Route::get('nano', fn () => redirect()->route('dashboard.products.index', ['type'=>'nano'] + request()->query()))->name('nano');
                     Route::post('nano', [ProductsController::class, 'dataTable'])->name('nano');
-                    Route::get('nano/{id}/edit', [ProductsController::class, 'createOrEdit'])->whereNumber('id')->name('nano.edit');
+                    Route::get('nano/{id}/edit', fn ($id) => redirect()->route('dashboard.products.edit', ['type'=>'nano', 'id'=>$id] + request()->query()))->whereNumber('id')->name('nano.edit');
                     Route::put('nano/{id}/edit', [ProductsController::class, 'storeOrUpdate'])->whereNumber('id')->name('nano.edit');
-                    Route::get('nano/create', [ProductsController::class, 'create'])->name('nano.create');
+                    Route::get('nano/create', fn () => redirect()->route('dashboard.products.create', ['type'=>'nano'] + request()->query()))->name('nano.create');
                     Route::post('nano/create', [ProductsController::class, 'store'])->name('nano.create');
 
                     Route::get('best_sales', [ProductsController::class, 'bestSales'])->name('best_sales');
                     Route::get('best_sales/export', [ProductsController::class,'salesExport'])->name('salesExport');
 
-                    Route::get('sales/create', [ProductsController::class,'create'])->name('sales.create');
+                    Route::get('sales/create', fn () => redirect()->route('dashboard.products.create', ['type'=>'sales'] + request()->query()))->name('sales.create');
                     Route::post('sales/create', [ProductsController::class,'store'])->name('sales.create');
-                    Route::get('sales', [ProductsController::class,'index'])->name('sales');
+                    Route::get('sales', fn () => redirect()->route('dashboard.products.index', ['type'=>'sales'] + request()->query()))->name('sales');
                     Route::post('sales', [ProductsController::class,'dataTable'])->name('sales');
 
                     Route::get('', [ProductsController::class,'index'])->name('index');
@@ -48,7 +48,7 @@ Route::group(
                     Route::get('import', [ProductsController::class,'importView'])->name('import');
                     Route::post('import', [ProductsController::class,'import'])->name('import');
                     Route::get('export', [ProductsController::class,'export'])->name('export');
-                    Route::get('sales/{id}/edit', [ProductsController::class,'createOrEdit'])->name('sales.edit');
+                    Route::get('sales/{id}/edit', fn ($id) => redirect()->route('dashboard.products.edit', ['type'=>'sales', 'id'=>$id] + request()->query()))->name('sales.edit');
                     Route::put('sales/{id}/edit', [ProductsController::class,'storeOrUpdate'])->name('sales.edit');
                     Route::get('{id}', [ProductsController::class,'show'])->name('show');
                     Route::get('{id}/edit', [ProductsController::class,'createOrEdit'])->name('edit');

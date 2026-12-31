@@ -64,7 +64,7 @@
                                     <div class="d-flex">
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a href="{{ route(Route::currentRouteName(), ['type' => request()->query('type') === 'clothes' ? 'clothes' : null]) }}">
+                                            <a href="{{ route(Route::currentRouteName(), ['type' => in_array(request()->query('type'), ['clothes','nano','sales'], true) ? request()->query('type') : null]) }}">
                                             <div class="fw-bolder fs-5 text-success">
                                                 {{ $total }}
                                                 <i class="fas fa-list-alt"></i>
@@ -75,7 +75,7 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a href="{{ route(Route::currentRouteName(), ['type' => request()->query('type') === 'clothes' ? 'clothes' : null, 'trash' => 1]) }}">
+                                            <a href="{{ route(Route::currentRouteName(), ['type' => in_array(request()->query('type'), ['clothes','nano','sales'], true) ? request()->query('type') : null, 'trash' => 1]) }}">
                                             <div class="fw-bolder fs-5 text-danger">
                                                 {{ $trash }}
                                                 <i class="fas fa-trash-alt"></i>
@@ -105,7 +105,7 @@
                                     @endcan
                                     <!--begin::Add -->
                                      @can('dashboard.products.create')
-                                         <a href="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano.create') : route('dashboard.products.create', !empty($isSales) ? ['type' => 'sales'] : []) }}" class="btn-operation ">
+                                         <a href="{{ (request()->routeIs('dashboard.products.nano*') || request()->query('type') === 'nano') ? route('dashboard.products.create', ['type'=>'nano']) : route('dashboard.products.create', !empty($isSales) ? ['type' => 'sales'] : ['type'=>request()->query('type')]) }}" class="btn-operation ">
                                              <i class="fas fa-plus-circle"></i>
                                              <span>
                                                  @lang('create new')
@@ -145,7 +145,7 @@
                             <select class="custom-select filter-input form-select advance-select" name="upper_type"
                                 id="upper_type">
                                 <option value=""> @lang('select type')</option>
-                                @if(request()->routeIs('dashboard.products.nano*'))
+                                @if((request()->routeIs('dashboard.products.nano*') || request()->query('type') === 'nano'))
 <option value="nano" selected>النانو</option>
 @elseif(request()->query('type') === 'clothes')
                                     <option value="clothes" selected>{{ trans('clothes') }}</option>
@@ -190,7 +190,7 @@
                                         <label for="type">@lang('type')</label>
                                         <select class="custom-select filter-input form-select advance-select"
                                             name="type" id="type">
-                                            @if(request()->routeIs('dashboard.products.nano*'))
+                                            @if((request()->routeIs('dashboard.products.nano*') || request()->query('type') === 'nano'))
 <option value="nano" selected>النانو</option>
 @elseif(request()->query('type') === 'clothes')
                                     <option value="clothes" selected>{{ trans('clothes') }}</option>
@@ -288,7 +288,7 @@
                 <div class="card-body pt-0 table-responsive table-responsive">
                     <!--begin::Table-->
                     <table class="table align-middle text-center table-row-dashed fs-6 gy-5" id="view-datatable"
-                        data-load="{{ route(Route::currentRouteName(),['trash' => request()->trash, 'type' => request()->query('type') === 'clothes' ? 'clothes' : null]) }}">
+                        data-load="{{ route(Route::currentRouteName(),['trash' => request()->trash, 'type' => in_array(request()->query('type'), ['clothes','nano','sales'], true) ? request()->query('type') : null]) }}">
                         <!--begin::Table head-->
                         <thead class="table-primary">
                             <!--begin::Table row-->

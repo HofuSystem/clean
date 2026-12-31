@@ -181,8 +181,8 @@ class Product extends CoreModel implements TranslatableContract{
       $actions = $this->getActions('products');
       if ($this->type === 'sales') {
           $actions = str_replace(
-              route($this->type === 'nano' ? 'dashboard.products.nano.edit' : 'dashboard.products.edit', ['id' => $this->id]),
-              route('dashboard.products.sales.edit', ['id' => $this->id]),
+              route('dashboard.products.edit', ['id' => $this->id, 'type'=>$this->type]),
+              route('dashboard.products.edit', ['id' => $this->id, 'type'=>'sales']),
               $actions
           );
       }

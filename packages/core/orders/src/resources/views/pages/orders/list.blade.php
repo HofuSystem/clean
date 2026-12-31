@@ -430,6 +430,15 @@
 
                 var type = $(this).data("type");
 
+                const url = new URL(window.location.href);
+                if (type === 'all') {
+                    url.searchParams.delete('type');
+                } else {
+                    url.searchParams.set('type', type);
+                }
+                window.history.replaceState(null, '', url);
+
+
                 var visibleCol = $("#visible_cols"); // Select the dropdown
 
                 $(".filter-input").val("").trigger("change");

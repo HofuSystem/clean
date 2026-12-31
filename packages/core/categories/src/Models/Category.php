@@ -180,7 +180,7 @@ class Category extends CoreModel implements TranslatableContract{
                 </a>';
         }
         if (auth('web')->check() and auth('web')->user()->can('dashboard.'.$slug.'.edit')) {
-            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route($this->type === 'nano' ? 'dashboard.categories.nano.edit' : 'dashboard.'.$slug.'.edit', ['id' => $this->id]) . '">
+            $actions .= '<a class="btn-operation d-flex justify-content-center align-items-center mx-1 " href="' . route('dashboard.'.$slug.'.edit', ['id' => $this->id, 'type'=>in_array($this->type,['clothes','sales','nano'],true) ? $this->type : null]) . '">
                 <i class="fa fa-edit"></i> <span>' . trans('edit') . '</span>
                 </a>';
         }

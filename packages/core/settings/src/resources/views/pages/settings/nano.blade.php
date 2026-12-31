@@ -38,9 +38,9 @@
         @endforeach
     </fieldset>
     <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-light-primary" href="{{ route('dashboard.category-date-times.nano') }}">فترات النانو</a>
+        <a class="btn btn-light-primary" href="{{ route('dashboard.category-date-times.index',['type'=>'nano']) }}">فترات النانو</a>
         <a class="btn btn-light-primary" href="{{ route('dashboard.sliders.index',['type'=>'nano']) }}">بانرات النانو</a>
-        <a class="btn btn-light-primary" href="{{ route('dashboard.categories.nano') }}">أقسام النانو</a>
-        <a class="btn btn-light-primary" href="{{ route('dashboard.products.nano') }}">منتجات النانو</a>
+        <a class="btn btn-light-primary" href="{{ route('dashboard.categories.index',['type'=>'nano']) }}">أقسام النانو</a>
+        <a class="btn btn-light-primary" href="{{ route('dashboard.products.index',['type'=>'nano']) }}">منتجات النانو</a>
     </div>
 </div>

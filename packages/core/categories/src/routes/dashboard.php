@@ -35,13 +35,13 @@ Route::group(
             Route::group(['middleware' => ['auth','active','checkPermission']], function () {
 
                 Route::group(['prefix' => 'categories', 'as' => 'categories.' ], function () {
-                    Route::get('nano', [CategoriesController::class, 'index'])->name('nano');
+                    Route::get('nano', fn () => redirect()->route('dashboard.categories.index', ['type'=>'nano'] + request()->query()))->name('nano');
                     Route::post('nano', [CategoriesController::class, 'dataTable'])->name('nano');
-                    Route::get('nano/{id}/edit', [CategoriesController::class, 'createOrEdit'])->whereNumber('id')->name('nano.edit');
+                    Route::get('nano/{id}/edit', fn ($id) => redirect()->route('dashboard.categories.edit', ['type'=>'nano', 'id'=>$id] + request()->query()))->whereNumber('id')->name('nano.edit');
                     Route::put('nano/{id}/edit', [CategoriesController::class, 'storeOrUpdate'])->whereNumber('id')->name('nano.edit');
-                    Route::get('sales/create', [CategoriesController::class,'createOrEdit'])->name('sales.create');
+                    Route::get('sales/create', fn () => redirect()->route('dashboard.categories.create', ['type'=>'sales'] + request()->query()))->name('sales.create');
                     Route::post('sales/create', [CategoriesController::class,'storeOrUpdate'])->name('sales.create');
-                    Route::get('sales', [CategoriesController::class,'index'])->name('sales');
+                    Route::get('sales', fn () => redirect()->route('dashboard.categories.index', ['type'=>'sales'] + request()->query()))->name('sales');
                     Route::post('sales', [CategoriesController::class,'dataTable'])->name('sales');
 
                     Route::get('', [CategoriesController::class,'index'])->name('index');

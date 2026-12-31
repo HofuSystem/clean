@@ -33,7 +33,7 @@ class CategoriesRequest extends FormRequest
 			 "translations.en.name"                                                           =>  ['required','string'], 
 			 "translations.ar.name"                                                           =>  ['required','string'], 
 			 "image"                                                                          =>  ['required','string','max:255'],
-			 "type"                                                                           =>  ['required',$this->routeIs('dashboard.*.nano*') ? 'in:nano' : 'in:clothes,sales,services,maid,host'],
+			 "type"                                                                           =>  ['required',($this->routeIs('dashboard.*.nano*') || $this->query('type') === 'nano') ? 'in:nano' : 'in:clothes,sales,services,maid,host'],
 			 "delivery_price"                                                                 =>  ['nullable','numeric'], 
 			 "discount_percent"                                                               =>  ['nullable','numeric'], 
 			 "sort"                                                                           =>  ['nullable','numeric'], 

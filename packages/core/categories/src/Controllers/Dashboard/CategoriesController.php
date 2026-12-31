@@ -26,7 +26,7 @@ class CategoriesController extends Controller
     public function __construct(protected CategoriesService $categoriesService,protected CitiesService $citiesService,protected CategorySettingsService $categorySettingsService){}
 
     public function index(Request $request){
-        $isSales = $request->routeIs('dashboard.categories.sales');
+        $isSales = $request->routeIs('dashboard.categories.sales') || $request->query('type') === 'sales';
         if ($isSales) {
             $filters = $request->input('filters', []);
             $filters['type'] = 'sales';
@@ -34,21 +34,21 @@ class CategoriesController extends Controller
         }
         $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
         if($type == 'categories'){
-            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : (($request->query('type') === 'clothes') ? ['clothes'] : ['clothes','services']));
+            $types   = ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? ['nano'] : ($isSales ? ['sales'] : (($request->query('type') === 'clothes') ? ['clothes'] : ['clothes','services']));
         }else if($type == 'sub-categories'){
-            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : (($request->query('type') === 'clothes') ? ['clothes'] : ['clothes','services']));
+            $types   = ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? ['nano'] : ($isSales ? ['sales'] : (($request->query('type') === 'clothes') ? ['clothes'] : ['clothes','services']));
         }else if($type == 'services'){
             $types   = ['maid','host'];
         }else if($type == 'sub-services'){
             $types   = ['maid','host'];
         }
-        $title          = $request->routeIs('dashboard.categories.nano*') ? 'أقسام النانو' : ($isSales ? trans('Sales Categories index') : trans($type.' index'));
+        $title          = ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? 'أقسام النانو' : ($isSales ? trans('Sales Categories index') : trans($type.' index'));
         if ($request->query('type') === 'clothes' && !$isSales && in_array($type,['categories','sub-categories'],true)) {
             $title = $type === 'categories' ? 'أقسام الغسيل الرئيسية' : 'أنواع خدمة الغسيل';
         }
         $screen         = $type.'-index';
-        $total          = $this->categoriesService->totalCount($type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);
-        $trash          = $this->categoriesService->trashCount($type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);
+        $total          = $this->categoriesService->totalCount($type, ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? 'nano' : $isSales);
+        $trash          = $this->categoriesService->trashCount($type, ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? 'nano' : $isSales);
         $parents = DB::table('categories')
             ->join('category_translations', function ($join) {
                 $join->on('categories.id', '=', 'category_translations.category_id')
@@ -73,15 +73,15 @@ class CategoriesController extends Controller
 
 
     public function createOrEdit(Request $request,$id = null){
-        if ($id && $request->routeIs('dashboard.categories.nano*')) {
+        if ($id && ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano')) {
             abort_unless(\Core\Categories\Models\Category::whereType('nano')->whereKey($id)->exists(),404);
         }
-        $isSales = $request->routeIs('dashboard.categories.sales.create');
+        $isSales = $request->routeIs('dashboard.categories.sales.create') || $request->query('type') === 'sales';
         $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
         if($type == 'categories'){
-            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','sales','services']);
+            $types   = ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','sales','services']);
         }else if($type == 'sub-categories'){
-            $types   = $request->routeIs('dashboard.categories.nano*') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','sales','services']);
+            $types   = ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? ['nano'] : ($isSales ? ['sales'] : ['clothes','sales','services']);
         }else if($type == 'services'){
             $types   = ['maid','host'];
         }else if($type == 'sub-services'){
@@ -145,7 +145,7 @@ class CategoriesController extends Controller
     }
 
     public function storeOrUpdate(CategoriesRequest $request, $id = null){
-        if ($id && $request->routeIs('dashboard.categories.nano*')) {
+        if ($id && ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano')) {
             abort_unless(\Core\Categories\Models\Category::whereType('nano')->whereKey($id)->exists(),404);
         }
         try {
@@ -153,7 +153,7 @@ class CategoriesController extends Controller
             DB::beginTransaction();
             $record             = $this->categoriesService->storeOrUpdate($request->all(),$id);
             $record->deleteUrl  = route('dashboard.'.$type.'.delete',$record->id);
-            $record->updateUrl  = route('dashboard.'.$type.'.edit',$record->id);
+            $record->updateUrl  = route('dashboard.'.$type.'.edit',['id'=>$record->id,'type'=>$request->query('type')]);
             DB::commit();
             return $this->returnData(trans('Category saved'),['entity'=>$record->itemData]);
         }catch(ValidationException $e){
@@ -172,7 +172,7 @@ class CategoriesController extends Controller
             DB::beginTransaction();
             $record             = $this->categoriesService->duplicateAction($request->all(),$id);
             $record->deleteUrl  = route('dashboard.'.$type.'.delete',$record->id);
-            $record->updateUrl  = route('dashboard.'.$type.'.edit',$record->id);
+            $record->updateUrl  = route('dashboard.'.$type.'.edit',['id'=>$record->id,'type'=>$request->query('type')]);
             DB::commit();
             return $this->returnData(trans('Category saved'),['entity'=>$record->itemData]);
         }catch(ValidationException $e){
@@ -214,14 +214,14 @@ class CategoriesController extends Controller
 
     public function dataTable(Request $request){
         try {
-            $isSales = $request->routeIs('dashboard.categories.sales');
+            $isSales = $request->routeIs('dashboard.categories.sales') || $request->query('type') === 'sales';
             if ($isSales) {
                 $filters = $request->input('filters', []);
                 $filters['type'] = 'sales';
                 $request->merge(['filters' => $filters]);
             }
             $type           = in_array($request->segment(2) , ['categories','sub-categories','services','sub-services']) ?  $request->segment(2) :  $request->segment(3);
-            $data             = $this->categoriesService->dataTable($request->draw,$type, $request->routeIs('dashboard.categories.nano*') ? 'nano' : $isSales);
+            $data             = $this->categoriesService->dataTable($request->draw,$type, ($request->routeIs('dashboard.categories.nano*') || $request->query('type') === 'nano') ? 'nano' : $isSales);
             return $this->returnData(trans('data founded'),$data);
         }catch(ValidationException $e){
             return $this->returnErrorMessage($e->getMessage(),$e->errors(),[],422);

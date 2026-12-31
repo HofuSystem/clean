@@ -70,7 +70,7 @@ class ProductsRequest extends FormRequest
 			 "translations.ar.name"     =>  ['required','string'], 
 			 "translations.en.desc"     =>  ['nullable','string'], 
 			 "translations.ar.desc"     =>  ['nullable','string'], 
-			 "type"                     =>  ['required',$this->routeIs('dashboard.*.nano*') ? 'in:nano' : 'in:clothes,sales,services'],
+			 "type"                     =>  ['required',($this->routeIs('dashboard.*.nano*') || $this->query('type') === 'nano') ? 'in:nano' : 'in:clothes,sales,services'],
 			 "sku"                      =>  ['nullable','unique:products,sku,'.$this->id,'string'], 
 			 "is_package"               =>  ['nullable','boolean'], 
 			 "category_id"              =>  ['required',$this->type === 'nano' ? Rule::exists('categories','id')->where('type','nano') : 'exists:categories,id'],

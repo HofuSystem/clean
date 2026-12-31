@@ -127,7 +127,11 @@ class NanoTest extends IsolatedAuditTestCase
                 : \Core\Products\Controllers\Dashboard\ProductsController::class)->index(request());
             $this->assertSame(1,$view->getData()['total']);
             foreach (['nano','sales'] as $type) {
-                $this->get(route('dashboard.'.$section.'.'.$type))->assertOk()->assertDontSee('id="pills-tab"',false);
+                $typedUrl = route($route,['type'=>$type]);
+                $this->get(route('dashboard.'.$section.'.'.$type,['trash'=>1]))
+                    ->assertRedirect(route($route,['type'=>$type,'trash'=>1]));
+                $this->get($typedUrl)->assertOk()->assertDontSee('id="pills-tab"',false)
+                    ->assertSee('data-load="'.$typedUrl.'"',false);
             }
         }
     }
@@ -152,7 +156,11 @@ class NanoTest extends IsolatedAuditTestCase
         $catalog = app(NanoCatalog::class);
         $config = $catalog->settings();
         $catalog->saveGeneralSettings(['nano_tab'=>1,'nano_cities'=>[1],'nano_allowed_payment_methods'=>['card'],'nano_max_photos'=>2,'nano_contact_ar'=>'تواصل','nano_contact_en'=>'Contact']);
-        $this->postJson(route('dashboard.products.nano.create'), ['type'=>'nano','category_id'=>$config['services']['carpet']['id'],'translations'=>['ar'=>['name'=>'يدوي'],'en'=>['name'=>'Handmade']],'price'=>130,'cost'=>0,'points'=>0,'sku'=>'nano-test','status'=>'active','prices_present'=>1,'prices'=>[['city_id'=>1,'price'=>150,'cost'=>0]]])->assertOk();
+        $this->postJson(route('dashboard.products.create',['type'=>'nano']), ['type'=>'nano','category_id'=>$config['services']['carpet']['id'],'translations'=>['ar'=>['name'=>'يدوي'],'en'=>['name'=>'Handmade']],'price'=>130,'cost'=>0,'points'=>0,'sku'=>'nano-test','status'=>'active','prices_present'=>1,'prices'=>[['city_id'=>1,'price'=>150,'cost'=>0]]])->assertOk();
+        $productId = DB::table('products')->where('sku','nano-test')->value('id');
+        $this->get(route('dashboard.products.nano.edit',$productId))
+            ->assertRedirect(route('dashboard.products.edit',['id'=>$productId,'type'=>'nano']));
+
         $this->assertSame($config['services']['carpet'],$catalog->settings()['services']['carpet']);
         (new NanoSeeder)->run();
         $config = $catalog->settings();
@@ -289,9 +297,9 @@ class NanoTest extends IsolatedAuditTestCase
         $dashboard = app(NanoController::class);
         $this->assertSame(route('dashboard.settings.settings'), $dashboard->settings()->getTargetUrl());
         $this->withoutMiddleware();
-        $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.nano'),'GET'))->getActionMethod());
-        $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.categories.nano'),'GET'))->getActionMethod());
-        $this->assertSame('create', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.nano.create'),'GET'))->getActionMethod());
+        $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.index',['type'=>'nano']),'GET'))->getActionMethod());
+        $this->assertSame('index', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.categories.index',['type'=>'nano']),'GET'))->getActionMethod());
+        $this->assertSame('create', app('router')->getRoutes()->match(\Illuminate\Http\Request::create(route('dashboard.products.create',['type'=>'nano']),'GET'))->getActionMethod());
         $this->get(route('dashboard.category-date-times.nano'))->assertRedirect(route('dashboard.category-date-times.index',['type'=>'nano']));
         $overviewUrl = route('dashboard.orders.index',['type'=>'nano','nano_overview'=>1]);
         $this->get(route('dashboard.nano.index'))->assertRedirect($overviewUrl);

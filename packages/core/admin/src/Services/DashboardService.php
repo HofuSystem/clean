@@ -30,9 +30,10 @@ class DashboardService{
                 }
                 $item['url'] = route($item['route'],$item['routeArray'] ?? []);
             }
-            $washingLink = ($item['routeArray']['type'] ?? null) === 'clothes';
-            if (($washingLink && strtok($item['url'], '?') === request()->url() && request()->query('type') === 'clothes')
-                || (!$washingLink && $item['url'] == request()->url())) {
+            $type = $item['routeArray']['type'] ?? null;
+            if (($type !== null && strtok($item['url'], '?') === request()->url() && request()->query('type') === $type)
+                || ($type === null && $item['url'] == request()->url()
+                    && !(($item['route'] ?? null) === 'dashboard.orders.index' && request()->query('type') === 'nano'))) {
                 $item['active'] = true;
             }
             if(isset($item['sub']) and !empty($item['sub'])){

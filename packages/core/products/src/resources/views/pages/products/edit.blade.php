@@ -48,11 +48,11 @@
                 <!--begin::Card-->
                 <div class="card">
 
-                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano') : ((isset($item) && $item->type == 'sales') || request('type') == 'sales' ? route('dashboard.products.sales') : route('dashboard.products.index')) }}" data-id="{{ $item->id ?? null }}"
-                        @if ($item) action="{{ request()->routeIs('dashboard.products.nano*') ? route('dashboard.products.nano.edit', $item->id) : (($isSales ?? false) ? route('dashboard.products.sales.edit', $item->id) : route('dashboard.products.edit', $item->id)) }}"
+                    <form class="form" method="POST" id="operation-form"  redirect-to="{{ (request()->routeIs('dashboard.products.nano*') || request()->query('type') === 'nano') ? route('dashboard.products.index', ['type'=>'nano']) : ((isset($item) && $item->type == 'sales') || request('type') == 'sales' ? route('dashboard.products.index', ['type'=>'sales']) : route('dashboard.products.index',['type'=>request()->query('type')])) }}" data-id="{{ $item->id ?? null }}"
+                        @if ($item) action="{{ (request()->routeIs('dashboard.products.nano*') || request()->query('type') === 'nano') ? route('dashboard.products.edit', ['id'=>$item->id,'type'=>'nano']) : (($isSales ?? false) ? route('dashboard.products.edit', ['id'=>$item->id,'type'=>'sales']) : route('dashboard.products.edit',['id'=>$item->id,'type'=>request()->query('type')])) }}"
                             data-mode="edit"
                         @else
-                            action="{{ route('dashboard.products.create') }}"
+                            action="{{ route('dashboard.products.create',['type'=>request()->query('type')]) }}"
                             data-mode="new" @endif>
 
                         @csrf
@@ -62,7 +62,7 @@
                                 <select class="custom-select  form-select advance-select" name="type" id="type">
 
                                     <option value="">{{ trans('select type') }}</option>
-                                    @if(request()->routeIs('dashboard.products.nano*'))<option value="nano" selected>النانو</option>@else
+                                    @if((request()->routeIs('dashboard.products.nano*') || request()->query('type') === 'nano'))<option value="nano" selected>النانو</option>@else
 <option value="clothes" @selected(isset($item) and $item->type == 'clothes')>{{ trans('clothes') }}</option>
                                     <option value="sales" @selected(isset($item) and $item->type == 'sales')>{{ trans('sales') }}</option>
                                     <option value="services" @selected(isset($item) and $item->type == 'services')>{{ trans('services') }}</option>
