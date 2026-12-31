@@ -341,8 +341,8 @@ class PageController extends Controller
             'dry-cleaning' => [
                 'icon' => 'fa-solid fa-wand-magic-sparkles',
                 'ar' => [
-                    'title' => 'تنظيف جاف ودراي كلين في الرياض | كلين ستيشن',
-                    'meta_description' => 'خدمة دراي كلين في الرياض للأقمشة الحساسة والبدل والفساتين، مع معالجة مناسبة للحالة واستلام وتوصيل من الباب.',
+                    'title' => 'تنظيف جاف بالرياض من بابك | حقيبة 10 قطع بـ129 ريال — كلين ستيشن',
+                    'meta_description' => 'تنظيف جاف ودراي كلين في الرياض مع الاستلام والتوصيل من بابك بوقت تختاره. حقيبة 10 قطع بـ129 ريال، كل طلب يُعتنى به منفصلاً، غالباً خلال 21–24 ساعة، وتوصيل مجاني للطلبات من 70 ريال. اطلب من تطبيق كلين ستيشن.',
                     'name' => 'التنظيف الجاف',
                     'tagline' => 'العناية بالقطع الفاخرة بالرياض',
                     'headline' => 'التنظيف الجاف ودراي كلين احترافي',
@@ -571,6 +571,22 @@ class PageController extends Controller
             $serviceConfig['faqs'] = WebsiteServicePages::faqs($pageData, $lang, $serviceConfig['faqs'] ?? [], $serviceDuration);
         }
 
+        $bagData = [];
+        if ($slug === 'economy-bags') {
+            $bagData = WebsiteBagPrices::catalog();
+        } elseif ($slug === 'dry-cleaning') {
+            $catalog = WebsiteBagPrices::catalog(false);
+            $bagData = [
+                'dryCleanBags' => $catalog['bags']->filter(function (Product $bag) {
+                    $arName = mb_strtolower((string) ($bag->translate('ar', false)?->name ?? $bag->name));
+                    $enName = mb_strtolower((string) ($bag->translate('en', false)?->name ?? ''));
+
+                    return str_contains($arName, 'دراي') || str_contains($arName, 'جاف') || str_contains($enName, 'dry');
+                })->values(),
+                'extraPrices' => $catalog['extraPrices'],
+            ];
+        }
+
         return view('pages.single-service', [
             'page' => $pageData,
             'slug' => $slug,
@@ -590,7 +606,7 @@ class PageController extends Controller
             'metaTitle' => $title,
             'metaDescription' => $metaDescription,
             'icon' => $allServicesData[$slug]['icon'] ?? 'fa-solid fa-shirt',
-            ...($slug === 'economy-bags' ? WebsiteBagPrices::catalog() : []),
+            ...$bagData,
         ]);
     }
 

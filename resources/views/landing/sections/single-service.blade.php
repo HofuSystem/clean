@@ -85,6 +85,60 @@
                 </section>
             @endif
 
+            @if (($slug ?? null) === 'dry-cleaning' && isset($dryCleanBags) && count($dryCleanBags) > 0)
+                @php
+                    $formatBagAmount = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, '.', ''), '0'), '.');
+                @endphp
+                <section id="dry-clean-bag-pricing" class="space-y-4">
+                    <h2 class="text-lg md:text-xl font-bold text-slate-900">
+                        {{ $isRtl ? 'أسعار حقيبة التنظيف الجاف في الرياض' : 'Dry Cleaning Bag Pricing in Riyadh' }}
+                    </h2>
+                    @foreach ($dryCleanBags as $bag)
+                        @php
+                            [$bagTitle, $legacyCapacity] = \App\Support\WebsiteBagPrices::titleAndCapacity($bag->translate(app()->getLocale())?->name ?? $bag->name);
+                            $bagDescription = \App\Support\WebsiteBagPrices::description($bag->translate(app()->getLocale())?->desc ?? $bag->desc);
+                            $bagOptions = \App\Support\WebsiteBagPrices::options($bag, $extraPrices ?? []);
+                        @endphp
+                        <div class="rounded-2xl bg-gray-50 p-4 space-y-2">
+                            <h3 class="font-bold text-slate-900">{{ $bagTitle }}</h3>
+                            @if (filled($bagDescription))
+                                <p class="text-sm text-gray-600">{{ $bagDescription }}</p>
+                            @endif
+                            <dl class="divide-y divide-gray-200">
+                                @foreach ($bagOptions as $option)
+                                    @php
+                                        $capacity = $option['pieces_count'] !== null
+                                            ? $option['pieces_count'] . ($isRtl ? ' قطعة' : ((int) $option['pieces_count'] === 1 ? ' piece' : ' pieces'))
+                                            : ($legacyCapacity ?? ($isRtl ? 'حقيبة واحدة' : '1 bag'));
+                                    @endphp
+                                    <div class="flex flex-wrap justify-between gap-2 py-2">
+                                        <dt class="text-slate-700">{{ $capacity }}</dt>
+                                        <dd class="font-bold text-slate-900">
+                                            {{ $formatBagAmount($option['price']) }} {{ $isRtl ? 'ريال' : 'SAR' }}
+                                            @if ($option['extra_piece_price'] !== null)
+                                                <span class="font-normal text-sm text-gray-600">
+                                                    ({{ $isRtl ? 'القطعة الإضافية ' . $formatBagAmount($option['extra_piece_price']) . ' ريال' : 'extra piece ' . $formatBagAmount($option['extra_piece_price']) . ' SAR' }})
+                                                </span>
+                                            @endif
+                                        </dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </div>
+                    @endforeach
+                    <div class="flex flex-wrap gap-4">
+                        <a class="inline-block text-sky-700 underline" href="{{ route('pricing') }}">
+                            {{ $isRtl ? 'كل الأسعار والحد الأدنى للطلب ورسوم التوصيل' : 'All prices, order minimums and delivery fees' }}
+                        </a>
+                        @if (\Core\Pages\Models\Page::where('slug', 'economy-bags')->where('is_active', true)->exists())
+                            <a class="inline-block text-sky-700 underline" href="{{ route('services.single', ['slug' => 'economy-bags']) }}">
+                                {{ $isRtl ? 'جميع الحقائب الاقتصادية' : 'All economy bags' }}
+                            </a>
+                        @endif
+                    </div>
+                </section>
+            @endif
+
             @if (!empty($thobePrices))
                 <section id="thobe-prices" class="space-y-3">
                     <h2 class="text-lg md:text-xl font-bold text-slate-900">

@@ -56,10 +56,11 @@ class RedirectLegacyUrls
         }
         
         if ($read && in_array($request->getHost(), ['cleanstation.app', 'www.cleanstation.app'], true)
-            && preg_match('#^(?:(ar|en)/)?(blog|(?:services|locations/riyadh)/(?:car-wash|mobile-car-wash|home-cleaning|house-cleaning))$#i', $newPath, $match)) {
+            && preg_match('#^(?:(ar|en)/)?(blog|blog/dry-cleaning-riyadh|(?:services|locations/riyadh)/(?:car-wash|mobile-car-wash|home-cleaning|house-cleaning))$#i', $newPath, $match)) {
             $locale = strtolower($match[1] ?: 'ar');
             $destination = match (strtolower($match[2])) {
                 'blog' => 'blogs',
+                'blog/dry-cleaning-riyadh' => 'services/dry-cleaning',
                 'services/home-cleaning', 'services/house-cleaning',
                 'locations/riyadh/home-cleaning', 'locations/riyadh/house-cleaning' => 'services/carpet-upholstery-cleaning',
                 default => 'services/wash-and-iron',

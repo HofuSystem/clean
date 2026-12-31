@@ -1122,6 +1122,7 @@ footer{background:#fff;border-top:1px solid var(--line);padding:44px 0 32px}
       <p class="foot-info">
         <span>{{ $isRtl ? 'الطلب من تطبيق كلين ستيشن' : 'Order in the Clean Station app' }}</span>
         @if($freeDeliveryMin !== null)<span>{{ $isRtl ? "توصيل مجاني للطلبات بـ{$freeDeliveryMin} ريال وما فوق" : "Free delivery on orders of SAR {$freeDeliveryMin} and above" }}</span>@endif
+        <a href="{{ route('services.single', ['slug' => 'dry-cleaning']) }}">{{ $isRtl ? 'تنظيف جاف بالرياض' : 'Dry cleaning in Riyadh' }}</a>
         <a href="{{ $appStoreLink }}" data-app-cta data-store="ios" data-placement="home_inline_cta" target="_blank" rel="noopener">{{ $isRtl ? 'حمّل التطبيق' : 'Download the app' }}</a>
       </p>
     </div>

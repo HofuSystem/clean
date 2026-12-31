@@ -20,6 +20,9 @@
                         <span class="text-brand-600 font-bold uppercase tracking-widest text-xs mb-2 block">{{ $blogIntroduction['subtitle'] }}</span>
                     @endif
                     <h1 class="text-3xl md:text-5xl font-black text-gray-900">{{ $blogIntroduction['title'] }}</h1>
+                    <div class="mt-4 flex flex-wrap justify-center md:justify-start gap-4 text-brand-700 font-bold underline">
+                        <a href="{{ route('services.single', ['slug' => 'dry-cleaning']) }}">{{ app()->getLocale() === 'ar' ? 'تنظيف جاف بالرياض' : 'Dry cleaning in Riyadh' }}</a>
+                    </div>
                 @else
                     <span class="text-brand-600 font-bold uppercase tracking-widest text-xs mb-2 block">{{ $section->title }}</span>
                     <h2 class="text-3xl md:text-5xl font-black text-gray-900">{{ $section->title }}</h2>

@@ -23,6 +23,17 @@
                         </div>
                     </section>
                 @endif
+                @if (in_array($blog->slug, ['5-reasons-to-choose-dry-cleaning', 'dry-clean-vs-regular-wash'], true))
+                    @php($ar = app()->getLocale() === 'ar')
+                    <section class="mt-8 space-y-3 border-t border-gray-200 pt-6 text-slate-700">
+                        <h2 class="text-xl font-bold">{{ $ar ? 'اطلب خدمة التنظيف الجاف في الرياض' : 'Book dry cleaning in Riyadh' }}</h2>
+                        <p>{{ $ar ? 'تعرّف على تفاصيل الخدمة وأسعار حقيبة التنظيف الجاف مع الاستلام والتوصيل من بابك.' : 'Explore service details and dry cleaning bag pricing with doorstep pickup and delivery.' }}</p>
+                        <div class="flex flex-wrap gap-4">
+                            <a class="text-sky-700 underline" href="{{ route('services.single', ['slug' => 'dry-cleaning']) }}">{{ $ar ? 'تنظيف جاف بالرياض' : 'Dry cleaning in Riyadh' }}</a>
+                            <a class="text-sky-700 underline" href="{{ route('pricing') }}">{{ $ar ? 'قائمة الأسعار' : 'View pricing' }}</a>
+                        </div>
+                    </section>
+                @endif
                 
             </div>
         </section>        
