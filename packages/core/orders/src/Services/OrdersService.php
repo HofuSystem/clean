@@ -850,7 +850,9 @@ class OrdersService
     {
 
         $scope = $this->dashboardOrderQuery();
-        $recordsTotal = request()->boolean('trash') ? (clone $scope)->onlyTrashed()->count() : (clone $scope)->count();
+        $activeCount = (clone $scope)->count();
+        $deletedCount = (clone $scope)->onlyTrashed()->count();
+        $recordsTotal = request()->boolean('trash') ? $deletedCount : $activeCount;
         $recordsFiltered = (clone $scope)->search()->distinct()->count('orders.id');
         $records            = (clone $scope)->select(['id', 'reference_id', 'type', 'status', 'client_id', 'company_id', 'branch_id', 'b2b_type', 'operator_id', 'pay_type', 'note', 'coupon_id', 'total_price','total_provider_invoice', 'paid', 'is_admin_accepted', 'admin_cancel_reason', 'wallet_used', 'wallet_amount_used', 'online_payment_method', 'city_id', 'district_id', 'created_at', 'updated_at'])
             ->with(['client.profile.city.translations', 'client.profile.district.translations', 'company', 'branch', 'operator', 'coupon', 'city.translations', 'district.translations', 'orderRepresentatives', 'electronicInvoice'])
@@ -859,6 +861,7 @@ class OrdersService
         return [
             'draw'              => $draw,
             'recordsTotal'      => $recordsTotal,
+            'orderCounts'       => ['active'=>$activeCount, 'deleted'=>$deletedCount],
             'recordsFiltered'   => $recordsFiltered,
             'data'              => OrdersResource::collection($records)
         ];

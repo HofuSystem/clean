@@ -66,9 +66,9 @@
                                     <div class="d-flex">
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-success text-success rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.orders.index', ['type' => request('type') === 'nano' ? 'nano' : null, 'nano_overview' => !empty($nanoOverview) ? 1 : null]) }}">
+                                            <a class="order-scope-link" href="{{ route('dashboard.orders.index', ['type' => request('type') === 'nano' ? 'nano' : null, 'nano_overview' => !empty($nanoOverview) ? 1 : null]) }}">
                                             <div class="fw-bolder fs-5 text-success">
-                                                {{ $total }}
+                                                <span id="orders-total-count">{{ $total }}</span>
                                                 <i class="fas fa-list-alt"></i>
                                                 @lang('total')
                                             </div>
@@ -77,9 +77,9 @@
                                         <!--end::Stat-->
                                         <!--begin::Stat-->
                                         <div class="border border-dashed border-danger  text-danger rounded mx-1 p-2">
-                                            <a href="{{ route('dashboard.orders.index',['trash' => 1, 'type' => request('type') === 'nano' ? 'nano' : null, 'nano_overview' => !empty($nanoOverview) ? 1 : null]) }}">
+                                            <a class="order-scope-link" href="{{ route('dashboard.orders.index',['trash' => 1, 'type' => request('type') === 'nano' ? 'nano' : null, 'nano_overview' => !empty($nanoOverview) ? 1 : null]) }}">
                                             <div class="fw-bolder fs-5 text-danger">
-                                                {{ $trash }}
+                                                <span id="orders-trash-count">{{ $trash }}</span>
                                                 <i class="fas fa-trash-alt"></i>
                                                 @lang('Trash')
                                             </div>
@@ -88,8 +88,7 @@
                                     </div>
                                     <div class="d-flex flex-wrap">
                                         @can('dashboard.orders.export')
-                                            <a href="{{ route('dashboard.orders.export', ['type' => request('type') === 'nano' ? 'nano' : null] + ['trash'=>request('trash')]) }}" id="export" type="button"
-                                                class="btn-operation ">
+                                            <a href="{{ route('dashboard.orders.export', ['type' => request('type') === 'nano' ? 'nano' : null] + ['trash'=>request('trash')]) }}" class="order-scope-link btn-operation" id="export" type="button">
                                                 <i class="fas fa-upload"></i>
                                                 <span>
                                                     @lang('Export Report')
@@ -97,7 +96,7 @@
                                             </a>
                                         @endcan
                                         @can('dashboard.orders.import')
-                                            <a href="{{ route('dashboard.orders.import', ['type' => request('type') === 'nano' ? 'nano' : null]) }}" class="btn-operation">
+                                            <a href="{{ route('dashboard.orders.import', ['type' => request('type') === 'nano' ? 'nano' : null]) }}" class="order-scope-link btn-operation">
                                                 <i class="fas fa-file-import"></i>
                                                 <span>
                                                     @lang('import list')
@@ -229,8 +228,8 @@
                                         <select class="custom-select filter-input form-select advance-select"
                                             name="type" id="type">
                                             <option value=""> @lang('select type')</option>
-                                            @foreach ($types->filter(fn ($type) => ($type === 'nano') === (request('type') === 'nano')) as $type)
-                                                <option value="{{ $type }}" @selected($type == request('type'))>
+                                            @foreach ($types as $type)
+                                                <option value="{{ $type }}" @selected($type == request('type')) @disabled(($type === 'nano') !== (request()->query('type') === 'nano'))>
                                                     {{ trans($type) }}</option>
                                             @endforeach
 
@@ -426,7 +425,16 @@
                 $('#assignOperatorsModal #for').val(ordersIds);
                 $('#assignOperatorsModal').modal('show');
             });
+            $('#view-datatable').on('draw.dt', function () {
+                const counts = datatable.ajax.json()?.orderCounts;
+                if (counts) {
+                    $('#orders-total-count').text(counts.active);
+                    $('#orders-trash-count').text(counts.deleted);
+                }
+            });
             $(".type-switch").click(function() {
+                if (!datatable) return;
+
 
                 var type = $(this).data("type");
 
@@ -438,13 +446,30 @@
                 }
                 window.history.replaceState(null, '', url);
 
+                $('.type-switch').removeClass('active').attr('aria-pressed', 'false');
+                $(this).addClass('active').attr('aria-pressed', 'true');
+
+                const ajaxUrl = new URL(datatable.ajax.url(), window.location.href);
+                const updateScope = (target) => {
+                    if (type === 'nano') target.searchParams.set('type', 'nano');
+                    else target.searchParams.delete('type');
+                    return target;
+                };
+                datatable.ajax.url(updateScope(ajaxUrl).toString());
+                document.querySelectorAll('a.order-scope-link').forEach(link => {
+                    link.href = updateScope(new URL(link.href)).toString();
+                });
+
+
 
                 var visibleCol = $("#visible_cols"); // Select the dropdown
 
                 $(".filter-input").val("").trigger("change");
-                if (type != "all") {
-                    $(".filter-input[name='type']").val(type).trigger("change");
-                }
+                const typeFilter = $(".filter-input[name='type']");
+                typeFilter.find('option').each(function () {
+                    this.disabled = this.value !== '' && ((this.value === 'nano') !== (type === 'nano'));
+                });
+                typeFilter.val(type === 'all' ? '' : type).trigger('change');
 
                 var receiverFields = ["receiver_date", "receiver_time"];
                 var deliveryFields = ["delivery_date", "delivery_time"];
@@ -453,7 +478,7 @@
 
                     if (type == "all") {
                         visibleCol.find("option").prop("selected", true); // Select all options
-                    } else if (["services", "sales", "clothes"].includes(type)) {
+                    } else if (["services", "sales", "clothes", "nano"].includes(type)) {
                         visibleCol.find("option").each(function() {
                             var optionValue = $(this).val();
                             let column = datatable.column(optionValue);

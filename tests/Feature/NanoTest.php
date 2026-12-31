@@ -344,13 +344,18 @@ class NanoTest extends IsolatedAuditTestCase
         }
         $this->get(route('dashboard.orders.index',['type'=>'nano']))->assertOk()
             ->assertSee('id="view-datatable"',false)->assertSee('id="visible_cols"',false)
-            ->assertSee('id="collapseOne"',false);
+            ->assertSee('id="collapseOne"',false)
+            ->assertSee('data-type="nano"',false)->assertSee('data-type="all"',false)
+            ->assertSee('aria-pressed="true"',false);
         DB::statement('create table profiles(id integer primary key,user_id,deleted_at)');
         DB::statement('create table invoices(id integer primary key,order_id,deleted_at)');
         DB::statement('create table settings ("key" text, value text)');
         $this->postJson(route('dashboard.orders.index',['type'=>'nano']), ['draw'=>1,'filters'=>['type'=>'nano']])
             ->assertOk()->assertJsonPath('recordsTotal',1)->assertJsonPath('recordsFiltered',1)
+            ->assertJsonPath('orderCounts.active',1)->assertJsonPath('orderCounts.deleted',0)
             ->assertJsonPath('data.0.id',$order->id);
+        $this->postJson(route('dashboard.orders.index'), ['draw'=>2])
+            ->assertOk()->assertJsonPath('orderCounts.active',0)->assertJsonCount(0,'data');
         $this->postJson(route('dashboard.orders.index',['type'=>'nano','trash'=>1]), ['draw'=>1])
             ->assertOk()->assertJsonPath('recordsTotal',0)->assertJsonCount(0,'data');
         $this->get(route('dashboard.orders.show',$order->reference_id))
