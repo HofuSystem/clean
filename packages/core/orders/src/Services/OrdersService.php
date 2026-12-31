@@ -841,15 +841,20 @@ class OrdersService
         }
     }
 
+    private function dashboardOrderQuery(): \Illuminate\Database\Eloquent\Builder
+    {
+        return Order::query()->where('orders.type', request()->query('type') === 'nano' ? '=' : '!=', 'nano');
+    }
+
     public function dataTable($draw)
     {
 
-        $scope = Order::dashboardOrderType(request()->query('type'));
+        $scope = $this->dashboardOrderQuery();
         $recordsTotal = request()->boolean('trash') ? (clone $scope)->onlyTrashed()->count() : (clone $scope)->count();
         $recordsFiltered = (clone $scope)->search()->distinct()->count('orders.id');
-        $records            = Order::select(['id', 'reference_id', 'type', 'status', 'client_id', 'company_id', 'branch_id', 'b2b_type', 'operator_id', 'pay_type', 'note', 'coupon_id', 'total_price','total_provider_invoice', 'paid', 'is_admin_accepted', 'admin_cancel_reason', 'wallet_used', 'wallet_amount_used', 'online_payment_method', 'city_id', 'district_id', 'created_at', 'updated_at'])
+        $records            = (clone $scope)->select(['id', 'reference_id', 'type', 'status', 'client_id', 'company_id', 'branch_id', 'b2b_type', 'operator_id', 'pay_type', 'note', 'coupon_id', 'total_price','total_provider_invoice', 'paid', 'is_admin_accepted', 'admin_cancel_reason', 'wallet_used', 'wallet_amount_used', 'online_payment_method', 'city_id', 'district_id', 'created_at', 'updated_at'])
             ->with(['client.profile.city.translations', 'client.profile.district.translations', 'company', 'branch', 'operator', 'coupon', 'city.translations', 'district.translations', 'orderRepresentatives', 'electronicInvoice'])
-            ->dashboardOrderType(request()->query('type'))->search()->dataTable()->get();
+            ->search()->dataTable()->get();
 
         return [
             'draw'              => $draw,
@@ -884,11 +889,11 @@ class OrdersService
     }
     public function totalCount()
     {
-        return Order::underMyControl()->dashboardOrderType(request()->query('type'))->count();
+        return $this->dashboardOrderQuery()->underMyControl()->count();
     }
     public function trashCount()
     {
-        return Order::underMyControl()->dashboardOrderType(request()->query('type'))->onlyTrashed()->count();
+        return $this->dashboardOrderQuery()->underMyControl()->onlyTrashed()->count();
     }
     //api function
     public function createOrder($data, $products = [], $user = null, bool $fromMobile = false)

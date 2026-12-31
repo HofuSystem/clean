@@ -277,11 +277,22 @@ class NanoTest extends IsolatedAuditTestCase
         DB::statement('create table cities(id integer primary key,deleted_at)');
         DB::statement('alter table users add column phone');
         DB::connection()->getPdo()->sqliteCreateFunction('CONCAT', static fn (...$parts) => implode('', $parts));
+        $this->actingAs($user);
+        \Illuminate\Support\Facades\Gate::before(static fn ($user, $ability) => str_starts_with($ability, 'dashboard.orders.') ? true : null);
+        DB::statement('create table permissions(id integer primary key,name,guard_name)');
+        DB::statement('create table role_has_permissions(permission_id integer,role_id integer)');
+        DB::statement('create table model_has_permissions(permission_id integer,model_type text,model_id integer)');
+        foreach ([[], ['type'=>'services']] as $filters) {
+            $this->get(route('dashboard.orders.index',$filters))->assertOk()
+                ->assertSee('id="view-datatable"',false)->assertSee('id="export"',false)
+                ->assertSee(route('dashboard.orders.import'));
+        }
         $this->get(route('dashboard.orders.index',['type'=>'nano']))->assertOk()
             ->assertSee('id="view-datatable"',false)->assertSee('id="visible_cols"',false)
             ->assertSee('id="collapseOne"',false);
         DB::statement('create table profiles(id integer primary key,user_id,deleted_at)');
         DB::statement('create table invoices(id integer primary key,order_id,deleted_at)');
+        DB::statement('create table settings ("key" text, value text)');
         $this->postJson(route('dashboard.orders.index',['type'=>'nano']), ['draw'=>1,'filters'=>['type'=>'nano']])
             ->assertOk()->assertJsonPath('recordsTotal',1)->assertJsonPath('recordsFiltered',1)
             ->assertJsonPath('data.0.id',$order->id);
